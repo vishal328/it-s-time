@@ -1,0 +1,3 @@
+class AppNavigation {
+  void goToSplashScreen() {}
+}
