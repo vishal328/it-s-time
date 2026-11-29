@@ -11,6 +11,8 @@ import 'package:vibra_app/core/api/api_client.dart';
 import 'package:vibra_app/core/db/app_database.dart';
 import 'package:vibra_app/core/env.dart';
 import 'package:vibra_app/core/providers.dart';
+import 'package:vibra_app/core/push/push_backend.dart';
+import 'package:vibra_app/core/push/push_providers.dart';
 import 'package:vibra_app/core/storage/secure_store.dart';
 
 const devEnv = Env(flavor: Flavor.dev, apiBaseUrl: 'https://vibra-dev.ngrok-free.app/api/v1', wsUrl: '', sentryDsn: '');
@@ -77,6 +79,7 @@ Future<({FakeAdapter adapter, AppDatabase db, ProviderContainer container})> pum
   TargetPlatform platform = TargetPlatform.android,
   AppDatabase? db,
   Env env = devEnv,
+  PushBackend? pushBackend,
 }) async {
   final adapter = FakeAdapter(server);
   final database = db ?? memoryDb();
@@ -89,6 +92,7 @@ Future<({FakeAdapter adapter, AppDatabase db, ProviderContainer container})> pum
       dioProvider.overrideWithValue(createDio(env: env, store: store, refresher: noRefresh, adapter: adapter)),
       appVersionProvider.overrideWith((_) async => installedVersion),
       platformProvider.overrideWithValue(platform),
+      if (pushBackend != null) pushBackendProvider.overrideWithValue(pushBackend),
     ],
   );
   addTearDown(container.dispose);

@@ -28,6 +28,10 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- FCM direct send: the app registers with its Firebase Installation ID (register/onRegistered). -->
+        <meta-data
+            android:name="firebase_messaging_installation_id_enabled"
+            android:value="true" />
         <!-- FCM default small icon and tint (brand kit BR-07) -->
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_icon"

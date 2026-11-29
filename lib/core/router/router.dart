@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/dev/component_gallery.dart';
 import '../../features/dev/media_upload_test_screen.dart';
+import '../../features/dev/push_test_screen.dart';
 import '../../features/launch/launch_screens.dart';
 import '../providers.dart';
 import '../ui/vibra_loader.dart';
@@ -16,6 +17,7 @@ abstract final class Routes {
   static const update = '/update';
   static const home = '/';
   static const devMedia = '/dev/media';
+  static const devPush = '/dev/push';
 }
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -46,6 +48,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       // Until the first screens land (S01), dev builds open the component gallery.
       GoRoute(path: Routes.home, builder: (_, _) => isDev ? const ComponentGallery() : const VibraLoadingScreen()),
       if (isDev) GoRoute(path: Routes.devMedia, builder: (_, _) => const MediaUploadTestScreen()),
+      if (isDev) GoRoute(path: Routes.devPush, builder: (_, _) => const PushTestScreen()),
     ],
   );
 });

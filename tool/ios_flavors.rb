@@ -9,7 +9,7 @@ ROOT = File.expand_path('..', __dir__)
 PROJECT_PATH = File.join(ROOT, 'ios/Runner.xcodeproj')
 
 FLAVORS = {
-  'dev' => { bundle_id: 'com.vibra.dev', name: 'Vibra Dev', dev: true },
+  'dev' => { bundle_id: 'com.vibra', name: 'Vibra Dev', dev: true }, # Same ID as prod (Firebase app)
   'staging' => { bundle_id: 'com.vibra.staging', name: 'Vibra Staging', dev: false },
   'prod' => { bundle_id: 'com.vibra', name: 'Vibra', dev: false },
 }.freeze
@@ -30,6 +30,7 @@ def write_xcconfig(path, pods_name, bundle_id, name, dev)
     PRODUCT_BUNDLE_IDENTIFIER = #{bundle_id}
     APP_DISPLAY_NAME = #{name}
     INFOPLIST_FILE = Runner/#{dev ? 'Info-dev.plist' : 'Info.plist'}
+    CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements
   XC
 end
 

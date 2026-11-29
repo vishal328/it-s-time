@@ -40,7 +40,7 @@ android {
     productFlavors {
         create("dev") {
             dimension = "env"
-            applicationIdSuffix = ".dev"
+            // Same ID as prod: the Firebase apps are registered for com.vibra.
             resValue("string", "app_name", "Vibra Dev")
         }
         create("staging") {

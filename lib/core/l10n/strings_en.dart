@@ -64,6 +64,26 @@ const Map<String, String> stringsEn = {
   'mediaError.WEBP_UNSUPPORTED': "This device can't prepare photos yet.",
   'mediaError.other': "The upload didn't work. Try again.",
 
+  // Push test screen (dev flavor only).
+  'pushTest.title': 'Push test',
+  'pushTest.body': 'An admin test push (Integrations > Firebase) with the screen /dev/push opens this screen when tapped.',
+  'pushTest.opened': 'Opened from a push',
+  'pushTest.firebase': 'Firebase',
+  'pushTest.on': 'On',
+  'pushTest.off': 'Off (no Firebase app in env)',
+  'pushTest.permission': 'Notifications',
+  'pushTest.allowed': 'Allowed',
+  'pushTest.notAllowed': 'Not allowed yet',
+  'pushTest.registration': 'This device',
+  'pushTest.reg.off': 'Push off',
+  'pushTest.reg.signedOut': 'Sign in first',
+  'pushTest.reg.noToken': 'No push token yet',
+  'pushTest.reg.registered': 'Registered',
+  'pushTest.reg.failed': 'Failed ({error})',
+  'pushTest.device': 'Device ID',
+  'pushTest.allow': 'Allow notifications',
+  'pushTest.registerAgain': 'Register again',
+
   // Component gallery (dev flavor only).
   'gallery.title': 'Components',
   'gallery.buttons': 'Buttons',
