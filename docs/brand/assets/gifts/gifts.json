@@ -1,0 +1,50 @@
+[
+ {
+  "id": "rose",
+  "name": "Rose",
+  "diamonds": 10,
+  "asset": "gift-rose.svg"
+ },
+ {
+  "id": "coffee",
+  "name": "Coffee",
+  "diamonds": 15,
+  "asset": "gift-coffee.svg"
+ },
+ {
+  "id": "heart",
+  "name": "Heart",
+  "diamonds": 20,
+  "asset": "gift-heart.svg"
+ },
+ {
+  "id": "chocolate",
+  "name": "Chocolate",
+  "diamonds": 30,
+  "asset": "gift-chocolate.svg"
+ },
+ {
+  "id": "teddy",
+  "name": "Teddy",
+  "diamonds": 50,
+  "asset": "gift-teddy.svg"
+ },
+ {
+  "id": "crown",
+  "name": "Crown",
+  "diamonds": 300,
+  "asset": "gift-crown.svg"
+ },
+ {
+  "id": "ring",
+  "name": "Ring",
+  "diamonds": 500,
+  "asset": "gift-ring.svg"
+ },
+ {
+  "id": "rocket",
+  "name": "Rocket",
+  "diamonds": 1000,
+  "asset": "gift-rocket.svg"
+ }
+]

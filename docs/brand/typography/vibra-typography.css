@@ -1,0 +1,22 @@
+/* Vibra type tokens (admin web, landing pages). Load:
+   https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;600;800&family=Noto+Sans+Gujarati:wght@400;600;800&family=Noto+Sans+JP:wght@400;700;800&display=swap */
+:root {
+  --font-sans: 'Plus Jakarta Sans', 'Noto Sans Devanagari', 'Noto Sans Gujarati', 'Noto Sans JP', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* size / line-height / weight / tracking */
+  --t-display:      800 46px/1.05 var(--font-sans);  --ls-display: -1.5px;
+  --t-stat:         800 34px/1.1  var(--font-sans);  --ls-stat: -0.8px;
+  --t-title-lg:     800 28px/1.1  var(--font-sans);  --ls-title-lg: -0.6px;
+  --t-title-md:     800 24px/1.2  var(--font-sans);  --ls-title-md: -0.4px;
+  --t-title-sm:     800 20px/1.25 var(--font-sans);  --ls-title-sm: -0.3px;
+  --t-headline:     800 17px/1.3  var(--font-sans);  --ls-headline: -0.1px;
+  --t-button:       800 16px/1.2  var(--font-sans);
+  --t-body-strong:  700 15px/1.4  var(--font-sans);
+  --t-body:         500 15px/1.4  var(--font-sans);
+  --t-label:        700 14px/1.3  var(--font-sans);
+  --t-body-sm:      600 13px/1.4  var(--font-sans);
+  --t-caption:      600 12px/1.35 var(--font-sans);
+  --t-overline:     800 12px/1.3  var(--font-sans);  --ls-overline: 0.8px; /* uppercase */
+  --t-micro:        700 11px/1.25 var(--font-sans);
+  --t-badge:        800 10px/1.2  var(--font-sans);  --ls-badge: 0.3px;
+}
+:lang(hi), :lang(gu), :lang(ja) { letter-spacing: 0 !important; line-height: 1.55; }

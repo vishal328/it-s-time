@@ -1,0 +1,72 @@
+[
+ {
+  "id": "discover-none",
+  "title": "No one found",
+  "body": "Try changing your filter.",
+  "asset": "empty-discover-none.svg",
+  "darkBackground": false
+ },
+ {
+  "id": "match-none",
+  "title": "No one available right now",
+  "body": "Try changing your filters or come back later.",
+  "asset": "empty-match-none.svg",
+  "darkBackground": true
+ },
+ {
+  "id": "feed-none",
+  "title": "No posts yet",
+  "body": "Follow people to see their posts here.",
+  "asset": "empty-feed-none.svg",
+  "darkBackground": false
+ },
+ {
+  "id": "myposts-none",
+  "title": "Share your first post",
+  "body": "Your posts will show up here.",
+  "asset": "empty-myposts-none.svg",
+  "darkBackground": false
+ },
+ {
+  "id": "chats-none",
+  "title": "No chats here",
+  "body": "Find someone on Discover and say hi.",
+  "asset": "empty-chats-none.svg",
+  "darkBackground": false
+ },
+ {
+  "id": "requests-none",
+  "title": "No requests",
+  "body": "New message requests will land here.",
+  "asset": "empty-requests-none.svg",
+  "darkBackground": false
+ },
+ {
+  "id": "followers-none",
+  "title": "Nobody here yet",
+  "body": "When people follow you, they show up here.",
+  "asset": "empty-followers-none.svg",
+  "darkBackground": false
+ },
+ {
+  "id": "notifications-none",
+  "title": "Nothing here yet",
+  "body": "Likes, follows and requests will show up here.",
+  "asset": "empty-notifications-none.svg",
+  "darkBackground": false
+ },
+ {
+  "id": "gifts-none",
+  "title": "No gifts yet",
+  "body": "Gifts you send and receive will show up here.",
+  "asset": "empty-gifts-none.svg",
+  "darkBackground": false
+ },
+ {
+  "id": "blocked-none",
+  "title": "No blocked users",
+  "body": "People you block will be listed here.",
+  "asset": "empty-blocked-none.svg",
+  "darkBackground": false
+ }
+]

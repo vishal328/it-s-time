@@ -1,0 +1,10 @@
+# Add to pubspec.yaml (or keep as flutter_native_splash.yaml), then: dart run flutter_native_splash:create
+# Logo is concept 1 ("v." spark). Matches the prototype welcome gradient.
+flutter_native_splash:
+  color: "#9A68F6"                       # fallback while the image loads
+  background_image: assets/splash/splash-background.png
+  image: assets/splash/splash-logo.png
+  android_12:
+    color: "#9A68F6"                     # Android 12+ allows only a flat colour, so use the gradient's midpoint
+    image: assets/splash/splash-icon-android12.png
+  fullscreen: false

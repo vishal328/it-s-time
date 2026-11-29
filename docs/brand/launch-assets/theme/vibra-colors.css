@@ -1,0 +1,5 @@
+/* Vibra colour tokens for admin and website. Light = prototype :root. Dark = new set. */
+:root{--primary:#895CF6;--primary-dark:#6D3FE0;--primary-text:#895CF6;--pink:#F472B6;--lav:#F4F0FF;--lav2:#E9E1FF;--ink:#1A1530;--muted:#8B87A0;--subtle:#C4C0D3;--line:#EEEBF6;--bg:#F8F6FD;--card:#FFFFFF;--card-alt:#F7F5FC;--online:#22C55E;--gold:#FCD34D;--danger:#E11D48;--chip-text:#55516B;--nav-inactive:#A9A5BA;
+--grad:linear-gradient(135deg,#895CF6 0%,#B57BF7 55%,#F472B6 100%)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--primary-text:#B9A0FF;--lav:#241D45;--lav2:#30285E;--ink:#F3F0FF;--muted:#A9A3C4;--subtle:#6E6890;--line:#2E2850;--bg:#120F22;--card:#1C1833;--card-alt:#241F40;--danger:#FB7185;--chip-text:#D9D4EE;--nav-inactive:#7D7799;color-scheme:dark}}
+:root[data-theme="dark"]{--primary-text:#B9A0FF;--lav:#241D45;--lav2:#30285E;--ink:#F3F0FF;--muted:#A9A3C4;--subtle:#6E6890;--line:#2E2850;--bg:#120F22;--card:#1C1833;--card-alt:#241F40;--danger:#FB7185;--chip-text:#D9D4EE;--nav-inactive:#7D7799;color-scheme:dark}

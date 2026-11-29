@@ -1,0 +1,1387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Vibra – Mobile App Prototype</title>
+<!-- Vibra prototype · v5 · 21 Nov 2026 -->
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* =========================================================
+   VIBRA — THEME (change colors here)
+   ========================================================= */
+:root{
+  --primary:#895CF6; --primary-dark:#6D3FE0; --pink:#F472B6; --lav:#F4F0FF; --lav2:#E9E1FF;
+  --ink:#1A1530; --muted:#8B87A0; --line:#EEEBF6; --bg:#F8F6FD; --card:#FFFFFF; --online:#22C55E; --gold:#FCD34D;
+  --grad:linear-gradient(135deg,#895CF6 0%,#B57BF7 55%,#F472B6 100%);
+  --r:22px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:var(--ink);background:#E9E5F5;display:flex;justify-content:center;align-items:center;gap:28px}
+button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
+input,textarea{font:inherit;color:inherit}
+
+/* ---------- Phone frame ---------- */
+#phone{width:390px;height:844px;background:var(--bg);border-radius:48px;position:relative;overflow:hidden;box-shadow:0 30px 80px rgba(80,50,160,.25),0 0 0 10px #15112A}
+@media (max-width:520px){ body{display:block;background:var(--bg)} #phone{width:100vw;height:100dvh;border-radius:0;box-shadow:none} #devpanel{display:none!important} }
+#app{position:absolute;inset:0;display:flex;flex-direction:column}
+.statusbar{height:44px;display:flex;justify-content:space-between;align-items:center;padding:0 28px;font-weight:700;font-size:15px;flex-shrink:0}
+.statusbar .icons{display:flex;gap:6px;align-items:center;font-size:12px}
+.batt{border:1.5px solid currentColor;border-radius:4px;padding:0 4px;font-size:10px;font-weight:800}
+.screen{flex:1;overflow-y:auto;overflow-x:hidden;position:relative;scrollbar-width:none}
+.screen::-webkit-scrollbar{display:none}
+.pad{padding:0 20px}
+.bottom-space{height:110px}
+
+/* ---------- Headers (left-aligned, Vibra style) ---------- */
+.top{display:flex;align-items:flex-end;justify-content:space-between;padding:4px 20px 12px;flex-shrink:0}
+.top small{display:block;color:var(--muted);font-weight:600;font-size:13px}
+.top h1{font-size:28px;font-weight:800;letter-spacing:-.6px;line-height:1.1}
+.top .acts{display:flex;gap:8px}
+.rb{width:42px;height:42px;border-radius:50%;background:#fff;display:grid;place-items:center;position:relative;box-shadow:0 2px 10px rgba(70,40,150,.08);flex-shrink:0}
+.rb:active{transform:scale(.94)}
+.sub{display:flex;align-items:center;gap:12px;padding:4px 16px 12px;flex-shrink:0}
+.sub h2{font-size:20px;font-weight:800;flex:1;letter-spacing:-.3px}
+.sub .link{color:var(--primary);font-weight:800;font-size:15px;padding:0 4px}
+.dot{position:absolute;top:-2px;right:-2px;min-width:18px;height:18px;border-radius:9px;background:var(--pink);color:#fff;font-size:10px;font-weight:800;display:grid;place-items:center;padding:0 4px;border:2px solid var(--bg)}
+
+/* ---------- Bottom nav (labelled, 4 tabs) ---------- */
+.nav{position:absolute;left:0;right:0;bottom:0;height:84px;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-around;align-items:flex-start;padding:8px 6px 0;z-index:20;border-radius:24px 24px 0 0;box-shadow:0 -6px 24px rgba(70,40,150,.06)}
+.nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;color:#A9A5BA;font-size:11px;font-weight:700;position:relative;padding-top:6px}
+.nav button .ico{width:52px;height:32px;border-radius:16px;display:grid;place-items:center;transition:.2s;position:relative}
+.nav button.on{color:var(--primary)}
+.nav button.on .ico{background:var(--lav2)}
+.nav .badge{position:absolute;top:-3px;right:6px;background:var(--pink);color:#fff;font-size:10px;font-weight:800;border-radius:9px;min-width:18px;height:18px;display:grid;place-items:center;border:2px solid #fff;padding:0 3px}
+.nav .me{width:26px;height:26px;border-radius:50%;overflow:hidden}
+.nav button.on .me{box-shadow:0 0 0 2px var(--primary)}
+
+/* ---------- Common UI ---------- */
+.btn{height:52px;border-radius:16px;background:var(--primary);color:#fff;font-weight:800;font-size:16px;width:100%;display:flex;align-items:center;justify-content:center;gap:8px;transition:.15s}
+.btn:active{transform:scale(.98)}
+.btn.grad{background:var(--grad)}
+.btn.ghost{background:var(--lav2);color:var(--primary)}
+.btn.white{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
+.btn.dark{background:#15112A;color:#fff}
+.btn.sm{height:38px;font-size:14px;width:auto;padding:0 16px;border-radius:12px}
+.btn:disabled{opacity:.4}
+.chip{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:12px;background:#fff;color:#55516B;font-weight:700;font-size:14px;white-space:nowrap;flex-shrink:0;border:1.5px solid var(--line)}
+.chip.on{background:var(--primary);color:#fff;border-color:var(--primary)}
+.chip.soft.on{background:var(--lav2);color:var(--primary);border-color:#D6C8FF}
+.chip .n{background:rgba(255,255,255,.25);border-radius:8px;padding:0 6px;font-size:11px}
+.chip:not(.on) .n{background:var(--lav2);color:var(--primary)}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 0}
+.chips::-webkit-scrollbar{display:none}
+.wrap{flex-wrap:wrap;overflow:visible}
+.segment{display:flex;background:#EDE9F8;border-radius:14px;padding:4px;margin:0 20px}
+.segment button{flex:1;height:36px;border-radius:11px;font-weight:700;font-size:14px;color:var(--muted)}
+.segment button.on{background:#fff;color:var(--ink);box-shadow:0 2px 8px rgba(70,40,150,.1)}
+.input{width:100%;height:52px;border-radius:16px;background:#fff;border:1.5px solid var(--line);padding:0 16px;font-size:15px;outline:none}
+.input:focus{border-color:var(--primary)}
+textarea.input{height:auto;padding:14px 16px;resize:none}
+label.lb{display:block;font-weight:800;font-size:13px;color:var(--muted);margin:18px 0 8px;text-transform:uppercase;letter-spacing:.5px}
+.gender{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:6px;font-size:11px;font-weight:900}
+.gender.f{background:#FDE7F1;color:var(--pink)} .gender.m{background:#E0EEFF;color:#3B82F6} .gender.t,.gender.n{background:#F3E8FF;color:#9333EA}
+.muted{color:var(--muted)} .tc{text-align:center}
+.card{background:var(--card);border-radius:var(--r);box-shadow:0 2px 14px rgba(70,40,150,.05)}
+.row{display:flex;align-items:center;gap:12px}
+.mcard{margin:0 16px;background:#fff;border-radius:var(--r);overflow:hidden;box-shadow:0 2px 14px rgba(70,40,150,.05)}
+.mi{display:flex;align-items:center;gap:14px;padding:14px 16px;width:100%;text-align:left;font-weight:700;font-size:15px}
+.mi + .mi{border-top:1px solid #F4F2F9}
+.mi:active{background:#FAF9FD}
+.mi .sq{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;font-size:18px;flex-shrink:0}
+.mi .r{margin-left:auto;color:#C4C0D3;display:flex;align-items:center;gap:6px;font-weight:600;font-size:14px}
+.gt{font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;padding:20px 24px 8px}
+.toggle{width:46px;height:28px;border-radius:14px;background:#DDDBE5;position:relative;transition:.2s;flex-shrink:0}
+.toggle::after{content:'';position:absolute;width:22px;height:22px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.toggle.on{background:var(--primary)} .toggle.on::after{left:21px}
+.empty{padding:50px 30px;text-align:center;color:var(--muted)}
+.empty .e{font-size:46px;margin-bottom:10px}
+.av{border-radius:50%;overflow:hidden;flex-shrink:0;display:block}
+.av-wrap{position:relative;flex-shrink:0}
+.online-dot{position:absolute;right:2%;bottom:2%;width:26%;height:26%;max-width:16px;max-height:16px;border-radius:50%;background:var(--online);border:2.5px solid #fff}
+.tag{display:inline-flex;align-items:center;gap:4px;padding:6px 11px;border-radius:10px;background:var(--lav);font-size:13px;font-weight:700;color:#5C4BA8}
+.tag.common{background:var(--primary);color:#fff}
+.tag.sm{padding:3px 8px;font-size:11px;border-radius:8px}
+.vibe-pill{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:800;background:#FFF1F8;color:#DB2777;padding:3px 8px;border-radius:8px}
+
+/* ---------- Sheet / toast ---------- */
+.scrim{position:absolute;inset:0;background:rgba(20,10,40,.45);z-index:50;display:flex;align-items:flex-end;animation:fade .2s}
+.sheet{background:#fff;width:100%;border-radius:28px 28px 0 0;padding:10px 20px 30px;max-height:86%;overflow-y:auto;animation:up .25s ease-out}
+.sheet .grab{width:40px;height:5px;border-radius:3px;background:#E2E0EA;margin:0 auto 14px}
+.sheet h3{font-size:20px;font-weight:800;margin-bottom:4px}
+.sheet .opt-row{display:flex;justify-content:space-between;align-items:center;width:100%;padding:15px 0;font-weight:700;border-bottom:1px solid #F4F2F9;text-align:left}
+.center-modal{align-items:center;justify-content:center;padding:30px}
+.center-modal .sheet{border-radius:26px;animation:pop .2s}
+#toast{position:absolute;left:50%;top:56px;transform:translateX(-50%) translateY(-20px);background:#15112A;color:#fff;padding:12px 18px;border-radius:14px;font-weight:700;font-size:14px;opacity:0;transition:.25s;z-index:99;pointer-events:none;white-space:nowrap}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@keyframes up{from{transform:translateY(100%)}to{transform:none}}
+@keyframes fade{from{opacity:0}}
+@keyframes pop{from{transform:scale(.9);opacity:0}}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes shuffle{0%{transform:rotate(0) scale(1)}50%{transform:rotate(-8deg) scale(.9)}100%{transform:rotate(0) scale(1)}}
+.shuffling{animation:shuffle .35s}
+
+/* ---------- Discover ---------- */
+.match-tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:4px 16px 0}
+.mtile{border-radius:var(--r);padding:16px 14px 14px;text-align:left;display:flex;flex-direction:column;gap:2px;min-height:150px;position:relative;overflow:hidden}
+.mtile b{font-size:17px;font-weight:800;margin-top:8px}
+.mtile small{font-size:12px;font-weight:600;opacity:.8;line-height:1.3}
+.mtile .mt-ic{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-size:22px}
+.mtile .mt-foot{margin-top:auto;padding-top:10px;display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800}
+.mtile.vibe{background:var(--grad);color:#fff;box-shadow:0 10px 26px rgba(137,92,246,.32)}
+.mtile.vibe .mt-ic{background:rgba(255,255,255,.22)}
+.mtile.tags{background:#fff;box-shadow:0 2px 14px rgba(70,40,150,.06)}
+.mtile.tags .mt-ic{background:#ECFDF3}
+.mtile .pill{background:#ECFDF3;color:#15803D;padding:3px 8px;border-radius:8px}
+.mtile::after{content:'';position:absolute;right:-30px;top:-30px;width:100px;height:100px;border-radius:50%;background:rgba(255,255,255,.12)}
+.stack{display:flex}.stack svg{border:2px solid #fff;margin-left:-8px}.stack svg:first-child{margin-left:0}
+.vibe-fab{position:absolute;right:18px;bottom:100px;width:58px;height:58px;border-radius:50%;background:var(--grad);color:#fff;display:grid;place-items:center;box-shadow:0 10px 26px rgba(137,92,246,.45);z-index:15}
+.vibe-fab i{position:absolute;right:-2px;bottom:-2px;width:22px;height:22px;border-radius:50%;background:#fff;color:var(--primary);font-style:normal;font-weight:900;font-size:16px;display:grid;place-items:center;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+/* Match screen */
+.match-bg{flex:1;display:flex;flex-direction:column;background:radial-gradient(circle at 50% 35%,#3B2A7A,#15112A 70%);color:#fff;position:relative;overflow:hidden}
+.radar{position:relative;width:300px;height:300px;margin:30px auto 0;display:grid;place-items:center}
+.radar .pulse{position:absolute;inset:0;border-radius:50%;border:2px solid rgba(181,123,247,.5);animation:pulse 2.4s ease-out infinite}
+.radar .pulse:nth-child(2){animation-delay:.8s}.radar .pulse:nth-child(3){animation-delay:1.6s}
+.radar .orbit{position:absolute;inset:0;animation:spin 8s linear infinite}
+.radar .orbit > div{position:absolute;border-radius:50%;box-shadow:0 0 0 3px rgba(255,255,255,.2)}
+.radar .me{position:relative;z-index:2;border-radius:50%;box-shadow:0 0 0 6px rgba(137,92,246,.5),0 0 40px rgba(244,114,182,.5)}
+@keyframes pulse{0%{transform:scale(.35);opacity:1}100%{transform:scale(1);opacity:0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.match-card{margin:10px 20px 0;background:#fff;color:var(--ink);border-radius:30px;padding:24px 20px 20px;text-align:center;animation:pop .35s}
+.match-acts{display:flex;gap:14px;align-items:center;justify-content:center;padding:22px 20px 36px;margin-top:auto}
+.match-acts .skip{width:62px;height:62px;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;display:grid;place-items:center;flex-shrink:0}
+.vibe-card{margin:0 20px;border-radius:var(--r);background:var(--grad);color:#fff;padding:16px 18px;display:flex;align-items:center;gap:14px;width:calc(100% - 40px);text-align:left;box-shadow:0 10px 30px rgba(137,92,246,.3)}
+.vibe-card .em{width:48px;height:48px;border-radius:16px;background:rgba(255,255,255,.22);display:grid;place-items:center;font-size:26px}
+.stories{display:flex;gap:14px;overflow-x:auto;scrollbar-width:none;padding:4px 20px 6px}
+.stories::-webkit-scrollbar{display:none}
+.story{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;font-weight:700;width:64px;flex-shrink:0}
+.story .ring{padding:3px;border-radius:50%;background:var(--grad)}
+.story .ring > div{border:3px solid var(--bg);border-radius:50%}
+.section-h{display:flex;justify-content:space-between;align-items:center;padding:18px 20px 10px}
+.section-h b{font-size:17px;font-weight:800}
+.section-h span{font-size:13px;color:var(--primary);font-weight:700}
+.pgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 16px}
+.pcard{background:#fff;border-radius:var(--r);padding:16px 12px 12px;display:flex;flex-direction:column;align-items:center;text-align:center;box-shadow:0 2px 14px rgba(70,40,150,.06);position:relative}
+.pcard .nm{font-weight:800;font-size:15px;margin-top:10px;display:flex;align-items:center;gap:4px}
+.pcard .meta{font-size:12px;color:var(--muted);font-weight:600;margin-top:2px}
+.pcard .tags{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;margin:8px 0 10px;min-height:22px}
+.pcard .hi{width:100%;height:36px;border-radius:12px;background:var(--lav2);color:var(--primary);font-weight:800;font-size:13px}
+.pcard .common{position:absolute;top:10px;left:10px;font-size:10px;font-weight:800;background:#ECFDF3;color:#16A34A;padding:2px 7px;border-radius:7px}
+.search{display:flex;align-items:center;gap:10px;background:#fff;border-radius:16px;height:48px;padding:0 16px;margin:0 20px;border:1.5px solid var(--line)}
+.search input{border:0;background:none;outline:none;flex:1;font-size:15px}
+
+/* ---------- Explore ---------- */
+.composer-card{margin:0 16px 12px;background:#fff;border-radius:var(--r);padding:12px 14px;display:flex;align-items:center;gap:12px;width:calc(100% - 32px);text-align:left;box-shadow:0 2px 14px rgba(70,40,150,.05)}
+.composer-card span{flex:1;color:var(--muted);font-weight:600}
+.post{margin:0 16px 12px;background:#fff;border-radius:var(--r);padding:14px;box-shadow:0 2px 14px rgba(70,40,150,.05)}
+.post .ph{margin-top:12px;border-radius:16px;overflow:hidden}
+.post .ph img{width:100%;display:block}
+.fake-photo{height:260px;display:grid;place-items:center;font-size:84px}
+.post .acts{display:flex;gap:6px;margin-top:12px}
+.post .acts button{display:flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:12px;background:#F7F5FC;color:#55516B;font-weight:700;font-size:13px}
+.post .acts .sp{flex:1}
+.liked{color:#E11D48!important;background:#FFF1F3!important}
+.fab{position:absolute;right:18px;bottom:100px;width:58px;height:58px;border-radius:20px;background:var(--grad);color:#fff;display:grid;place-items:center;box-shadow:0 10px 26px rgba(137,92,246,.45);z-index:15}
+.follow-btn{background:var(--lav2);color:var(--primary);font-weight:800;font-size:13px;height:32px;padding:0 14px;border-radius:10px}
+.follow-btn.on{background:#F3F2F7;color:var(--muted)}
+
+/* ---------- Chat ---------- */
+.chatrow{display:flex;align-items:center;gap:13px;padding:13px 14px;width:100%;text-align:left}
+.chatrow + .chatrow{border-top:1px solid #F4F2F9}
+.chatrow:active{background:#FAF9FD}
+.soulbar{display:flex;gap:2px;margin-top:5px}
+.soulbar i{width:12px;height:4px;border-radius:2px;background:#ECE9F5}
+.soulbar i.on{background:var(--grad)}
+.soul-badge{font-size:10px;font-weight:800;color:#fff;background:var(--grad);padding:2px 7px;border-radius:7px;letter-spacing:.4px}
+.req-banner{margin:0 16px 12px;padding:14px 16px;border-radius:var(--r);background:#FFF6E5;display:flex;align-items:center;gap:12px;width:calc(100% - 32px);text-align:left}
+.bubble{max-width:75%;padding:10px 14px;border-radius:18px;font-size:15px;line-height:1.4;margin:3px 0;word-wrap:break-word}
+.bubble.them{background:#fff;border-top-left-radius:6px;align-self:flex-start;box-shadow:0 1px 6px rgba(70,40,150,.06)}
+.bubble.me{background:var(--grad);color:#fff;border-top-right-radius:6px;align-self:flex-end}
+.bubble.gift{background:#fff;color:var(--ink);text-align:center;border:2px dashed #F5B5D6}
+.sys{align-self:center;font-size:12px;color:#6D5BB5;background:var(--lav2);padding:5px 12px;border-radius:10px;margin:8px 0;font-weight:700}
+.composer{display:flex;align-items:center;gap:8px;padding:10px 12px 28px;background:#fff;border-top:1px solid var(--line)}
+.composer input{flex:1;height:46px;border-radius:15px;background:var(--bg);border:0;padding:0 16px;outline:none;font-size:15px}
+.composer .ib{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;color:#6B6880;flex-shrink:0;background:var(--bg)}
+.send{background:var(--grad)!important;color:#fff!important}
+.soul-letters{display:flex;gap:4px;justify-content:center}
+.soul-letters span{width:28px;height:30px;border-radius:9px;display:grid;place-items:center;font-weight:800;font-size:13px;background:#fff;color:#CFCBDB;border:1.5px solid var(--line)}
+.soul-letters span.on{background:var(--grad);color:#fff;border-color:transparent}
+.ad{margin:12px 16px;border-radius:var(--r);background:linear-gradient(90deg,#FFF1E6,#FFE4EF);padding:14px 16px;display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:700}
+.ad b{font-size:10px;background:#fff;padding:1px 6px;border-radius:6px;color:var(--muted);margin-right:6px}
+
+/* ---------- Profile ---------- */
+.hero{background:var(--grad);padding:0 0 70px;position:relative;border-radius:0 0 34px 34px}
+.hero .bar{display:flex;justify-content:space-between;padding:4px 16px}
+.hero .bar .rb{background:rgba(255,255,255,.22);color:#fff;box-shadow:none}
+.hero-av{display:flex;flex-direction:column;align-items:center;margin-top:-62px;position:relative;z-index:2;text-align:center;padding:0 20px}
+.hero-av .ring{border:5px solid var(--bg);border-radius:50%;background:#fff}
+.hero-av h2{font-size:24px;font-weight:800;margin-top:10px;display:flex;align-items:center;gap:8px}
+.statcards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 16px 0}
+.statcards button{background:#fff;border-radius:18px;padding:12px 4px;box-shadow:0 2px 14px rgba(70,40,150,.05)}
+.statcards b{display:block;font-size:20px;font-weight:800}
+.statcards span{font-size:12px;color:var(--muted);font-weight:700}
+.tcat{margin-bottom:14px}
+.tcat .h{font-size:13px;font-weight:800;color:var(--muted);margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.tcat .list{display:flex;flex-wrap:wrap;gap:6px}
+
+/* ---------- Tag picker ---------- */
+.catgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 16px}
+.catbox{background:#fff;border-radius:18px;padding:14px;text-align:left;box-shadow:0 2px 14px rgba(70,40,150,.05);border:2px solid transparent;position:relative}
+.catbox .e{font-size:24px}
+.catbox b{display:block;font-size:14px;margin-top:6px;line-height:1.2}
+.catbox small{color:var(--muted);font-weight:600;font-size:12px}
+.catbox .cnt{position:absolute;top:12px;right:12px;background:var(--primary);color:#fff;font-size:11px;font-weight:800;border-radius:9px;min-width:22px;height:22px;display:grid;place-items:center;padding:0 6px}
+.catbox.has{border-color:#D6C8FF}
+.tagchip{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 14px;border-radius:12px;background:#fff;border:1.5px solid var(--line);font-weight:700;font-size:14px;color:#3F3B55}
+.tagchip.on{background:var(--lav2);border-color:var(--primary);color:var(--primary)}
+.privnote{display:flex;gap:10px;align-items:flex-start;background:#FFF8E6;border-radius:16px;padding:12px 14px;font-size:13px;font-weight:600;color:#7A5A00;margin:0 16px 14px}
+
+/* ---------- Avatar studio ---------- */
+.studio-stage{background:radial-gradient(circle at 50% 40%,#fff,var(--lav2));margin:0 16px;border-radius:28px;padding:22px 0 18px;display:flex;flex-direction:column;align-items:center;gap:14px}
+.opt-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:14px 16px 60px}
+.opt{aspect-ratio:1;border-radius:18px;background:#fff;display:grid;place-items:center;border:2.5px solid transparent;overflow:hidden;box-shadow:0 2px 10px rgba(70,40,150,.05)}
+.opt.on{border-color:var(--primary)}
+.swatch{width:70%;height:70%;border-radius:50%}
+
+/* ---------- Visitors ---------- */
+.blur{filter:blur(5px)}
+.vip-card{margin:0 16px 14px;border-radius:var(--r);padding:18px;background:linear-gradient(135deg,#1F1640,#3B2A7A);color:#fff;position:relative;overflow:hidden}
+.vip-card .big{font-size:34px;font-weight:800}
+.vip-card .gold{background:linear-gradient(90deg,#FCD34D,#F59E0B);color:#3A2600;font-weight:800;border-radius:12px;height:42px;padding:0 18px}
+
+/* ---------- Onboarding ---------- */
+.welcome{flex:1;display:flex;flex-direction:column;background:var(--grad);color:#fff;padding:0 24px 34px;overflow:hidden}
+.welcome .statusbar{padding:0 4px}
+.logo{font-size:46px;font-weight:800;letter-spacing:-1.5px}
+.float-avs{position:relative;height:320px}
+.float-avs > div{position:absolute;animation:bounce 3s ease-in-out infinite;border-radius:50%;box-shadow:0 10px 30px rgba(40,10,90,.25)}
+.progress{display:flex;gap:6px;padding:6px 20px 0}
+.progress i{flex:1;height:5px;border-radius:3px;background:#E6E2F2}
+.progress i.on{background:var(--grad)}
+.ob-title{font-size:27px;font-weight:800;line-height:1.2;margin:20px 0 6px;letter-spacing:-.5px}
+.ob-foot{padding:14px 20px 32px;display:flex;flex-direction:column;gap:10px;background:var(--bg)}
+.gift-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}
+.gift{border-radius:16px;background:var(--bg);padding:12px 4px;text-align:center;border:2px solid transparent}
+.gift.on{border-color:var(--primary);background:#fff}
+.gift .g{font-size:32px}
+.gift .p{font-size:12px;font-weight:800;color:var(--primary)}
+
+/* ---------- Dev side panel (desktop only) ---------- */
+#devpanel{width:260px;max-height:844px;overflow-y:auto;background:#fff;border-radius:22px;padding:18px;box-shadow:0 10px 40px rgba(80,50,160,.12)}
+#devpanel h4{font-size:15px;font-weight:800;margin-bottom:4px}
+#devpanel p{font-size:12px;color:var(--muted);margin-bottom:10px}
+#devpanel .grp{font-size:11px;font-weight:800;color:var(--primary);letter-spacing:1px;margin:12px 0 4px}
+#devpanel button{display:block;width:100%;text-align:left;padding:6px 8px;border-radius:8px;font-size:13px;font-weight:600;color:#4B4860}
+#devpanel button:hover{background:var(--lav)}
+#devpanel button span{color:var(--muted);display:inline-block;width:38px;font-weight:700}
+</style>
+</head>
+<body>
+
+<div id="phone">
+  <div id="app"></div>
+  <div id="overlay"></div>
+  <div id="toast"></div>
+</div>
+<aside id="devpanel"></aside>
+
+<script>
+/* =====================================================================
+   VIBRA PROTOTYPE  ·  every screen is in SCREENS, numbered S01…S31.
+   To change one, ask: "update S11 Chat list – …"
+   ===================================================================== */
+
+/* ---------------------------------------------------------------
+   VERSION — bump on every update
+   --------------------------------------------------------------- */
+const APP_VERSION = 'v5';
+const CHANGELOG = [
+  ['v5', '21 Nov 2026', ['Home is now one simple list: active people first, best tag matches on top', 'Removed Vibe/Tag Match tiles and the separate People section', 'Simple filter: Location (worldwide, nearby, countries), Show me (gender), Orientation, Age', 'Vibe stays on the + button (bottom right) → bottom sheet']],
+  ['v4', '21 Nov 2026', ['Home: “Set your vibe” card replaced by a simple + button (bottom right)', 'Home: Active-matches row replaced by Vibe Match & Tag Match tiles', 'New S32 Match screen: radar search → match card → Chat now / Skip']],
+  ['v3', '20 Nov 2026', ['Home: search removed', 'Filters: country (multi), nearby, gender (incl. trans & non-binary), orientation']],
+  ['v2', '19 Nov 2026', ['New Vibra design (cards, labelled bottom bar)', '17 tag categories, My Tags screen (S31), private Identity/Sexuality']],
+  ['v1', '19 Nov 2026', ['First prototype: 30 screens, random avatar + Avatar Studio']],
+];
+
+/* ---------------------------------------------------------------
+   ICONS
+   --------------------------------------------------------------- */
+const I = (d, s = 24, w = 2) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const IC = {
+  home: s => I('<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', s),
+  compass: s => I('<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>', s),
+  chat: s => I('<path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5A8.5 8.5 0 1 1 21 12z"/>', s),
+  back: s => I('<path d="M15 18l-6-6 6-6"/>', s, 2.4),
+  filter: s => I('<path d="M4 6h16M7 12h10M10 18h4"/>', s, 2.2),
+  bell: s => I('<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>', s),
+  search: s => I('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>', s, 2.2),
+  heart: s => I('<path d="M12 20s-7.5-4.6-9.2-9.4C1.6 7.2 4 4 7.2 4c2 0 3.6 1.2 4.8 3 1.2-1.8 2.8-3 4.8-3C20 4 22.4 7.2 21.2 10.6 19.5 15.4 12 20 12 20z"/>', s),
+  heartF: s => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor"><path d="M12 20s-7.5-4.6-9.2-9.4C1.6 7.2 4 4 7.2 4c2 0 3.6 1.2 4.8 3 1.2-1.8 2.8-3 4.8-3C20 4 22.4 7.2 21.2 10.6 19.5 15.4 12 20 12 20z"/></svg>`,
+  comment: s => I('<path d="M4 5h16v11H9l-5 4z"/>', s),
+  share: s => I('<path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13"/>', s),
+  save: s => I('<path d="M6 3h12v18l-6-4-6 4z"/>', s),
+  more: s => I('<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>', s, 2.8),
+  plus: s => I('<path d="M12 5v14M5 12h14"/>', s, 2.4),
+  pen: s => I('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>', s),
+  close: s => I('<path d="M6 6l12 12M18 6 6 18"/>', s, 2.2),
+  send: s => I('<path d="M4 12 20 4l-6 16-3-7z"/>', s, 2.1),
+  image: s => I('<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>', s),
+  gift: s => I('<rect x="3" y="8" width="18" height="5" rx="1"/><path d="M5 13v8h14v-8M12 8v13M12 8S10.5 3 8 3.5 7 8 12 8zm0 0s1.5-5 4-4.5S17 8 12 8z"/>', s),
+  smile: s => I('<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5s1.2 2 3.5 2 3.5-2 3.5-2M9 9.5h.01M15 9.5h.01"/>', s),
+  pin: s => I('<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>', s),
+  hash: s => I('<path d="M5 9h15M4 15h15M10 3 8 21M16 3l-2 18"/>', s),
+  chev: s => I('<path d="m9 6 6 6-6 6"/>', s, 2.2),
+  gear: s => I('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>', s),
+  dice: s => I('<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1.2" fill="currentColor"/><circle cx="16" cy="16" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="16" cy="8" r="1.2" fill="currentColor"/><circle cx="8" cy="16" r="1.2" fill="currentColor"/>', s),
+  check: s => I('<path d="m5 12 5 5 9-10"/>', s, 2.6),
+  lock: s => I('<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>', s),
+  inbox: s => I('<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13L22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/>', s),
+  tag: s => I('<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/>', s),
+};
+
+/* ---------------------------------------------------------------
+   TAG CATALOG — Category → Tags (no subcategory names shown)
+   Admin-managed in production; fetched from API.
+   private:true = hidden from others unless the user turns it on.
+   --------------------------------------------------------------- */
+const TAG_CATALOG = [
+  { key:'soulprint', e:'🧬', name:'Soulprint', tags:['Introvert','Extrovert','Ambivert','Shy','Confident','Friendly','Quiet','Honest','Loyal','Caring','Funny','Romantic','Creative','Independent','Social Butterfly','Homebody','Party Lover','People Person','Deep Talker','Good Listener','Open-minded','Talkative','Silent Observer','Simple Living','Adventurous','Ambitious','Spontaneous','Words of Affirmation','Quality Time','Physical Touch','Acts of Service','Receiving Gifts','Family-oriented','Respect','Trust','Freedom','Kindness','Loyalty'] },
+  { key:'needs', e:'🫶', name:"Needs – What I'm Looking For", tags:['New Friends','Best Friends','Online Friends','Travel Friends','Daily Chat','Deep Conversations','Late Night Talks','Voice Calls','Casual Dating','Serious Dating','Long-term Relationship','Emotional Support','Understanding','Care','Attention','Gaming Partner','Study Partner','Fitness Partner','Travel Partner','Soul Connection','Soulmate','Meaningful Connection'] },
+  { key:'career', e:'💼', name:'Career & Education', tags:['Developer','Designer','Engineer','Doctor','Teacher','Business Owner','Entrepreneur','Freelancer','Startup Founder','Investor','Artist','Photographer','Musician','Writer','Content Creator','IT','Finance','Healthcare','Education','Marketing','Fashion','Student','Graduate','Postgraduate','Researcher','Remote Worker','Office Worker','Self-employed','Career Focused','Entrepreneurial Mindset','Goal-oriented'] },
+  { key:'identity', e:'🪪', name:'Identity', private:true, tags:['Man','Woman','Trans Man','Trans Woman','Non-binary','Genderqueer','Agender','Questioning','Self-describe','He/Him','She/Her','They/Them','He/They','She/They','Custom Pronouns','Masculine','Feminine','Androgynous','Gender-neutral'] },
+  { key:'sexuality', e:'🌈', name:'Sexuality', private:true, tags:['Straight','Gay','Lesbian','Bisexual','Pansexual','Asexual','Queer','Demisexual','Questioning','Self-describe','Monogamous','Open to Discussion','Prefer Not to Say'] },
+  { key:'music', e:'🎵', name:'Music', tags:['Pop','Rock','Hip-Hop','Rap','R&B','Jazz','Classical','EDM','Electronic','Indie','Metal','Country','Bollywood','Punjabi','Gujarati','Tamil','Telugu','K-pop','J-pop','Latin','Romantic','Sad','Chill','Energetic','Relaxing','Motivational','Singing','Dancing','Playing Guitar','Piano','Music Production','Spotify Lover','Concert Lover','Playlist Collector'] },
+  { key:'film', e:'🎬', name:'Film & TV', tags:['Romance','Comedy','Horror','Thriller','Action','Drama','Sci-Fi','Fantasy','Mystery','Sitcoms','Anime','K-drama','Reality Shows','Documentaries','Web Series','Netflix','Disney+','Anime Lover','Movie Buff','Movie Nights','Binge Watching','Cinema Lover'] },
+  { key:'books', e:'📚', name:'Books & Reading', tags:['Romance','Fiction','Fantasy','Mystery','Thriller','Self-help','Biography','Poetry','Psychology','Business','History','Philosophy','Spirituality','Bookworm','Casual Reader','Audiobooks','E-books','Book Clubs','Writing','Journaling'] },
+  { key:'food', e:'🍜', name:'Food & Drinks', tags:['Indian','Gujarati','Italian','Chinese','Japanese','Korean','Mexican','Thai','Vegetarian','Vegan','Non-vegetarian','Seafood','Street Food','Pizza','Burger','Pasta','Sushi','Biryani','Dosa','Chocolate','Sweet','Spicy','Salty','Healthy Food','Coffee','Tea','Juice','Smoothies','Foodie','Home Cooking','Restaurant Lover','Food Explorer'] },
+  { key:'travel', e:'✈️', name:'Travel', tags:['Solo Travel','Couple Travel','Group Travel','Backpacking','Luxury Travel','Beaches','Mountains','Islands','Cities','Countryside','Road Trips','Camping','Hiking','Trekking','Photography','World Tour','Adventure','Weekend Getaways','Spontaneous Trips','Planned Trips','Budget Travel'] },
+  { key:'gaming', e:'🎮', name:'Gaming', tags:['PC','PlayStation','Xbox','Mobile','Nintendo','Action','Adventure','Racing','Sports','RPG','Strategy','Simulation','PUBG Mobile','BGMI','Free Fire','Minecraft','GTA','Fortnite','Valorant','Casual Gamer','Competitive Gamer','Multiplayer','Solo Player','Streaming','Esports','Game Development'] },
+  { key:'sports', e:'⚽', name:'Sports & Fitness', tags:['Cricket','Football','Basketball','Tennis','Badminton','Volleyball','Cycling','Running','Swimming','Hiking','Gym','Yoga','Pilates','Weight Training','CrossFit','Dancing','Martial Arts','Boxing','Fitness Freak','Sports Fan','Weekend Athlete'] },
+  { key:'language', e:'🗣️', name:'Language', tags:['English','Hindi','Gujarati','Marathi','Punjabi','Bengali','Tamil','Telugu','Kannada','Malayalam','Spanish','French','German','Italian','Portuguese','Japanese','Korean','Chinese','Arabic','Russian','Native','Fluent','Intermediate','Beginner','Language Exchange','Learning Languages'] },
+  { key:'zodiac', e:'♈', name:'Zodiac & MBTI', tags:['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces','INTJ','INTP','ENTJ','ENTP','INFJ','INFP','ENFJ','ENFP','ISTJ','ISFJ','ESTJ','ESFJ','ISTP','ISFP','ESTP','ESFP','Astrology Lover','Horoscope Reader','Personality Tests'] },
+  { key:'pets', e:'🐾', name:'Pets & Animals', tags:['Dogs','Cats','Birds','Fish','Rabbits','Hamsters','Dog Lover','Cat Lover','Animal Lover','Pet Parenting','Pet Photography','Animal Rescue','Have Pets','Want a Pet','Pet Friendly'] },
+  { key:'lifestyle', e:'🌿', name:'Lifestyle & Hobbies', tags:['Photography','Painting','Drawing','Writing','Crafting','Karaoke','Dancing','Concerts','Movies','Gardening','Hiking','Cycling','Camping','Fitness','Cooking','Shopping','Meditation','Partying','Nightlife','Cafe Hopping','Volunteering','Learning','Reading','Mindfulness','Self-improvement'] },
+  { key:'intent', e:'💞', name:'Relationship Intentions', tags:['Making Friends','Best Friends','Online Friendship','Casual Dating','Dating to Marry','Serious Dating','Long-term Relationship','Marriage','Life Partner','Soulmate','Meaningful Connection','Emotional Connection','Open to Meeting People','Not Sure Yet'] },
+];
+const CAT = k => TAG_CATALOG.find(c => c.key === k);
+const MAX_PER_CAT = 10;
+const ONBOARD_CATS = ['intent','soulprint','needs','music','food','travel','gaming','language'];
+
+/* ---------------------------------------------------------------
+   AVATAR ENGINE — build-your-own monster avatar (SVG)
+   --------------------------------------------------------------- */
+const BODY_COLORS = ['#B9A3F5','#F9A8D4','#FDBA74','#86EFAC','#93C5FD','#FDE68A','#C4B5FD','#F87171','#5EEAD4','#E879F9','#A0703F','#9CA3AF'];
+const BG_COLORS = ['#EDE7FF','#FFE4F1','#FFEBD6','#DCFCE7','#DBEAFE','#FEF9C3','#2B2540','#F3F4F6','#CCFBF1','#FBCFE8','#C7D2FE','#FECACA'];
+const AV_OPTS = { body:['blob','round','tall','wide'], color:BODY_COLORS, eyes:['sleepy','dots','three','big','happy','wink'], mouth:['smile','open','fangs','o','flat','tongue'], top:['none','horns','halo','antenna','ears','sprout'], extra:['none','glasses','blush','freckles','bow'], bg:BG_COLORS };
+const AV_LABELS = { body:'Body', color:'Color', eyes:'Eyes', mouth:'Mouth', top:'Head', extra:'Extras', bg:'Background' };
+let _avId = 0;
+function seeded(seed){ let s = seed * 9301 + 49297; return () => (s = (s * 9301 + 49297) % 233280) / 233280; }
+function randAvatar(rng = Math.random){ const o = {}; for (const k in AV_OPTS){ const a = AV_OPTS[k]; o[k] = a[Math.floor(rng() * a.length)]; } if (rng() < .35) o.extra = 'none'; return o; }
+function shade(hex, f = .78){ const n = parseInt(hex.slice(1), 16); const c = x => Math.max(0, Math.min(255, Math.round(x * f))); return `rgb(${c(n >> 16)},${c((n >> 8) & 255)},${c(n & 255)})`; }
+function avatarSVG(a, size = 56){
+  const id = 'av' + (++_avId), D = '#2B2540';
+  const bodies = { blob:[26,'M16 104 C16 52 30 26 50 26 C70 26 84 52 84 104Z'], round:[32,'M18 104 C10 66 20 32 50 32 C80 32 90 66 82 104Z'], tall:[22,'M27 104 L27 44 Q27 22 50 22 Q73 22 73 44 L73 104Z'], wide:[38,'M6 104 C6 62 24 38 50 38 C76 38 94 62 94 104Z'] };
+  const [t, path] = bodies[a.body] || bodies.blob;
+  const dk = shade(a.color), ey = t + 24, my = ey + 14;
+  let behind = '', front = '';
+  if (a.top === 'horns') behind = `<path d="M31 ${t+10} L23 ${t-12} L42 ${t+3}Z M69 ${t+10} L77 ${t-12} L58 ${t+3}Z" fill="${dk}"/>`;
+  if (a.top === 'ears') behind = `<circle cx="29" cy="${t+8}" r="9" fill="${dk}"/><circle cx="71" cy="${t+8}" r="9" fill="${dk}"/>`;
+  if (a.top === 'halo') front += `<ellipse cx="50" cy="${t-7}" rx="15" ry="4" fill="none" stroke="#FCD34D" stroke-width="3.2"/>`;
+  if (a.top === 'antenna') front += `<path d="M50 ${t+1} Q47 ${t-8} 52 ${t-13}" stroke="${dk}" stroke-width="2.6" fill="none"/><circle cx="52" cy="${t-15}" r="4.2" fill="#F472B6"/>`;
+  if (a.top === 'sprout') front += `<path d="M50 ${t+1} V${t-9}" stroke="#22A355" stroke-width="2.6"/><ellipse cx="44" cy="${t-11}" rx="6" ry="3.4" fill="#4ADE80" transform="rotate(-25 44 ${t-11})"/><ellipse cx="56" cy="${t-11}" rx="6" ry="3.4" fill="#4ADE80" transform="rotate(25 56 ${t-11})"/>`;
+  const eyes = {
+    dots:`<circle cx="38" cy="${ey}" r="3.6" fill="${D}"/><circle cx="62" cy="${ey}" r="3.6" fill="${D}"/>`,
+    sleepy:`<path d="M32 ${ey} Q38 ${ey+5} 44 ${ey} M56 ${ey} Q62 ${ey+5} 68 ${ey}" stroke="${D}" stroke-width="2.6" fill="none"/>`,
+    three:`<circle cx="36" cy="${ey}" r="4.4" fill="#fff"/><circle cx="50" cy="${ey-2}" r="4.4" fill="#fff"/><circle cx="64" cy="${ey}" r="4.4" fill="#fff"/><circle cx="36" cy="${ey}" r="2.4" fill="${D}"/><circle cx="50" cy="${ey-2}" r="2.4" fill="${D}"/><circle cx="64" cy="${ey}" r="2.4" fill="${D}"/>`,
+    big:`<circle cx="38" cy="${ey}" r="7.5" fill="#fff"/><circle cx="62" cy="${ey}" r="7.5" fill="#fff"/><circle cx="39.5" cy="${ey+1}" r="3.8" fill="${D}"/><circle cx="63.5" cy="${ey+1}" r="3.8" fill="${D}"/><circle cx="41" cy="${ey-1}" r="1.2" fill="#fff"/><circle cx="65" cy="${ey-1}" r="1.2" fill="#fff"/>`,
+    happy:`<path d="M32 ${ey+2} Q38 ${ey-5} 44 ${ey+2} M56 ${ey+2} Q62 ${ey-5} 68 ${ey+2}" stroke="${D}" stroke-width="2.6" fill="none"/>`,
+    wink:`<circle cx="38" cy="${ey}" r="3.6" fill="${D}"/><path d="M56 ${ey+1} Q62 ${ey-5} 68 ${ey+1}" stroke="${D}" stroke-width="2.6" fill="none"/>`,
+  };
+  const mouths = {
+    smile:`<path d="M42 ${my} Q50 ${my+7} 58 ${my}" stroke="${D}" stroke-width="2.6" fill="none"/>`,
+    open:`<ellipse cx="50" cy="${my+2}" rx="6" ry="5" fill="${D}"/><ellipse cx="50" cy="${my+5}" rx="3.6" ry="2" fill="#F472B6"/>`,
+    fangs:`<path d="M40 ${my} Q50 ${my+11} 60 ${my}Z" fill="${D}"/><path d="M43 ${my+.5} L45 ${my+4} L47 ${my+1}Z M53 ${my+1} L55 ${my+4} L57 ${my+.5}Z" fill="#fff"/>`,
+    o:`<circle cx="50" cy="${my+2}" r="3.6" fill="${D}"/>`,
+    flat:`<path d="M44 ${my+1} H56" stroke="${D}" stroke-width="2.6"/>`,
+    tongue:`<path d="M42 ${my} Q50 ${my+7} 58 ${my}" stroke="${D}" stroke-width="2.6" fill="none"/><path d="M47 ${my+3.5} Q47 ${my+9} 50.5 ${my+9} Q54 ${my+9} 54 ${my+3.5}" fill="#F472B6"/>`,
+  };
+  const extras = {
+    none:'',
+    glasses:`<circle cx="38" cy="${ey}" r="8.5" fill="rgba(255,255,255,.25)" stroke="${D}" stroke-width="2.2"/><circle cx="62" cy="${ey}" r="8.5" fill="rgba(255,255,255,.25)" stroke="${D}" stroke-width="2.2"/><path d="M46.5 ${ey} H53.5" stroke="${D}" stroke-width="2.2"/>`,
+    blush:`<ellipse cx="31" cy="${my-2}" rx="5" ry="3" fill="#FB7185" opacity=".55"/><ellipse cx="69" cy="${my-2}" rx="5" ry="3" fill="#FB7185" opacity=".55"/>`,
+    freckles:`<g fill="${dk}"><circle cx="30" cy="${my-3}" r="1.2"/><circle cx="34" cy="${my-1}" r="1.2"/><circle cx="31" cy="${my+1}" r="1.2"/><circle cx="70" cy="${my-3}" r="1.2"/><circle cx="66" cy="${my-1}" r="1.2"/><circle cx="69" cy="${my+1}" r="1.2"/></g>`,
+    bow:`<path d="M60 ${t+4} L52 ${t-3} L52 ${t+11}Z M60 ${t+4} L68 ${t-3} L68 ${t+11}Z" fill="#F472B6"/><circle cx="60" cy="${t+4}" r="3" fill="#EC4899"/>`,
+  };
+  return `<svg class="av" width="${size}" height="${size}" viewBox="0 0 100 100"><defs><clipPath id="${id}"><circle cx="50" cy="50" r="50"/></clipPath></defs><g clip-path="url(#${id})"><rect width="100" height="100" fill="${a.bg}"/>${behind}<path d="${path}" fill="${a.color}"/><ellipse cx="38" cy="${t+10}" rx="9" ry="5" fill="#fff" opacity=".22"/>${eyes[a.eyes]||''}${mouths[a.mouth]||''}${extras[a.extra]||''}${front}</g></svg>`;
+}
+const avOnline = (a, size, online) => `<div class="av-wrap" style="width:${size}px;height:${size}px">${avatarSVG(a, size)}${online ? '<i class="online-dot"></i>' : ''}</div>`;
+
+/* ---------------------------------------------------------------
+   DATA (mock)
+   --------------------------------------------------------------- */
+const VIBES = [['💬','Wanna Chat'],['👋','New Friends'],['💕','Romantic Mood'],['🌧️','Low Mood'],['🥱','Super Bored'],['🤯','Overthinking'],['🎉','Party Mood'],['🌙','Deep Talks']];
+const GIFTS = [['🌹','Rose',10],['☕','Coffee',15],['💖','Heart',20],['🍫','Chocolate',30],['🧸','Teddy',50],['👑','Crown',300],['💍','Ring',500],['🚀','Rocket',1000]];
+const ACHIEVEMENTS = [['👋','First Hello','Start your first conversation',true],['✍️','First Post','Publish your first post',false],['🧭','Explorer','Visit 20 profiles',true],['🦋','Social Butterfly','Get 50 followers',false],['🤝','First Connection','Follow each other with someone',true],['🎨','Vibra Creator','Publish 10 posts',false],['🎁','Gift Giver','Send your first gift',false],['💞','SOULMATE','Complete a SOULMATE journey',false]];
+const PUBLIC_CATS = TAG_CATALOG.filter(c => !c.private);
+
+function seedTags(i){
+  const r = seeded(i * 13 + 5), out = {};
+  const cats = [...PUBLIC_CATS].sort(() => r() - .5).slice(0, 4);
+  cats.forEach(c => { const n = 2 + Math.floor(r() * 2); out[c.key] = [...c.tags].sort(() => r() - .5).slice(0, n); });
+  return out;
+}
+const PEOPLE = [
+  ['Meera','🇮🇳','f',24,'Chai, books & long walks 📚',true,0,'India'],
+  ['Luca','🇮🇹','m',27,'Pasta chef by night 🍝',true,4,'Italy'],
+  ['Aiko','🇯🇵','f',23,'Anime + lo-fi = perfect evening',true,1,'Japan'],
+  ['Diego','🇲🇽','m',29,'Football, tacos & travel ✈️',true,7,'Mexico'],
+  ['Zara','🇦🇪','f',25,'Designer · coffee addict ☕',true,0,'UAE'],
+  ['Kwame','🇬🇭','m',26,'Afrobeats and good vibes only',false,6,'Ghana'],
+  ['Sofia','🇧🇷','f',26,'Samba & sunshine ☀️',true,2,'Brazil'],
+  ['Noah','🇨🇦','m',28,'Hiking the Rockies 🏔️',true,5,'Canada'],
+  ['Priya','🇮🇳','f',22,'Dancer 💃 · Ahmedabad',true,6,'India'],
+  ['Min-jun','🇰🇷','m',24,'K-drama critic, gamer 🎮',false,3,'South Korea'],
+  ['Ananya','🇮🇳','f',25,'Late-night thinker 🌙',true,7,'India'],
+  ['Emma','🇬🇧','f',27,'Tea, cats and indie music',true,1,'UK'],
+  ['Omar','🇪🇬','m',30,'Teaching Arabic, learning Hindi',true,4,'Egypt'],
+  ['Lina','🇩🇪','f',24,'Techno & Berlin cafés',false,2,'Germany'],
+  ['Riya','🇮🇳','t',25,'Artist · proud & loud 🌈',true,1,'India'],
+  ['Alex','🇺🇸','n',27,'Coffee, code & cats ☕',true,7,'USA'],
+  ['Sam','🇦🇺','t',28,'Surfer, dog dad 🐶',true,0,'Australia'],
+  ['Kabir','🇮🇳','m',26,'Cricket every Sunday 🏏',true,4,'India'],
+].map((p, i) => ({ id:i+1, name:p[0], flag:p[1], g:p[2], age:p[3], bio:p[4], online:p[5], vibe:p[6], country:p[7], av:randAvatar(seeded(i*7+3)), followers:40+i*13, following:20+i*5, tags:seedTags(i) }));
+/* Gender identity + orientation (orientation only shown/filterable if the person made it visible) */
+const GENDER_ID = { 15:'Trans Woman', 16:'Non-binary', 17:'Trans Man' };
+const ORIENT_LIST = ['Straight','Gay','Lesbian','Bisexual','Pansexual','Asexual','Queer'];
+const ORIENT = { 1:'Straight', 2:'Straight', 3:'Bisexual', 4:'Straight', 5:'Bisexual', 7:'Pansexual', 8:'Gay', 9:'Straight', 11:'Bisexual', 12:'Lesbian', 13:'Straight', 15:'Straight', 16:'Queer', 17:'Bisexual', 18:'Straight' };
+PEOPLE.forEach(p => {
+  p.gid = GENDER_ID[p.id] || (p.g === 'f' ? 'Woman' : 'Man');
+  p.orient = ORIENT[p.id] || null;              // null = not shared
+  p.vis = { identity:true, sexuality:!!p.orient };
+  p.tags.identity = [p.gid];
+  if (p.orient) p.tags.sexuality = [p.orient];
+  p.city = { India:['Ahmedabad','Mumbai','Delhi'][p.id % 3] }[p.country] || '';
+});
+const P = id => PEOPLE.find(p => p.id === id);
+const GENDER_OPTS = [['Men','Man'],['Women','Woman'],['Trans women','Trans Woman'],['Trans men','Trans Man'],['Non-binary','Non-binary']];
+const COUNTRIES = [...new Set(PEOPLE.map(p => p.country))].map(c => [c, PEOPLE.find(p => p.country === c).flag]).sort((a, b) => a[0].localeCompare(b[0]));
+
+/* ---------------------------------------------------------------
+   STATE
+   --------------------------------------------------------------- */
+const DEFAULT_FILTERS = () => ({ presence:'All', genders:[], orients:[], countries:[], nearby:false, age:[18,40], cat:null, tag:null, vibe:null });
+const DEFAULT = () => ({
+  onboarded:false,
+  me:{ name:'', username:'', dob:'2000-01-01', gender:'Man', bio:'New here, say hi 👋', av:randAvatar(), tags:{}, tagVis:{ identity:false, sexuality:false }, vibe:null, country:'India 🇮🇳' },
+  tab:'home', stack:[{ s:'welcome' }],
+  following:[3,7], blocked:[], scope:'For You', search:'',
+  filters:DEFAULT_FILTERS(),
+  feedTab:'For You', diamonds:120, earnings:0, premium:false, chatFilter:'All',
+  privacy:{ online:true, discover:true, receipts:true, soulmate:true, msg:'Everyone (request)' },
+  notifs:{ messages:true, likes:true, follows:true, visitors:true },
+  posts:[
+    { id:1, by:5, text:'Sunday studio session ✏️✨', emoji:'🎨', bg:'linear-gradient(135deg,#FBCFE8,#C4B5FD)', likes:27, comments:[[2,'love this!'],[9,'so pretty 😍']], t:'Just now', tag:'ididittoday' },
+    { id:2, by:7, text:'Beach day in Rio 🌊', emoji:'🏖️', bg:'linear-gradient(135deg,#BAE6FD,#FDE68A)', likes:64, comments:[[13,'wow!']], t:'2h', tag:'thisweekswish' },
+    { id:3, by:11, text:'Who wants to talk about music tonight? Drop your favourite song 🎧', likes:12, comments:[], t:'5h', tag:'findyourbuddy' },
+    { id:4, by:2, text:'Made ramen from scratch for the first time 🍜', emoji:'🍜', bg:'linear-gradient(135deg,#FED7AA,#FCA5A5)', likes:88, comments:[[3,'teach me!'],[12,'looks yum']], t:'1d', tag:'lifelessons' },
+    { id:5, by:9, text:'New dance cover coming soon 💃', emoji:'💃', bg:'linear-gradient(135deg,#E9D5FF,#F9A8D4)', likes:41, comments:[], t:'6d', tag:'twosideme' },
+  ],
+  liked:[], saved:[],
+  chats:{
+    3:{ soul:8, pinned:true, msgs:[['them','Konnichiwa 👋','09:10'],['me','Hey Aiko! How are you?','09:12'],['sys','💞 SOULMATE unlocked!'],['them','Good! Anime night later?','09:30']] },
+    12:{ soul:3, pinned:true, msgs:[['them','Hello from London ☕','Yesterday']] },
+    9:{ soul:5, msgs:[['me','Loved your dance video!','Mon'],['them','Thank you so much 💃','Mon']] },
+    7:{ soul:1, unread:1, msgs:[['them','Oi! 👋','10:23']] },
+    1:{ soul:0, unread:2, msgs:[['them','hii','11:06'],['them','which book are you reading?','11:06']] },
+  },
+  requests:[6,10],
+  notifications:[
+    { who:1, txt:'visited your profile', t:'6h', type:'Visitors', unread:true },
+    { who:5, txt:'liked your post', t:'2d', type:'Likes', unread:true },
+    { who:13, txt:'commented: "nice pic!"', t:'3d', type:'Activity' },
+    { who:10, txt:'started following you', t:'22d', type:'Follows' },
+    { who:2, txt:'started following you', t:'40d', type:'Follows' },
+  ],
+  visitors:[[2,'Discover','6 hours ago',1],[3,'Profile','15 hours ago',1],[5,'Explore','1 day ago',1],[7,'Discover','Nov 13',2],[8,'Search','Nov 13',1],[10,'Discover','Nov 13',3],[11,'Chat','Nov 7',1],[14,'Discover','Nov 6',1],[12,'Explore','Oct 30',1]],
+  myViews:[3,1,12],
+  giftsRecv:[['🌹',7,'2d ago'],['☕',3,'5d ago']], giftsSent:[],
+  draft:{ text:'', img:null, loc:false, tags:[], audience:'Public' },
+});
+let S;
+try { S = JSON.parse(localStorage.getItem('vibra_state_v2')) || DEFAULT(); } catch (e) { S = DEFAULT(); }
+const save = () => { try { localStorage.setItem('vibra_state_v2', JSON.stringify(S)); } catch (e) {} };
+if (!S.filters || !S.filters.genders) S.filters = DEFAULT_FILTERS(); // migrate older saved state
+S.filters.tag = null; S.filters.cat = null; S.filters.vibe = null; S.filters.presence = 'All';
+
+/* ---------------------------------------------------------------
+   NAVIGATION
+   --------------------------------------------------------------- */
+const TAB_ROOT = { home:'discover', explore:'explore', chat:'chatlist', profile:'myprofile' };
+const cur = () => S.stack[S.stack.length - 1];
+function go(s, p = {}) { S.stack.push({ s, p }); closeSheet(); render(true); }
+function back() { if (S.stack.length > 1) S.stack.pop(); closeSheet(); render(true); }
+function replace(s, p = {}) { S.stack[S.stack.length - 1] = { s, p }; render(); }
+function tab(t) { S.tab = t; S.stack = [{ s:TAB_ROOT[t] }]; closeSheet(); render(true); }
+function toast(m) { const t = document.getElementById('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 1800); }
+function sheet(html, center) { document.getElementById('overlay').innerHTML = `<div class="scrim ${center ? 'center-modal' : ''}" onclick="if(event.target===this)closeSheet()"><div class="sheet">${center ? '' : '<div class="grab"></div>'}${html}</div></div>`; }
+function closeSheet() { const o = document.getElementById('overlay'); if (o) o.innerHTML = ''; }
+
+/* ---------------------------------------------------------------
+   SHARED UI
+   --------------------------------------------------------------- */
+const statusBar = (light) => { const d = new Date(); return `<div class="statusbar" style="${light ? 'color:#fff' : ''}"><span>${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}</span><span class="icons">●●●● <span class="batt">80</span></span></div>`; };
+const sub = (title, right = '', onBack = 'back()') => `<div class="sub"><button class="rb" onclick="${onBack}" aria-label="Back">${IC.back(22)}</button><h2>${title}</h2>${right}</div>`;
+const gIcon = g => `<span class="gender ${g}">${{f:'♀',m:'♂',t:'⚧',n:'⚧'}[g]}</span>`;
+const unreadCount = () => Object.values(S.chats).reduce((a, c) => a + (c.unread || 0), 0) + S.requests.length;
+const notifUnread = () => S.notifications.filter(n => n.unread).length;
+const vibeLabel = i => i == null ? '' : `${VIBES[i][0]} ${VIBES[i][1]}`;
+const bellBtn = () => `<button class="rb" onclick="go('notifications')" aria-label="Notifications">${IC.bell(21)}${notifUnread() ? `<span class="dot">${notifUnread()}</span>` : ''}</button>`;
+const tagCount = tags => Object.values(tags || {}).reduce((a, l) => a + l.length, 0);
+const flatTags = tags => Object.entries(tags || {}).flatMap(([k, l]) => l.map(t => k + ':' + t));
+const isPrivKey = x => x.startsWith('identity:') || x.startsWith('sexuality:');
+const commonTags = p => { const mine = new Set(flatTags(S.me.tags)); return flatTags(p.tags).filter(x => !isPrivKey(x) && mine.has(x)); };
+
+function bottomNav() {
+  const b = (t, label, icon, badge) => `<button class="${S.tab === t ? 'on' : ''}" onclick="tab('${t}')"><span class="ico">${icon}${badge ? `<span class="badge">${badge}</span>` : ''}</span>${label}</button>`;
+  return `<nav class="nav">${b('home','Home',IC.home(23))}${b('explore','Explore',IC.compass(23))}${b('chat','Chat',IC.chat(23),unreadCount() || '')}${b('profile','Profile',`<div class="me">${avatarSVG(S.me.av, 26)}</div>`)}</nav>`;
+}
+
+/* Tags display, grouped by category (no subcategory names) */
+function tagsSection(tags, isMe, other, vis) {
+  const mine = new Set(flatTags(S.me.tags));
+  const blocks = TAG_CATALOG.filter(c => (tags[c.key] || []).length).map(c => {
+    const hidden = c.private && !(isMe ? true : S.me.tagVis[c.key]);
+    if (c.private && !isMe && !(vis && vis[c.key])) return '';
+    const priv = c.private && !S.me.tagVis[c.key];
+    return `<div class="tcat"><div class="h">${c.e} ${c.name}${isMe && priv ? ` <span style="color:#B45309">${IC.lock(12)} Only you</span>` : ''}</div><div class="list">${tags[c.key].map(t => `<span class="tag ${other && mine.has(c.key + ':' + t) ? 'common' : ''}">${t}</span>`).join('')}</div></div>`;
+  }).join('');
+  return blocks || `<p class="muted" style="font-size:14px">No tags yet.</p>`;
+}
+
+/* =====================================================================
+   SCREENS
+   ===================================================================== */
+const SCREENS = {
+
+/* ---------- S01 · Welcome / Login ---------- */
+welcome: () => `
+  <div class="welcome">
+    ${statusBar(true)}
+    <div class="float-avs">
+      ${[[10,30,96,0],[230,10,84,.6],[120,110,130,.3],[10,200,76,1],[250,170,100,1.4],[150,250,62,.9]].map(([x,y,s,d],i)=>`<div style="left:${x}px;top:${y}px;animation-delay:${d}s">${avatarSVG(randAvatar(seeded(i+40)), s)}</div>`).join('')}
+    </div>
+    <div class="logo">vibra.</div>
+    <p style="font-size:20px;font-weight:700;margin:2px 0 6px">Feel the vibe. Make friends worldwide.</p>
+    <p style="opacity:.8;margin-bottom:22px">Chat with anyone — no follow needed.</p>
+    <div style="display:flex;flex-direction:column;gap:10px;margin-top:auto">
+      <button class="btn dark" onclick="go('ob_details')"> Continue with Apple</button>
+      <button class="btn white" onclick="go('ob_details')"><b style="color:#4285F4">G</b> Continue with Google</button>
+      <button class="btn" style="background:rgba(255,255,255,.2)" onclick="go('ob_details')">✉️ Continue with Email</button>
+    </div>
+    <p class="tc" style="font-size:12px;margin-top:14px;opacity:.85">By continuing you agree to our <u>Terms</u>, <u>Privacy</u> & <u>Community Guidelines</u>. 18+ only.</p>
+  </div>`,
+
+/* ---------- S02 · Onboarding: Basic details ---------- */
+ob_details: () => obShell(1, `
+  <div class="ob-title">Let's set you up ✨</div>
+  <p class="muted">Just the basics. Everything else is optional.</p>
+  <label class="lb">Display name</label>
+  <input class="input" id="f_name" placeholder="e.g. Aarav" value="${S.me.name}">
+  <label class="lb">Date of birth</label>
+  <input class="input" id="f_dob" type="date" value="${S.me.dob}">
+  <label class="lb">Gender identity</label>
+  <div class="chips wrap">${['Woman','Man','Non-binary','Prefer not to say'].map(g=>`<button class="chip soft ${S.me.gender===g?'on':''}" onclick="S.me.gender='${g}';keepForm();render()">${g}</button>`).join('')}</div>
+  <p class="muted" style="font-size:12px;margin-top:16px">🔒 Date of birth stays private. More identity options are in Tags → Identity.</p>
+`, `<button class="btn grad" onclick="submitDetails()">Continue</button>`),
+
+/* ---------- S03 · Onboarding: Random avatar ---------- */
+ob_avatar: () => obShell(2, `
+  <div class="ob-title">Meet your avatar 🎲</div>
+  <p class="muted">We picked a random one for you. Shuffle it or make it yours.</p>
+  <div style="display:flex;justify-content:center;margin:30px 0 20px"><div id="obav" style="border-radius:50%;box-shadow:0 18px 50px rgba(137,92,246,.3)">${avatarSVG(S.me.av, 200)}</div></div>
+  <div class="row" style="justify-content:center;gap:10px">
+    <button class="btn ghost sm" onclick="shuffleMe('obav',200)">${IC.dice(18)} Shuffle</button>
+    <button class="btn ghost sm" onclick="go('studio',{from:'ob'})">${IC.pen(18)} Customize</button>
+  </div>
+`, `<button class="btn grad" onclick="go('ob_tags')">Looks good!</button><button class="btn white" onclick="go('ob_tags')">Skip for now</button>`),
+
+/* ---------- S04 · Onboarding: Pick your tags ---------- */
+ob_tags: ({ cat = 'intent' } = {}) => obShell(3, `
+  <div class="ob-title">Show your vibe 🏷️</div>
+  <p class="muted">Pick tags so the right people find you. You can add more later.</p>
+  <div class="chips" style="margin:16px -20px 14px;padding:2px 20px">${ONBOARD_CATS.map(k=>{const c=CAT(k),n=(S.me.tags[k]||[]).length;return `<button class="chip ${cat===k?'on':''}" onclick="replace('ob_tags',{cat:'${k}'})">${c.e} ${c.name.split(' –')[0]}${n?` <span class="n">${n}</span>`:''}</button>`}).join('')}</div>
+  ${tagChips(cat, 'ob_tags')}
+`, `<button class="btn grad" onclick="go('ob_vibe')">Continue · ${tagCount(S.me.tags)} tags</button><button class="btn white" onclick="go('ob_vibe')">Skip</button>`),
+
+/* ---------- S05 · Onboarding: Current Vibe ---------- */
+ob_vibe: () => obShell(4, `
+  <div class="ob-title">What's your vibe today?</div>
+  <p class="muted">Shown on your profile for 24 hours.</p>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px">
+    ${VIBES.map((v,i)=>`<button class="card" style="padding:16px;text-align:left;border:2px solid ${S.me.vibe===i?'var(--primary)':'transparent'}" onclick="S.me.vibe=${S.me.vibe===i?'null':i};render()"><div style="font-size:28px">${v[0]}</div><b>${v[1]}</b></button>`).join('')}
+  </div>
+`, `<button class="btn grad" onclick="finishOnboarding()">Let's go 🚀</button>`),
+
+/* ---------- S06 · HOME · Discover (one simple list) ---------- */
+discover: () => {
+  const list = homeList(), online = list.filter(p => p.online).length, nf = activeFilters();
+  return `${statusBar()}
+  <div class="top"><div><small>${online} active now</small><h1>Discover</h1></div><div class="acts"><button class="rb" onclick="filterSheet()" aria-label="Filter">${IC.filter(21)}${nf?`<span class="dot">${nf}</span>`:''}</button>${bellBtn()}</div></div>
+  ${nf ? `<div class="chips" style="padding:0 20px 10px">${filterSummary().map(t=>`<span class="chip soft on" style="height:30px;font-size:13px">${t}</span>`).join('')}<button class="chip" style="height:30px;font-size:13px" onclick="S.filters=DEFAULT_FILTERS();render()">✕ Clear</button></div>` : ''}
+  <div class="screen">
+    ${list.length ? `<div class="mcard">${list.map(personRow).join('')}</div>` : `<div class="empty"><div class="e">🔍</div><b>No one found</b><p>Try changing your filter.</p><button class="btn ghost sm" style="margin:14px auto 0" onclick="S.filters=DEFAULT_FILTERS();render()">Clear filter</button></div>`}
+    ${!tagCount(S.me.tags) ? `<button class="muted" style="font-size:12px;font-weight:700;padding:12px 20px" onclick="go('tags')">💡 Add tags to get better matches →</button>` : ''}
+    <div class="bottom-space"></div>
+  </div>
+  <button class="vibe-fab" onclick="vibeSheet()" aria-label="Set your vibe">${S.me.vibe!=null?`<span style="font-size:26px">${VIBES[S.me.vibe][0]}</span><i>+</i>`:IC.plus(28)}</button>`;
+},
+
+/* ---------- S32 · Match (Vibe Match / Tag Match) ---------- */
+match: ({ mode = 'vibe' }) => {
+  const M = S._match || {};
+  const orbit = PEOPLE.filter(p => p.online).slice(0, 6);
+  const head = `${statusBar(true)}<div class="sub"><button class="rb" style="background:rgba(255,255,255,.14);color:#fff;box-shadow:none" onclick="endMatch()">${IC.close(22)}</button><h2 style="color:#fff">${mode === 'tags' ? '🎯 Tag Match' : '⚡ Vibe Match'}</h2></div>`;
+  if (M.phase === 'found') {
+    const p = P(M.id), common = commonTags(p);
+    return `<div class="match-bg">${head}
+      <div class="tc" style="font-size:26px;font-weight:800;margin-top:6px">It's a match! ✨</div>
+      <div class="tc" style="opacity:.75;font-size:14px">${mode === 'tags' ? 'You share the most tags' : 'Online now and ready to chat'}</div>
+      <div class="match-card">
+        <div style="display:flex;justify-content:center;gap:0;margin-top:-4px">
+          <div style="border-radius:50%;border:4px solid #fff;margin-right:-18px;z-index:1">${avatarSVG(S.me.av, 92)}</div>
+          <div style="border-radius:50%;border:4px solid #fff">${avOnline(p.av, 92, true)}</div>
+        </div>
+        <h2 style="font-size:23px;font-weight:800;margin-top:12px;display:flex;align-items:center;justify-content:center;gap:6px">${p.name}, ${p.age} ${gIcon(p.g)} <span style="font-size:18px">${p.flag}</span></h2>
+        <div class="muted" style="font-weight:600;font-size:14px">${p.city ? p.city + ', ' : ''}${p.country}</div>
+        ${p.vibe != null ? `<div style="margin-top:8px"><span class="vibe-pill" style="font-size:13px;padding:4px 10px">${vibeLabel(p.vibe)}</span></div>` : ''}
+        <p style="margin-top:10px;font-size:15px">“${p.bio}”</p>
+        <div style="margin-top:14px;font-size:13px;font-weight:800;color:${common.length ? '#16A34A' : 'var(--muted)'}">${common.length ? `🎯 ${common.length} tag${common.length > 1 ? 's' : ''} in common` : 'Say hi and find out what you share'}</div>
+        <div class="chips wrap" style="justify-content:center;margin-top:8px">${(common.length ? common.map(x => x.split(':')[1]) : Object.entries(p.tags).filter(([k]) => !CAT(k).private).flatMap(([, l]) => l)).slice(0, 5).map(t => `<span class="tag ${common.length ? 'common' : ''}">${t}</span>`).join('')}</div>
+        <button style="margin-top:14px;color:var(--primary);font-weight:800;font-size:14px" onclick="go('profile',{id:${p.id}})">View profile</button>
+      </div>
+      <div class="match-acts">
+        <button class="skip" onclick="nextMatch()" aria-label="Skip">${IC.close(26)}</button>
+        <button class="btn grad" style="height:62px;border-radius:31px;font-size:17px;flex:1;max-width:240px" onclick="matchChat(${p.id})">${IC.chat(20)} Chat now</button>
+      </div>
+    </div>`;
+  }
+  if (M.phase === 'none') return `<div class="match-bg">${head}
+    <div class="empty" style="color:#fff;margin-top:80px"><div class="e">🌙</div><b style="font-size:18px">No one available right now</b><p style="opacity:.75;margin-top:6px">Try changing your filters or come back in a bit.</p></div>
+    <div class="match-acts" style="flex-direction:column"><button class="btn grad" style="max-width:280px" onclick="S._match.skipped=[];startMatch('${mode}',true)">Try again</button><button style="color:#fff;font-weight:700;opacity:.8" onclick="endMatch();filterSheet()">Change filters</button></div></div>`;
+  return `<div class="match-bg">${head}
+    <div class="radar"><div class="pulse"></div><div class="pulse"></div><div class="pulse"></div>
+      <div class="orbit">${orbit.map((p, i) => { const a = i / orbit.length * Math.PI * 2; return `<div style="left:${150 + Math.cos(a) * 125 - 21}px;top:${150 + Math.sin(a) * 125 - 21}px">${avatarSVG(p.av, 42)}</div>`; }).join('')}</div>
+      <div class="me">${avatarSVG(S.me.av, 110)}</div>
+    </div>
+    <div class="tc" style="font-size:21px;font-weight:800;margin-top:24px">${mode === 'tags' ? 'Finding people who share your tags…' : 'Finding someone to vibe with…'}</div>
+    <div class="tc" style="opacity:.7;font-size:14px;margin-top:6px">${activeFilters() ? 'Using your Discover filters' : 'Searching worldwide'}</div>
+    <div class="match-acts"><button class="btn" style="background:rgba(255,255,255,.14);max-width:200px" onclick="endMatch()">Cancel</button></div>
+  </div>`;
+},
+
+/* ---------- S07 · Profile detail (other user) ---------- */
+profile: ({ id }) => {
+  const p = P(id), f = S.following.includes(id), common = commonTags(p);
+  return `<div class="screen">
+    <div class="hero" style="background:linear-gradient(135deg,${p.av.color},${shade(p.av.color,.7)})">${statusBar(true)}
+      <div class="bar"><button class="rb" onclick="back()">${IC.back(22)}</button><button class="rb" onclick="moreSheet(${id})">${IC.more(22)}</button></div>
+    </div>
+    <div class="hero-av">
+      <div class="ring">${avOnline(p.av, 116, p.online)}</div>
+      <h2>${p.flag} ${p.name}, ${p.age} ${gIcon(p.g)}</h2><div class="muted" style="font-size:13px;font-weight:700">${p.gid}${p.orient?' · '+p.orient:''}</div>
+      <p class="muted" style="font-weight:600;font-size:14px">@${p.name.toLowerCase().replace('-','')}${p.id} · ${p.city?p.city+', ':''}${p.country}${p.online?' · <span style="color:#16A34A">Online</span>':''}</p>
+      <p style="margin-top:8px">${p.bio}</p>
+      ${p.vibe!=null?`<div style="margin-top:10px"><span class="vibe-pill" style="font-size:13px;padding:5px 12px">${vibeLabel(p.vibe)}</span></div>`:''}
+      <div class="row" style="gap:10px;margin-top:16px;width:100%">
+        <button class="btn grad" style="flex:1" onclick="startChat(${id})">${IC.chat(19)} Chat</button>
+        <button class="btn ${f?'white':'ghost'}" style="flex:1" onclick="toggleFollow(${id})">${f?'Following':'+ Follow'}</button>
+        <button class="btn ghost" style="width:52px;flex-shrink:0;color:var(--pink);background:#FFF1F8" onclick="giftSheet(${id})">${IC.gift(20)}</button>
+      </div>
+    </div>
+    <div class="statcards"><button><b>${p.followers + (f?1:0)}</b><span>Followers</span></button><button><b>${p.following}</b><span>Following</span></button><button><b>${S.posts.filter(x=>x.by===id).length}</b><span>Posts</span></button></div>
+    ${common.length?`<div class="card" style="margin:14px 16px 0;padding:14px 16px;background:#F0FDF4"><b style="color:#16A34A">🎯 ${common.length} tag${common.length>1?'s':''} in common</b><div class="muted" style="font-size:13px">Highlighted in purple below — great conversation starters!</div></div>`:''}
+    <div class="card" style="margin:14px 16px 0;padding:16px"><b style="display:block;margin-bottom:12px;font-size:16px">Tags</b>${tagsSection(p.tags, false, true, p.vis)}</div>
+    <div class="card" style="margin:14px 16px 0;padding:16px"><b style="font-size:16px">Gifts received</b><div class="row" style="margin-top:10px;gap:14px;font-size:26px">🌹<small class="muted" style="font-size:13px">×${3+id}</small> 🧸<small class="muted" style="font-size:13px">×${id%3}</small> 💖<small class="muted" style="font-size:13px">×${id}</small></div></div>
+    <div style="height:30px"></div>
+  </div>`;
+},
+
+/* ---------- S08 · EXPLORE · Feed ---------- */
+explore: () => {
+  const posts = feedPosts();
+  return `${statusBar()}
+  <div class="top"><div><small>Stories from everywhere</small><h1>Explore</h1></div><div class="acts">${bellBtn()}</div></div>
+  <div class="segment">${['For You','Following','Latest'].map(t=>`<button class="${S.feedTab===t?'on':''}" onclick="S.feedTab='${t}';render()">${t}</button>`).join('')}</div>
+  <div class="screen">
+    <div class="chips" style="padding:12px 16px">${['ididittoday','thisweekswish','findyourbuddy','lifelessons','twosideme','myrecommendation'].map((n,i)=>`<button class="chip" onclick="toast('#${n}')"><span style="color:var(--primary)">#</span>${n}</button>`).join('')}</div>
+    <button class="composer-card" onclick="go('compose')">${avatarSVG(S.me.av,40)}<span>What's on your mind?</span><span style="flex:0;color:var(--primary)">${IC.image(22)}</span></button>
+    ${posts.length ? posts.map(postCard).join('') : `<div class="empty"><div class="e">🌱</div><b>No posts yet</b><p>Follow people to see their posts here.</p></div>`}
+    <div class="bottom-space"></div>
+  </div>
+  <button class="fab" onclick="go('compose')" aria-label="Create post">${IC.plus(28)}</button>`;
+},
+
+/* ---------- S09 · Create Post ---------- */
+compose: () => {
+  const d = S.draft;
+  return `${statusBar()}
+  <div class="sub"><button class="rb" onclick="back()">${IC.close(22)}</button><h2>New post</h2><button class="btn grad sm" id="pubbtn" ${d.text.trim()||d.img?'':'disabled'} onclick="publish()">Post</button></div>
+  <div class="screen pad">
+    <div class="card" style="padding:16px">
+      <div class="row">${avatarSVG(S.me.av,42)}<div><b>${S.me.name||'You'}</b><button class="muted" style="display:flex;align-items:center;gap:2px;font-size:13px;font-weight:700" onclick="audienceSheet()">${d.audience} ${IC.chev(14)}</button></div></div>
+      <textarea class="input" id="ptext" rows="5" style="border:0;padding:14px 0;font-size:17px" maxlength="1000" placeholder="What's on your mind?" oninput="S.draft.text=this.value;document.getElementById('cnt').textContent=this.value.length+'/1000';document.getElementById('pubbtn').disabled=!(this.value.trim()||S.draft.img)">${d.text}</textarea>
+      ${d.img?`<div style="position:relative"><img src="${d.img}" style="width:100%;border-radius:14px;display:block"><button class="rb" style="position:absolute;top:8px;right:8px;width:32px;height:32px" onclick="S.draft.img=null;render()">${IC.close(16)}</button></div>`:''}
+      ${d.tags.length?`<div class="chips wrap" style="margin-top:10px">${d.tags.map(t=>`<span class="tag">#${t}</span>`).join('')}</div>`:''}
+      <div class="muted" style="text-align:right;font-size:12px;margin-top:6px" id="cnt">${d.text.length}/1000</div>
+    </div>
+    <div class="mcard" style="margin:14px 0 0">
+      <label class="mi" style="cursor:pointer"><span class="sq" style="background:#ECFDF3">🖼️</span>Add photo<input type="file" accept="image/*" hidden onchange="pickImg(this)"><span class="r">${IC.chev(18)}</span></label>
+      <button class="mi" onclick="tagSheet()"><span class="sq" style="background:var(--lav)">#️⃣</span>Add hashtags<span class="r">${d.tags.length||''} ${IC.chev(18)}</span></button>
+      <button class="mi" onclick="S.draft.loc=!S.draft.loc;render()"><span class="sq" style="background:#FFF1F2">📍</span>Location<span class="r">${d.loc?'India':'Off'} <span class="toggle ${d.loc?'on':''}" style="transform:scale(.8)"></span></span></button>
+      <button class="mi" onclick="addEmoji()"><span class="sq" style="background:#FEF9C3">😊</span>Add emoji<span class="r">${IC.chev(18)}</span></button>
+    </div>
+  </div>`;
+},
+
+/* ---------- S10 · Post detail + comments ---------- */
+post: ({ id }) => {
+  const p = S.posts.find(x => x.id === id);
+  return `${statusBar()}${sub('Post')}
+  <div class="screen">${postCard(p)}
+    <div class="card" style="margin:0 16px;padding:14px 16px"><b>Comments · ${p.comments.length}</b>
+    ${p.comments.map(([w,t])=>{const u=w===0?{av:S.me.av,name:S.me.name||'You'}:P(w);return `<div class="row" style="padding:10px 0 0;align-items:flex-start">${avatarSVG(u.av,34)}<div style="background:var(--bg);border-radius:14px;padding:8px 12px"><b style="font-size:13px">${u.name}</b><p style="font-size:14px">${t}</p></div></div>`}).join('') || '<p class="muted" style="margin-top:8px">Be the first to comment.</p>'}
+    </div><div style="height:20px"></div>
+  </div>
+  <div class="composer"><input id="cmt" placeholder="Add a comment…" onkeydown="if(event.key==='Enter')addComment(${id})"><button class="ib send" onclick="addComment(${id})">${IC.send(20)}</button></div>`;
+},
+
+/* ---------- S11 · CHAT · Chat list ---------- */
+chatlist: () => {
+  let ids = Object.keys(S.chats).map(Number).filter(id => !S.blocked.includes(id));
+  if (S.chatFilter === 'Unread') ids = ids.filter(id => S.chats[id].unread);
+  if (S.chatFilter === 'Soulmates') ids = ids.filter(id => S.chats[id].soul >= 8);
+  ids.sort((a, b) => (S.chats[b].pinned ? 1 : 0) - (S.chats[a].pinned ? 1 : 0));
+  const row = id => { const c = S.chats[id], p = P(id), last = [...c.msgs].reverse().find(m => m[0] !== 'sys') || ['', 'Say hi 👋', '']; return `
+    <button class="chatrow" onclick="openChat(${id})">
+      ${avOnline(p.av, 54, p.online)}
+      <div style="flex:1;min-width:0">
+        <div class="row" style="gap:6px"><b style="font-size:16px">${p.name}</b><span style="font-size:13px">${p.flag}</span>${c.soul>=8?'<span class="soul-badge">SOULMATE</span>':''}${c.pinned?'<span style="font-size:12px">📌</span>':''}</div>
+        <div class="muted" style="font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;${c.unread?'color:var(--ink);font-weight:700':''}">${last[0]==='me'?'You: ':''}${last[0]==='gift'?'🎁 Gift':last[0]==='img'?'📷 Photo':last[1]}</div>
+        ${S.privacy.soulmate && c.soul<8?`<div class="soulbar">${[0,1,2,3,4,5,6,7].map(i=>`<i class="${i<c.soul?'on':''}"></i>`).join('')}</div>`:''}
+      </div>
+      <div style="text-align:right;align-self:flex-start;padding-top:4px"><div class="muted" style="font-size:12px;font-weight:600">${last[2]||''}</div>${c.unread?`<span style="display:inline-grid;place-items:center;margin-top:6px;min-width:20px;height:20px;border-radius:10px;background:var(--pink);color:#fff;font-size:11px;font-weight:800">${c.unread}</span>`:''}</div>
+    </button>`; };
+  return `${statusBar()}
+  <div class="top"><div><small>${unreadCount()} new</small><h1>Chats</h1></div><div class="acts"><button class="rb" onclick="go('help')" aria-label="Support">💜</button></div></div>
+  <div class="screen">
+    <div class="search" style="margin-bottom:12px">${IC.search(18)}<input placeholder="Search chats" oninput="filterChats(this.value)"></div>
+    ${S.requests.length?`<button class="req-banner" onclick="go('requests')"><span style="font-size:24px">📨</span><div style="flex:1"><b>${S.requests.length} message request${S.requests.length>1?'s':''}</b><div class="muted" style="font-size:13px">From people you don't follow</div></div>${IC.chev(20)}</button>`:''}
+    <div class="chips" style="padding:0 16px 12px">${['All','Unread','Soulmates'].map(t=>`<button class="chip ${S.chatFilter===t?'on':''}" onclick="S.chatFilter='${t}';render()">${t==='Soulmates'?'💞 ':''}${t}</button>`).join('')}</div>
+    <div class="mcard" id="clist">${ids.map(row).join('') || `<div class="empty"><div class="e">💬</div><b>No chats here</b><p>Find someone on Discover and say hi.</p></div>`}</div>
+    ${!S.premium?`<div class="ad"><span><b>AD</b>🍕 Up to 60% off + free delivery</span><span style="color:var(--primary)">Order</span></div>`:''}
+    <div class="bottom-space"></div>
+  </div>`;
+},
+
+/* ---------- S12 · Message Requests ---------- */
+requests: () => `${statusBar()}${sub('Message requests')}
+  <div class="screen">
+    <p class="muted" style="padding:0 20px 12px;font-size:13px">They won't know you've seen it until you accept.</p>
+    ${S.requests.length ? S.requests.map(id=>{const p=P(id);return `<div class="card" style="margin:0 16px 12px;padding:14px">
+      <div class="row">${avOnline(p.av,50,p.online)}<div style="flex:1"><b>${p.flag} ${p.name}, ${p.age}</b><div class="muted" style="font-size:14px">"Hi! Can we be friends? 😊"</div></div></div>
+      <div class="row" style="gap:8px;margin-top:12px">
+        <button class="btn grad sm" style="flex:1" onclick="acceptReq(${id})">Accept</button>
+        <button class="btn ghost sm" style="flex:1" onclick="declineReq(${id})">Decline</button>
+        <button class="btn white sm" onclick="blockUser(${id});declineReq(${id})">Block</button>
+      </div></div>`}).join('') : `<div class="empty"><div class="e">📭</div><b>No requests</b></div>`}
+  </div>`,
+
+/* ---------- S13 · Conversation ---------- */
+conversation: ({ id }) => {
+  const p = P(id), c = S.chats[id];
+  return `${statusBar()}
+  <div class="sub" style="background:#fff;padding-bottom:10px;border-bottom:1px solid var(--line)">
+    <button class="rb" style="box-shadow:none;background:var(--bg)" onclick="back()">${IC.back(22)}</button>
+    <button class="row" style="flex:1;gap:10px" onclick="go('profile',{id:${id}})">${avOnline(p.av,42,p.online)}<div style="text-align:left"><b>${p.name}</b><div style="font-size:12px;color:${p.online?'#16A34A':'var(--muted)'};font-weight:700">${p.online?'Online':'Last seen recently'}</div></div></button>
+    <button class="rb" style="box-shadow:none;background:var(--bg)" onclick="chatMore(${id})">${IC.more(20)}</button>
+  </div>
+  ${S.privacy.soulmate?`<button style="padding:10px 16px;width:100%;background:#FBFAFF" onclick="soulSheet(${id})"><div class="soul-letters">${'SOULMATE'.split('').map((l,i)=>`<span class="${i<c.soul?'on':''}">${l}</span>`).join('')}</div><div class="muted" style="font-size:11px;font-weight:700;margin-top:6px">${c.soul>=8?'💞 You are SOULMATES':'Tap to see how to unlock the next letter'}</div></button>`:''}
+  <div class="screen" id="msgs" style="display:flex;flex-direction:column;padding:14px 16px">
+    <div class="sys">💜 Be kind & stay safe</div>
+    ${commonTags(p).length?`<div class="sys" style="background:#ECFDF3;color:#15803D">🎯 You both like: ${commonTags(p).slice(0,3).map(x=>x.split(':')[1]).join(', ')}</div>`:''}
+    ${c.msgs.map(m=>m[0]==='sys'?`<div class="sys">${m[1]}</div>`:m[0]==='gift'?`<div class="bubble gift" style="align-self:flex-end"><div style="font-size:44px">${m[1]}</div><b style="font-size:13px">You sent a gift</b></div>`:m[0]==='img'?`<div class="bubble me" style="padding:4px"><img src="${m[1]}" style="width:180px;border-radius:14px;display:block"></div>`:`<div class="bubble ${m[0]}">${m[1]}<div style="font-size:10px;opacity:.65;text-align:right;margin-top:2px">${m[2]||''}${m[0]==='me'&&S.privacy.receipts?' ✓✓':''}</div></div>`).join('')}
+  </div>
+  <div class="composer">
+    <label class="ib" style="cursor:pointer">${IC.image(21)}<input type="file" accept="image/*" hidden onchange="sendImg(this,${id})"></label>
+    <input id="msgin" placeholder="Message ${p.name}…" onkeydown="if(event.key==='Enter')sendMsg(${id})">
+    <button class="ib" onclick="giftSheet(${id})" style="color:var(--pink)">${IC.gift(21)}</button>
+    <button class="ib send" onclick="sendMsg(${id})">${IC.send(19)}</button>
+  </div>`;
+},
+
+/* ---------- S14 · PROFILE · My profile ---------- */
+myprofile: () => {
+  const m = S.me;
+  return `<div class="screen">
+    <div class="hero">${statusBar(true)}
+      <div class="bar"><button class="rb" onclick="go('editprofile')">${IC.pen(20)}</button><div class="row" style="gap:8px"><button class="rb" onclick="go('notifications')">${IC.bell(20)}${notifUnread()?`<span class="dot" style="border-color:transparent">${notifUnread()}</span>`:''}</button><button class="rb" onclick="go('settings')">${IC.gear(20)}</button></div></div>
+    </div>
+    <div class="hero-av">
+      <button class="ring" onclick="go('studio')" style="position:relative">${avatarSVG(m.av, 116)}<span style="position:absolute;right:4px;bottom:4px;background:var(--primary);color:#fff;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;border:3px solid var(--bg)">${IC.pen(14)}</span></button>
+      <h2>${m.name || 'You'} ${S.premium?'<span style="font-size:12px;background:#FCD34D;color:#3A2600;padding:2px 8px;border-radius:8px">VIP</span>':''}</h2>
+      <p class="muted" style="font-weight:600;font-size:14px">@${m.username || 'you'} · ${m.country}</p>
+      <p style="margin-top:6px">${m.bio}</p>
+      <button style="margin-top:10px" onclick="vibeSheet()"><span class="vibe-pill" style="font-size:13px;padding:5px 12px">${m.vibe!=null?vibeLabel(m.vibe):'+ Set your vibe'}</span></button>
+    </div>
+    <div class="statcards">
+      <button onclick="go('follows',{t:'Followers'})"><b>${PEOPLE.length - 5}</b><span>Followers</span></button>
+      <button onclick="go('follows',{t:'Following'})"><b>${S.following.length}</b><span>Following</span></button>
+      <button onclick="go('visitors')"><b>${S.visitors.length}</b><span>Visitors</span></button>
+    </div>
+    <div class="card" style="margin:14px 16px 0;padding:16px">
+      <div class="row" style="justify-content:space-between;margin-bottom:12px"><b style="font-size:16px">My tags <span class="muted" style="font-weight:600;font-size:13px">· ${tagCount(m.tags)}</span></b><button style="color:var(--primary);font-weight:800;font-size:14px" onclick="go('tags')">Edit</button></div>
+      ${tagCount(m.tags)?tagsSection(m.tags, true):`<button class="btn ghost" onclick="go('tags')">${IC.tag(18)} Add tags</button>`}
+    </div>
+    <div class="gt">Activity</div>
+    <div class="mcard">
+      ${[['👀','#E0F2FE','Profile visitors','visitors',S.visitors.length],['🏆','#FEF3C7','Achievements','achievements',ACHIEVEMENTS.filter(a=>a[3]).length+'/8'],['🎁','#FCE7F3','Gifts','gifts',S.giftsRecv.length],['💎','#EDE9FE','Wallet','wallet',S.diamonds]].map(([e,c,t,s,r])=>`<button class="mi" onclick="go('${s}')"><span class="sq" style="background:${c}">${e}</span>${t}<span class="r">${r} ${IC.chev(18)}</span></button>`).join('')}
+    </div>
+    ${!S.premium?`<button class="vip-card" style="width:calc(100% - 32px);text-align:left;margin-top:14px" onclick="go('premium')"><div class="row"><span style="font-size:30px">👑</span><div style="flex:1"><b style="font-size:16px">Vibra VIP</b><div style="opacity:.75;font-size:13px">No ads · See all visitors · Advanced filters</div></div>${IC.chev(20)}</div></button>`:''}
+    <div class="gt" style="display:flex;justify-content:space-between">My posts <button style="color:var(--primary);font-weight:800;text-transform:none;letter-spacing:0" onclick="go('compose')">+ New</button></div>
+    ${S.posts.filter(p=>p.by===0).length ? S.posts.filter(p=>p.by===0).map(postCard).join('') : '<div class="card tc" style="margin:0 16px;padding:22px"><div style="font-size:30px">✍️</div><b>Share your first post</b><p class="muted" style="font-size:13px">Unlock the "First Post" badge</p></div>'}
+    <div class="bottom-space"></div>
+  </div>`;
+},
+
+/* ---------- S15 · Avatar Studio ---------- */
+studio: ({ from, cat = 'body' } = {}) => {
+  if (!S._draftAv) S._draftAv = { ...S.me.av };
+  const a = S._draftAv;
+  return `${statusBar()}
+  ${sub('Avatar Studio', `<button class="link" onclick="saveAvatar()">Save</button>`, 'S._draftAv=null;back()')}
+  <div class="studio-stage">
+    <div id="stav" style="border-radius:50%;box-shadow:0 14px 40px rgba(137,92,246,.25)">${avatarSVG(a, 160)}</div>
+    <div class="row" style="gap:10px">
+      <button class="btn grad sm" onclick="randomDraft()">${IC.dice(18)} Randomize</button>
+      <button class="btn white sm" onclick="S._draftAv={...S.me.av};render()">Reset</button>
+    </div>
+  </div>
+  <div class="chips" style="padding:14px 16px 0">${Object.keys(AV_OPTS).map(k=>`<button class="chip ${cat===k?'on':''}" onclick="replace('studio',{from:'${from||''}',cat:'${k}'})">${AV_LABELS[k]}</button>`).join('')}</div>
+  <div class="screen"><div class="opt-grid">
+    ${AV_OPTS[cat].map(v=>{const isColor=cat==='color'||cat==='bg';const prev={...a,[cat]:v};return `<button class="opt ${a[cat]===v?'on':''}" onclick="S._draftAv['${cat}']='${v}';replace('studio',{from:'${from||''}',cat:'${cat}'})">${isColor?`<div class="swatch" style="background:${v}"></div>`:avatarSVG(prev,64)}</button>`}).join('')}
+  </div></div>`;
+},
+
+/* ---------- S16 · Edit Profile ---------- */
+editprofile: () => { const m = S.me; return `${statusBar()}
+  ${sub('Edit profile', `<button class="link" onclick="saveProfile()">Save</button>`)}
+  <div class="screen pad">
+    <div class="tc" style="margin:4px 0 6px"><button onclick="keepEdit();go('studio')" style="position:relative;display:inline-block">${avatarSVG(m.av,96)}<span style="position:absolute;right:0;bottom:0;background:var(--primary);color:#fff;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;border:3px solid var(--bg)">${IC.pen(14)}</span></button><div style="color:var(--primary);font-weight:800;margin-top:6px">Change avatar</div></div>
+    <label class="lb">Display name</label><input class="input" id="e_name" value="${m.name}">
+    <label class="lb">Username</label><input class="input" id="e_user" value="${m.username}">
+    <label class="lb">Bio</label><textarea class="input" id="e_bio" rows="3" maxlength="150">${m.bio}</textarea>
+    <label class="lb">Country</label><input class="input" id="e_country" value="${m.country}">
+    <label class="lb">Tags</label>
+    <button class="mcard mi" style="margin:0;width:100%" onclick="keepEdit();go('tags')"><span class="sq" style="background:var(--lav)">🏷️</span>Manage my tags<span class="r">${tagCount(m.tags)} selected ${IC.chev(18)}</span></button>
+    <p class="muted" style="font-size:12px;margin:18px 0 40px">🔒 Identity and Sexuality tags are optional and private by default.</p>
+  </div>`; },
+
+/* ---------- S17 · Followers / Following ---------- */
+follows: ({ t = 'Followers' }) => {
+  const list = t === 'Following' ? S.following : PEOPLE.slice(0, PEOPLE.length - 5).map(p => p.id);
+  return `${statusBar()}${sub(t)}
+  <div class="segment" style="margin-bottom:12px">${['Followers','Following'].map(x=>`<button class="${x===t?'on':''}" onclick="replace('follows',{t:'${x}'})">${x}</button>`).join('')}</div>
+  <div class="screen"><div class="mcard">${list.map(id=>{const p=P(id),f=S.following.includes(id);return `<div class="chatrow"><button onclick="go('profile',{id:${id}})">${avOnline(p.av,48,p.online)}</button><div style="flex:1;min-width:0" onclick="go('profile',{id:${id}})"><b>${p.name}</b> <span style="font-size:13px">${p.flag}</span><div class="muted" style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${p.bio}</div></div><button class="follow-btn ${f?'on':''}" onclick="toggleFollow(${id})">${f?'Following':t==='Followers'?'Follow back':'Follow'}</button></div>`}).join('') || '<div class="empty"><div class="e">🫂</div>Nobody here yet</div>'}</div><div style="height:30px"></div></div>`;
+},
+
+/* ---------- S18 · Visitors ---------- */
+visitors: ({ t = 'Viewed me' } = {}) => {
+  const list = t === 'Viewed me' ? S.visitors : S.myViews.map(id => [id, 'Profile', 'Recently', 1]);
+  const locked = t === 'Viewed me' && !S.premium;
+  return `${statusBar()}${sub('Profile visitors')}
+  <div class="screen">
+    ${locked?`<div class="vip-card"><div style="opacity:.75;font-size:13px;font-weight:600">This week</div><div class="big">👀 ${S.visitors.length} visits</div><div style="opacity:.8;font-size:13px;margin:4px 0 14px">See exactly who checked you out</div><div class="row" style="gap:8px"><button class="gold" onclick="go('premium')">👑 Unlock with VIP</button><button style="color:#fff;font-weight:700;font-size:13px;opacity:.85" onclick="toast('🎬 Watch a short ad to reveal 1 visitor')">or watch an ad</button></div></div>`:''}
+    <div class="segment" style="margin-bottom:12px">${['Viewed me','My views'].map(x=>`<button class="${x===t?'on':''}" onclick="replace('visitors',{t:'${x}'})">${x}</button>`).join('')}</div>
+    <div class="mcard">${list.map(([id,via,when,n])=>{const p=P(id);return `<button class="chatrow" onclick="${locked?"toast('Upgrade to VIP to see who')":`go('profile',{id:${id}})`}"><div class="${locked?'blur':''}">${avatarSVG(p.av,48)}</div><div style="flex:1"><b style="font-size:15px">${locked?`Someone from ${p.flag} ${p.country}`:p.name}</b><div class="muted" style="font-size:13px">via ${via} · ${when}</div></div>${n>1?`<span class="tag sm">${n}× visits</span>`:''}</button>`}).join('')}</div>
+    <div style="height:30px"></div>
+  </div>`;
+},
+
+/* ---------- S19 · Notifications ---------- */
+notifications: ({ t = 'All' } = {}) => {
+  const list = S.notifications.filter(n => t === 'All' || n.type === t);
+  const icon = { Visitors:'👀', Likes:'❤️', Activity:'💬', Follows:'➕' };
+  const item = n => { const p = P(n.who), f = S.following.includes(n.who); return `<div class="chatrow" style="${n.unread?'background:#FBF9FF':''}"><div class="av-wrap"><button onclick="go('profile',{id:${p.id}})">${avatarSVG(p.av,48)}</button><span style="position:absolute;right:-4px;bottom:-4px;background:#fff;border-radius:50%;width:22px;height:22px;display:grid;place-items:center;font-size:12px;box-shadow:0 1px 4px rgba(0,0,0,.1)">${icon[n.type]}</span></div><div style="flex:1"><div style="font-size:14px"><b>${p.name}</b> ${n.txt}</div><div class="muted" style="font-size:12px;font-weight:600">${n.t} ago</div></div>${n.type==='Follows'?`<button class="follow-btn ${f?'on':''}" onclick="toggleFollow(${p.id})">${f?'Following':'Follow back'}</button>`:''}</div>`; };
+  const fresh = list.filter(n => n.unread), old = list.filter(n => !n.unread);
+  return `${statusBar()}${sub('Notifications', `<button class="link" style="font-size:13px" onclick="S.notifications.forEach(n=>n.unread=false);render()">Mark all read</button>`)}
+  <div class="chips" style="padding:0 16px 8px">${['All','Follows','Likes','Activity','Visitors'].map(x=>`<button class="chip ${x===t?'on':''}" onclick="replace('notifications',{t:'${x}'})">${x}</button>`).join('')}</div>
+  <div class="screen">
+    ${fresh.length?`<div class="gt">New</div><div class="mcard">${fresh.map(item).join('')}</div>`:''}
+    ${old.length?`<div class="gt">Earlier</div><div class="mcard">${old.map(item).join('')}</div>`:''}
+    ${!list.length?'<div class="empty"><div class="e">🔔</div>Nothing here yet</div>':''}
+    <div style="height:30px"></div>
+  </div>`;
+},
+
+/* ---------- S20 · Achievements ---------- */
+achievements: () => `${statusBar()}${sub('Achievements')}
+  <div class="screen pad">
+    <div class="card" style="padding:18px;margin-bottom:16px;background:var(--grad);color:#fff"><b style="font-size:18px">${ACHIEVEMENTS.filter(a=>a[3]).length} of ${ACHIEVEMENTS.length} unlocked</b><div style="height:8px;border-radius:4px;background:rgba(255,255,255,.3);margin-top:12px"><div style="height:100%;width:${ACHIEVEMENTS.filter(a=>a[3]).length/ACHIEVEMENTS.length*100}%;background:#fff;border-radius:4px"></div></div></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">${ACHIEVEMENTS.map(([e,n,d,on])=>`<div class="card" style="padding:16px;${on?'':'opacity:.5'}"><div style="font-size:34px;${on?'':'filter:grayscale(1)'}">${e}</div><b style="font-size:14px;display:block;margin-top:6px">${n}</b><small class="muted" style="font-weight:600">${on?'✅ Unlocked':d}</small></div>`).join('')}</div>
+    <div style="height:30px"></div>
+  </div>`,
+
+/* ---------- S21 · Gifts ---------- */
+gifts: ({ t = 'Received' } = {}) => { const list = t === 'Received' ? S.giftsRecv : S.giftsSent; return `${statusBar()}${sub('Gifts')}
+  <div class="segment" style="margin-bottom:12px">${['Received','Sent'].map(x=>`<button class="${x===t?'on':''}" onclick="replace('gifts',{t:'${x}'})">${x}</button>`).join('')}</div>
+  <div class="screen"><div class="mcard">${list.map(([g,id,when])=>{const p=P(id);return `<div class="chatrow">${avatarSVG(p.av,46)}<div style="flex:1"><b>${p.name}</b><div class="muted" style="font-size:13px">${when}</div></div><span style="font-size:32px">${g}</span></div>`}).join('') || '<div class="empty"><div class="e">🎁</div>No gifts yet</div>'}</div></div>`; },
+
+/* ---------- S22 · Wallet ---------- */
+wallet: () => `${statusBar()}${sub('Wallet')}
+  <div class="screen pad">
+    <div style="border-radius:26px;padding:22px;background:linear-gradient(135deg,#1F1640,#4C1D95);color:#fff">
+      <div style="opacity:.75;font-weight:600;font-size:13px">Diamond balance</div>
+      <div style="font-size:40px;font-weight:800">💎 ${S.diamonds}</div>
+      <div class="row" style="margin-top:16px;justify-content:space-between"><div><div style="font-size:12px;opacity:.75">Gift earnings</div><b>💎 ${S.earnings}</b></div><button class="btn sm" style="background:#fff;color:var(--primary)" onclick="buySheet()">+ Top up</button></div>
+    </div>
+    <p class="muted" style="font-size:12px;margin:10px 4px 14px">Purchased diamonds are for gifts only. Only eligible gift earnings can be withdrawn.</p>
+    <div class="mcard" style="margin:0"><button class="mi" onclick="toast('Withdrawals open after KYC & compliance review')"><span class="sq" style="background:#ECFDF3">🏦</span>Withdraw earnings<span class="r">${IC.chev(18)}</span></button></div>
+    <div class="gt" style="padding-left:4px">Transactions</div>
+    <div class="mcard" style="margin:0">${(S.tx||[['Welcome bonus','+120','Today']]).map(([a,b,c])=>`<div class="mi"><div style="flex:1"><div>${a}</div><div class="muted" style="font-size:12px;font-weight:600">${c}</div></div><b style="color:${b[0]==='+'?'#16A34A':'#E11D48'}">${b} 💎</b></div>`).join('')}</div>
+    <div style="height:40px"></div>
+  </div>`,
+
+/* ---------- S23 · Premium / VIP ---------- */
+premium: () => `${statusBar()}${sub('Vibra VIP')}
+  <div class="screen pad">
+    <div class="vip-card tc" style="margin:0 0 16px;padding:26px"><div style="font-size:56px">👑</div><div class="big" style="font-size:26px">Go VIP</div><div style="opacity:.75">Get more out of Vibra</div></div>
+    <div class="mcard" style="margin:0">${[['🚫','Ad-free experience'],['👀','See everyone who viewed you'],['🎛️','Advanced discovery filters'],['🎨','Exclusive avatar items'],['⭐','VIP badge on your profile']].map(([e,t])=>`<div class="mi"><span class="sq" style="background:var(--lav)">${e}</span>${t}</div>`).join('')}</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:16px 0">${[['1 week','₹99'],['1 month','₹299'],['1 year','₹1,999']].map(([a,b],i)=>`<div class="card tc" style="padding:14px 4px;border:2px solid ${i===1?'var(--primary)':'transparent'}"><div class="muted" style="font-size:13px;font-weight:700">${a}</div><b style="font-size:20px">${b}</b>${i===1?'<div class="tag sm" style="margin-top:4px">Popular</div>':''}</div>`).join('')}</div>
+    <button class="btn" style="background:linear-gradient(90deg,#FCD34D,#F59E0B);color:#3A2600" onclick="S.premium=!S.premium;save();toast(S.premium?'Welcome to VIP 👑':'VIP cancelled');render()">${S.premium?'Cancel VIP (demo)':'Continue'}</button>
+    <p class="muted tc" style="font-size:12px;margin:12px 0 40px">Block, report and privacy controls are always free. <u>Restore purchases</u></p>
+  </div>`,
+
+/* ---------- S24 · Settings ---------- */
+settings: () => { const mi = (e, c, t, a, r = '') => `<button class="mi" onclick="${a}"><span class="sq" style="background:${c}">${e}</span>${t}<span class="r">${r}${IC.chev(18)}</span></button>`; return `${statusBar()}${sub('Settings')}
+  <div class="screen">
+    <div class="gt" style="padding-top:4px">Profile</div>
+    <div class="mcard">${mi('👤','#EDE9FE','Edit profile',"go('editprofile')")}${mi('🎨','#FCE7F3','Change avatar',"go('studio')",avatarSVG(S.me.av,26))}${mi('🏷️','#E0F2FE','My tags',"go('tags')",tagCount(S.me.tags)+' ')}</div>
+    <div class="gt">Preferences</div>
+    <div class="mcard">${mi('🔒','#ECFDF3','Privacy',"go('privacy')")}${mi('🔔','#FEF3C7','Notifications',"go('notifsettings')")}${mi('🌐','#E0E7FF','Language',"go('language')",'English ')}</div>
+    <div class="gt">Support & safety</div>
+    <div class="mcard">${mi('💬','#F3E8FF','Help center',"go('help')")}${mi('🛡️','#ECFDF3','Safety center',"toast('Safety center')")}${mi('📜','#F3F4F6','Community guidelines',"toast('Community guidelines')")}${mi('📄','#F3F4F6','Terms of use',"toast('Terms of use')")}${mi('💜','#FCE7F3','About Vibra',"aboutSheet()",APP_VERSION+' ')}</div>
+    <div class="gt">Account</div>
+    <div class="mcard">${mi('🚫','#FFE4E6','Block list',"go('blocklist')",(S.blocked.length||'')+' ')}${mi('🧹','#F3F4F6','Clear cache',"toast('Cache cleared ✨')")}${mi('⚙️','#F3F4F6','Account',"go('account')")}</div>
+    <button class="btn white" style="width:calc(100% - 32px);margin:20px 16px 40px;color:#E11D48" onclick="logout()">Log out</button>
+  </div>`; },
+
+/* ---------- S25 · Privacy ---------- */
+privacy: () => { const pv = S.privacy; const tg = (k, t, d) => `<div class="mi"><div style="flex:1"><div>${t}</div><div class="muted" style="font-size:12px;font-weight:600">${d}</div></div><button class="toggle ${pv[k]?'on':''}" onclick="S.privacy.${k}=!S.privacy.${k};save();render()"></button></div>`; return `${statusBar()}${sub('Privacy')}
+  <div class="screen">
+    <div class="mcard">${tg('online','Show online status','Others see when you\'re online')}${tg('discover','Show me in Discover','Turn off to pause discovery')}${tg('receipts','Read receipts','Show when you\'ve read messages')}${tg('soulmate','SOULMATE journey','Show letter progress in chats')}</div>
+    <div class="gt">Sensitive tags</div>
+    <div class="mcard">${['identity','sexuality'].map(k=>`<div class="mi"><span class="sq" style="background:#FFF8E6">${CAT(k).e}</span><div style="flex:1"><div>Show ${CAT(k).name} on profile</div><div class="muted" style="font-size:12px;font-weight:600">${S.me.tagVis[k]?'Visible to others':'Only you · never used for matching'}</div></div><button class="toggle ${S.me.tagVis[k]?'on':''}" onclick="S.me.tagVis.${k}=!S.me.tagVis.${k};save();render()"></button></div>`).join('')}</div>
+    <div class="gt">Messages</div>
+    <div class="mcard"><button class="mi" onclick="msgPermSheet()"><div style="flex:1"><div>Who can message me</div><div class="muted" style="font-size:12px;font-weight:600">${pv.msg}</div></div><span class="r">${IC.chev(18)}</span></button></div>
+    <p class="muted" style="font-size:12px;padding:16px 24px">Your exact location is never shown.</p>
+  </div>`; },
+
+/* ---------- S26 · Notification settings ---------- */
+notifsettings: () => `${statusBar()}${sub('Notifications')}
+  <div class="screen"><div class="mcard">${[['messages','New messages'],['likes','Likes & comments'],['follows','New followers'],['visitors','Profile visitors']].map(([k,t])=>`<div class="mi"><span style="flex:1">${t}</span><button class="toggle ${S.notifs[k]?'on':''}" onclick="S.notifs.${k}=!S.notifs.${k};save();render()"></button></div>`).join('')}</div></div>`,
+
+/* ---------- S27 · Language ---------- */
+language: () => `${statusBar()}${sub('Language')}
+  <div class="screen"><div class="mcard">${['English','हिन्दी','ગુજરાતી','Filipino','Español','Português','日本語'].map((l,i)=>`<button class="mi" onclick="toast('Language: ${l}')"><span style="flex:1">${l}</span>${i===0?`<span style="color:var(--primary)">${IC.check(20)}</span>`:''}</button>`).join('')}</div></div>`,
+
+/* ---------- S28 · Block list ---------- */
+blocklist: () => `${statusBar()}${sub('Block list')}
+  <div class="screen">${S.blocked.length ? `<div class="mcard">${S.blocked.map(id=>{const p=P(id);return `<div class="chatrow">${avatarSVG(p.av,46)}<b style="flex:1">${p.name}</b><button class="btn ghost sm" onclick="S.blocked=S.blocked.filter(x=>x!==${id});save();render();toast('Unblocked')">Unblock</button></div>`}).join('')}</div>` : '<div class="empty"><div class="e">🛡️</div><b>No blocked users</b></div>'}</div>`,
+
+/* ---------- S29 · Help / Safety ---------- */
+help: () => `${statusBar()}${sub('Help & support')}
+  <div class="screen">
+    <div class="card" style="margin:0 16px 14px;padding:18px;background:var(--grad);color:#fff"><b style="font-size:17px">Hi ${S.me.name||'there'} 👋</b><p style="opacity:.85;font-size:14px">How can we help?</p></div>
+    <div class="mcard">${['How do message requests work?','What is SOULMATE?','How do tags work?','How do I report someone?','How do diamonds & gifts work?','How do I delete my account?'].map(q=>`<button class="mi" onclick="toast('Opening article…')"><span style="flex:1">${q}</span><span class="r">${IC.chev(18)}</span></button>`).join('')}</div>
+    <button class="btn grad" style="width:calc(100% - 32px);margin:20px 16px" onclick="toast('Support chat opened')">💬 Contact support</button>
+  </div>`,
+
+/* ---------- S30 · Account ---------- */
+account: () => `${statusBar()}${sub('Account')}
+  <div class="screen">
+    <div class="mcard"><div class="mi"><span style="flex:1">Login method</span><span class="muted">Google</span></div><div class="mi"><span style="flex:1">Date of birth</span><span class="muted">${S.me.dob}</span></div><button class="mi" onclick="toast('Download requested')"><span style="flex:1">Download my data</span><span class="r">${IC.chev(18)}</span></button></div>
+    <div class="mcard" style="margin-top:14px"><button class="mi" style="color:#E11D48" onclick="deleteSheet()">Delete account</button></div>
+  </div>`,
+
+/* ---------- S31 · My Tags (all categories) ---------- */
+tags: ({ cat = null } = {}) => {
+  if (!cat) return `${statusBar()}${sub('My tags', `<span class="muted" style="font-weight:700;font-size:14px">${tagCount(S.me.tags)}</span>`)}
+  <div class="screen">
+    <p class="muted" style="padding:0 20px 14px;font-size:14px">Pick a category, then tap tags. Up to ${MAX_PER_CAT} per category.</p>
+    <div class="catgrid">${TAG_CATALOG.map(c=>{const n=(S.me.tags[c.key]||[]).length;return `<button class="catbox ${n?'has':''}" onclick="replace('tags',{cat:'${c.key}'})"><div class="e">${c.e}</div><b>${c.name}</b><small>${c.private?'🔒 Private · ':''}${c.tags.length} tags</small>${n?`<span class="cnt">${n}</span>`:''}</button>`}).join('')}</div>
+    <div style="height:40px"></div>
+  </div>`;
+  const c = CAT(cat);
+  return `${statusBar()}${sub(`${c.e} ${c.name}`, `<button class="link" onclick="replace('tags')">Done</button>`, "replace('tags')")}
+  <div class="screen">
+    ${c.private?`<div class="privnote">${IC.lock(18)}<div>Private by default — only you can see these. Never used for matching. <button style="color:var(--primary);font-weight:800" onclick="go('privacy')">Visibility settings</button></div></div>`:''}
+    <div class="pad">${tagChips(cat, 'tags')}</div>
+    <div style="height:40px"></div>
+  </div>`;
+},
+};
+
+/* ---------------------------------------------------------------
+   SCREEN HELPERS
+   --------------------------------------------------------------- */
+function obShell(step, body, foot) {
+  return `${statusBar()}
+  <div class="sub" style="padding-bottom:4px"><button class="rb" onclick="back()">${IC.back(22)}</button><h2></h2><span class="muted" style="font-weight:700;font-size:13px">${step}/4</span></div>
+  <div class="progress">${[1,2,3,4].map(i => `<i class="${i <= step ? 'on' : ''}"></i>`).join('')}</div>
+  <div class="screen pad">${body}<div style="height:20px"></div></div>
+  <div class="ob-foot">${foot}</div>`;
+}
+function tagChips(cat, screen) {
+  const c = CAT(cat), sel = S.me.tags[cat] || [];
+  return `<div class="muted" style="font-size:13px;font-weight:700;margin-bottom:10px">${sel.length}/${MAX_PER_CAT} selected</div>
+  <div class="chips wrap">${c.tags.map((t, i) => `<button class="tagchip ${sel.includes(t) ? 'on' : ''}" onclick="toggleTag('${cat}',${i})">${sel.includes(t) ? IC.check(14) : ''}${t}</button>`).join('')}</div>`;
+}
+function activeFilters() { const f = S.filters; return f.genders.length + f.orients.length + f.countries.length + (f.nearby ? 1 : 0) + (f.age[1] !== 40); }
+function filteredPeople() {
+  const f = S.filters;
+  let list = PEOPLE.filter(p => !S.blocked.includes(p.id));
+  if (f.presence === 'Online now') list = list.filter(p => p.online);
+  if (f.nearby) list = list.filter(p => p.country === 'India');            // demo: your city area
+  if (f.countries.length) list = list.filter(p => f.countries.includes(p.country));
+  if (f.genders.length) list = list.filter(p => f.genders.includes(p.gid));
+  if (f.orients.length) list = list.filter(p => p.vis.sexuality && f.orients.includes(p.orient)); // only people who share it
+  if (f.vibe != null) list = list.filter(p => p.vibe === f.vibe);
+  if (f.tag) list = list.filter(p => (p.tags[f.cat] || []).includes(f.tag));
+  list = list.filter(p => p.age >= f.age[0] && p.age <= f.age[1]);
+  if (S.scope === 'For You') list = [...list].sort((a, b) => commonTags(b).length - commonTags(a).length);
+  return list;
+}
+/* Active row: online people (respecting filters) who match my tags, best match first */
+function matchedActive() {
+  return filteredPeople().filter(p => p.online).map(p => [p, commonTags(p).length])
+    .sort((a, b) => b[1] - a[1]).filter(([p, n], i, arr) => n > 0 || !arr.some(x => x[1] > 0)).slice(0, 10);
+}
+/* Home list: active people first, best tag match first */
+function homeList() {
+  return filteredPeople().map(p => [p, commonTags(p).length])
+    .sort((a, b) => (b[0].online - a[0].online) || (b[1] - a[1])).map(x => x[0]);
+}
+function personRow(p) {
+  const n = commonTags(p).length;
+  const sub = S.filters.nearby && p.city ? '📍 ' + p.city : p.vibe != null ? vibeLabel(p.vibe) : p.bio;
+  return `<div class="chatrow" onclick="go('profile',{id:${p.id}})" style="cursor:pointer">
+    ${avOnline(p.av, 58, p.online)}
+    <div style="flex:1;min-width:0">
+      <div class="row" style="gap:5px"><b style="font-size:16px">${p.name}, ${p.age}</b>${gIcon(p.g)}<span style="font-size:14px">${p.flag}</span></div>
+      <div class="muted" style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px">${sub}</div>
+      ${n ? `<div style="font-size:11px;font-weight:800;color:#16A34A;margin-top:4px">🎯 ${n} tag${n > 1 ? 's' : ''} in common</div>` : ''}
+    </div>
+    <button class="follow-btn" style="height:36px;padding:0 14px" onclick="event.stopPropagation();startChat(${p.id})">👋 Hi</button>
+  </div>`;
+}
+function peopleGrid(list = filteredPeople()) {
+  if (!list.length) return `<div class="empty"><div class="e">🔍</div><b>No one found</b><p>Try another search or filter.</p></div>`;
+  const q = '';
+  return `<div class="pgrid">${list.map(p => {
+    const common = commonTags(p);
+    let shown = Object.values(p.tags).flat();
+    if (q) shown = shown.filter(t => t.toLowerCase().includes(q)).concat(shown.filter(t => !t.toLowerCase().includes(q)));
+    else if (common.length) shown = common.map(x => x.split(':')[1]).concat(shown);
+    shown = [...new Set(shown)].slice(0, 2);
+    return `<div class="pcard" onclick="go('profile',{id:${p.id}})">
+      ${common.length ? `<span class="common">🎯 ${common.length} in common</span>` : ''}
+      ${avOnline(p.av, 84, p.online)}
+      <div class="nm">${p.name}, ${p.age} ${gIcon(p.g)} <span style="font-size:13px">${p.flag}</span></div>
+      <div class="meta">${S.filters.nearby && p.city ? '📍 ' + p.city : p.vibe != null ? vibeLabel(p.vibe) : p.country}</div>
+      <div class="tags">${shown.map(t => `<span class="tag sm">${t}</span>`).join('')}</div>
+      <button class="hi" onclick="event.stopPropagation();startChat(${p.id})">👋 Say hi</button>
+    </div>`; }).join('')}</div>`;
+}
+function feedPosts() {
+  let ps = S.posts.filter(p => !S.blocked.includes(p.by));
+  if (S.feedTab === 'Following') ps = ps.filter(p => S.following.includes(p.by) || p.by === 0);
+  if (S.feedTab === 'Latest') ps = [...ps].sort((a, b) => b.id - a.id);
+  return ps;
+}
+function postCard(p) {
+  const u = p.by === 0 ? { id:0, name:S.me.name || 'You', flag:'', av:S.me.av } : P(p.by);
+  const liked = S.liked.includes(p.id), saved = S.saved.includes(p.id), f = S.following.includes(u.id);
+  return `<div class="post">
+    <div class="row">
+      <button onclick="${u.id ? `go('profile',{id:${u.id}})` : `tab('profile')`}">${avatarSVG(u.av, 42)}</button>
+      <div style="flex:1"><b style="font-size:15px">${u.name} <span style="font-size:13px">${u.flag}</span></b><div class="muted" style="font-size:12px;font-weight:600">${p.t}${p.loc ? ' · 📍 ' + p.loc : ''}</div></div>
+      ${u.id ? `<button class="follow-btn ${f ? 'on' : ''}" onclick="toggleFollow(${u.id})">${f ? 'Following' : 'Follow'}</button>` : ''}
+      <button class="muted" onclick="postMore(${p.id})">${IC.more(20)}</button>
+    </div>
+    <p style="margin-top:10px;font-size:15px;line-height:1.45">${p.text}${p.tag ? ` <span style="color:var(--primary);font-weight:700">#${p.tag}</span>` : ''}</p>
+    ${p.img ? `<div class="ph"><img src="${p.img}"></div>` : p.emoji ? `<div class="ph"><div class="fake-photo" style="background:${p.bg}">${p.emoji}</div></div>` : ''}
+    <div class="acts">
+      <button class="${liked ? 'liked' : ''}" onclick="toggleLike(${p.id})">${liked ? IC.heartF(18) : IC.heart(18)} ${p.likes + (liked ? 1 : 0)}</button>
+      <button onclick="go('post',{id:${p.id}})">${IC.comment(18)} ${p.comments.length}</button>
+      <span class="sp"></span>
+      <button style="${saved ? 'color:var(--primary);background:var(--lav2)' : ''}" onclick="toggleSave(${p.id})">${IC.save(18)}</button>
+      <button onclick="toast('Link copied 🔗')">${IC.share(18)}</button>
+    </div>
+  </div>`;
+}
+
+/* ---------------------------------------------------------------
+   SHEETS
+   --------------------------------------------------------------- */
+const multi = (key, val) => { const a = S.filters[key], i = a.indexOf(val); i > -1 ? a.splice(i, 1) : a.push(val); save(); };
+function filterSheet() {
+  const f = S.filters;
+  const mchip = (key, val, label) => `<button class="chip ${f[key].includes(val) ? 'on' : ''}" onclick="multi('${key}','${val}');${key === 'countries' ? 'S.filters.nearby=false;' : ''}filterSheet()">${label}</button>`;
+  sheet(`<h3>Filter</h3>
+    <label class="lb">Location</label>
+    <div class="chips wrap">
+      <button class="chip ${!f.nearby && !f.countries.length ? 'on' : ''}" onclick="S.filters.nearby=false;S.filters.countries=[];filterSheet()">🌍 Worldwide</button>
+      <button class="chip ${f.nearby ? 'on' : ''}" onclick="toggleNearby(true)">📍 Nearby</button>
+    </div>
+    <div class="chips wrap" style="margin-top:8px">${COUNTRIES.map(([c, fl]) => mchip('countries', c, `${fl} ${c}`)).join('')}</div>
+    <label class="lb">Show me</label>
+    <div class="chips wrap"><button class="chip ${!f.genders.length ? 'on' : ''}" onclick="S.filters.genders=[];filterSheet()">Everyone</button>${GENDER_OPTS.map(([l, v]) => mchip('genders', v, l)).join('')}</div>
+    <label class="lb">Orientation</label>
+    <div class="chips wrap"><button class="chip ${!f.orients.length ? 'on' : ''}" onclick="S.filters.orients=[];filterSheet()">Any</button>${ORIENT_LIST.map(o => mchip('orients', o, o)).join('')}</div>
+    <p class="muted" style="font-size:11px;font-weight:600;margin-top:6px">🔒 Only people who chose to show their orientation.</p>
+    <label class="lb">Age: 18 – ${f.age[1]}</label>
+    <input type="range" min="18" max="60" value="${f.age[1]}" style="width:100%;accent-color:var(--primary)" oninput="S.filters.age[1]=+this.value;this.previousElementSibling.textContent='Age: 18 – '+this.value">
+    <div class="row" style="margin-top:20px;gap:10px;position:sticky;bottom:-30px;background:#fff;padding:12px 0"><button class="btn white" onclick="S.filters=DEFAULT_FILTERS();filterSheet()">Reset</button><button class="btn grad" onclick="save();closeSheet();render()">Show ${filteredPeople().length} people</button></div>`);
+}
+function filterSummary() {
+  const f = S.filters, out = [];
+  if (f.nearby) out.push('📍 Nearby');
+  f.countries.forEach(c => out.push(COUNTRIES.find(x => x[0] === c)[1] + ' ' + c));
+  f.genders.forEach(g => out.push(GENDER_OPTS.find(x => x[1] === g)[0]));
+  f.orients.forEach(o => out.push(o));
+  if (f.age[1] !== 40) out.push('18–' + f.age[1]);
+  return out;
+}
+function countrySheet() {
+  const f = S.filters;
+  sheet(`<h3>Countries</h3><p class="muted" style="font-size:14px;margin-bottom:8px">Pick one or more</p>
+    ${COUNTRIES.map(([c, fl]) => { const n = PEOPLE.filter(p => p.country === c).length, on = f.countries.includes(c); return `<button class="opt-row" onclick="multi('countries','${c}');S.filters.nearby=false;countrySheet()"><span>${fl} ${c} <span class="muted" style="font-weight:600;font-size:13px">· ${n}</span></span>${on ? `<span style="color:var(--primary)">${IC.check(20)}</span>` : ''}</button>`; }).join('')}
+    <div class="row" style="gap:10px;margin-top:16px"><button class="btn white" onclick="S.filters.countries=[];countrySheet()">Clear</button><button class="btn grad" onclick="closeSheet();render()">Done</button></div>`);
+}
+function genderSheet() {
+  const f = S.filters;
+  sheet(`<h3>Show me</h3><p class="muted" style="font-size:14px;margin-bottom:8px">Pick one or more · leave empty for everyone</p>
+    ${GENDER_OPTS.map(([l, v]) => `<button class="opt-row" onclick="multi('genders','${v}');genderSheet()">${l}${f.genders.includes(v) ? `<span style="color:var(--primary)">${IC.check(20)}</span>` : ''}</button>`).join('')}
+    <div class="row" style="gap:10px;margin-top:16px"><button class="btn white" onclick="S.filters.genders=[];genderSheet()">Everyone</button><button class="btn grad" onclick="closeSheet();render()">Done</button></div>`);
+}
+function orientSheet() {
+  const f = S.filters;
+  sheet(`<h3>Orientation</h3><p class="muted" style="font-size:14px;margin-bottom:8px">🔒 Only people who chose to show their orientation will appear.</p>
+    ${ORIENT_LIST.map(o => `<button class="opt-row" onclick="multi('orients','${o}');orientSheet()">${o}${f.orients.includes(o) ? `<span style="color:var(--primary)">${IC.check(20)}</span>` : ''}</button>`).join('')}
+    <div class="row" style="gap:10px;margin-top:16px"><button class="btn white" onclick="S.filters.orients=[];orientSheet()">Any</button><button class="btn grad" onclick="closeSheet();render()">Done</button></div>`);
+}
+function vibeSheet() {
+  sheet(`<h3>Set your vibe</h3><p class="muted" style="font-size:14px">Visible for 24 hours</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0">${VIBES.map((v, i) => `<button class="card" style="padding:14px;text-align:left;border:2px solid ${S.me.vibe === i ? 'var(--primary)' : 'var(--line)'}" onclick="S.me.vibe=${i};save();closeSheet();render();toast('Vibe set: ${v[1]}')"><span style="font-size:24px">${v[0]}</span> <b>${v[1]}</b></button>`).join('')}</div>
+    ${S.me.vibe != null ? `<button class="btn white" onclick="S.me.vibe=null;save();closeSheet();render()">Remove vibe</button>` : ''}`);
+}
+function giftSheet(id, sel = 0) {
+  const p = P(id), g = GIFTS[sel];
+  sheet(`<h3>Send a gift to ${p.name}</h3><p class="muted" style="font-size:14px">Balance: 💎 ${S.diamonds}</p>
+    <div class="gift-grid">${GIFTS.map((x, i) => `<button class="gift ${i === sel ? 'on' : ''}" onclick="giftSheet(${id},${i})"><div class="g">${x[0]}</div><div style="font-size:12px;font-weight:700">${x[1]}</div><div class="p">💎 ${x[2]}</div></button>`).join('')}</div>
+    <button class="btn grad" onclick="sendGift(${id},${sel})">Send ${g[0]} for 💎 ${g[2]}</button>`);
+}
+function moreSheet(id) {
+  sheet(`<button class="opt-row" onclick="toast('Profile link copied');closeSheet()">Share profile</button>
+    <button class="opt-row" onclick="closeSheet();reportSheet(${id})">Report</button>
+    <button class="opt-row" style="color:#E11D48" onclick="blockUser(${id})">Block</button>
+    <button class="btn white" style="margin-top:14px" onclick="closeSheet()">Cancel</button>`);
+}
+function chatMore(id) {
+  const c = S.chats[id];
+  sheet(`<button class="opt-row" onclick="S.chats[${id}].pinned=!S.chats[${id}].pinned;save();closeSheet();toast('${c.pinned ? 'Unpinned' : 'Pinned'}')">${c.pinned ? 'Unpin chat' : 'Pin chat'}</button>
+    <button class="opt-row" onclick="closeSheet();toast('Chat muted 🔕')">Mute</button>
+    <button class="opt-row" onclick="closeSheet();reportSheet(${id})">Report</button>
+    <button class="opt-row" style="color:#E11D48" onclick="blockUser(${id})">Block</button>
+    <button class="opt-row" style="color:#E11D48" onclick="delete S.chats[${id}];save();closeSheet();back();toast('Chat deleted')">Delete chat</button>`);
+}
+function reportSheet(id) {
+  sheet(`<h3>Report ${P(id).name}</h3><p class="muted" style="font-size:14px;margin-bottom:6px">Your report is anonymous.</p>
+    ${['Spam or scam', 'Harassment', 'Inappropriate content', 'Fake profile', 'Under 18', 'Something else'].map(r => `<button class="opt-row" onclick="closeSheet();toast('Thanks, we\\'ll review this 🛡️')">${r}</button>`).join('')}`);
+}
+function soulSheet(id) {
+  const c = S.chats[id], steps = ['Both accept the chat', 'Both reply on separate days', 'Chat continues for 3 days', 'Discover a shared tag', 'Send appreciation', 'Answer a connection prompt', 'Both confirm to continue', 'Final milestone 💞'];
+  sheet(`<h3>SOULMATE journey</h3><p class="muted" style="font-size:14px;margin-bottom:12px">Unlock letters together through real conversation — not message spam.</p>
+    ${steps.map((s, i) => `<div class="row" style="padding:8px 0"><span style="width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font-weight:800;${i < c.soul ? 'background:var(--grad);color:#fff' : 'background:var(--bg);color:#C8C5D3'}">${'SOULMATE'[i]}</span><span style="${i < c.soul ? 'font-weight:700' : 'color:var(--muted)'}">${s}</span>${i < c.soul ? `<span style="margin-left:auto;color:#16A34A">${IC.check(18)}</span>` : ''}</div>`).join('')}
+    <button class="btn ghost" style="margin-top:14px" onclick="S.privacy.soulmate=false;save();closeSheet();render()">Hide SOULMATE</button>`);
+}
+function tagSheet() {
+  const tags = ['ididittoday', 'thisweekswish', 'findyourbuddy', 'lifelessons', 'twosideme', 'myrecommendation'];
+  sheet(`<h3>Add hashtags</h3><div class="chips wrap" style="margin:14px 0">${tags.map(t => `<button class="chip soft ${S.draft.tags.includes(t) ? 'on' : ''}" onclick="toggleArr(S.draft.tags,'${t}',true);tagSheet()">#${t}</button>`).join('')}</div><button class="btn grad" onclick="closeSheet();render()">Done</button>`);
+}
+function audienceSheet() {
+  sheet(`<h3>Who can see this?</h3>${['Public', 'Followers', 'Only me'].map(a => `<button class="opt-row" onclick="S.draft.audience='${a}';closeSheet();render()">${a}${S.draft.audience === a ? `<span style="color:var(--primary)">${IC.check(20)}</span>` : ''}</button>`).join('')}`);
+}
+function msgPermSheet() {
+  sheet(`<h3>Who can message me</h3>${['Everyone (request)', 'Everyone (open)', 'People I follow', 'Nobody'].map(a => `<button class="opt-row" onclick="S.privacy.msg='${a}';save();closeSheet();render()">${a}${S.privacy.msg === a ? `<span style="color:var(--primary)">${IC.check(20)}</span>` : ''}</button>`).join('')}`);
+}
+function postMore(id) {
+  const p = S.posts.find(x => x.id === id);
+  sheet(p.by === 0
+    ? `<button class="opt-row" style="color:#E11D48" onclick="S.posts=S.posts.filter(x=>x.id!==${id});save();closeSheet();render();toast('Post deleted')">Delete post</button>`
+    : `<button class="opt-row" onclick="toggleSave(${id});closeSheet()">Save post</button><button class="opt-row" onclick="closeSheet();toast('Thanks, we\\'ll review this 🛡️')">Report post</button><button class="opt-row" onclick="closeSheet();toast('We\\'ll show fewer posts like this')">Not interested</button>`);
+}
+function buySheet() {
+  sheet(`<h3>Top up diamonds</h3><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:16px 0">${[[60, '₹79'], [300, '₹349'], [1000, '₹999']].map(([d, pr]) => `<button class="card tc" style="padding:16px 4px;border:1.5px solid var(--line)" onclick="S.diamonds+=${d};(S.tx=S.tx||[['Welcome bonus','+120','Today']]).unshift(['Top up','+${d}','Just now']);save();closeSheet();render();toast('+${d} 💎 added (demo)')"><div style="font-size:24px">💎</div><b>${d}</b><div class="muted" style="font-size:13px">${pr}</div></button>`).join('')}</div><p class="muted" style="font-size:12px">Demo only — no real payment.</p>`);
+}
+function aboutSheet() { sheet(`<h3>Vibra ${APP_VERSION}</h3><p class="muted" style="font-size:14px;margin-bottom:10px">What's new</p>${CHANGELOG.map(([v, d, items]) => `<div style="padding:10px 0;border-bottom:1px solid #F4F2F9"><b>${v}</b> <span class="muted" style="font-size:12px;font-weight:600">· ${d}</span><ul style="margin:6px 0 0 18px;font-size:14px;color:#55516B">${items.map(i => `<li>${i}</li>`).join('')}</ul></div>`).join('')}`); }
+function deleteSheet() { sheet(`<h3>Delete account?</h3><p class="muted" style="margin:8px 0 18px">This permanently removes your profile, posts and chats.</p><button class="btn" style="background:#E11D48" onclick="logout()">Delete</button><button class="btn white" style="margin-top:8px" onclick="closeSheet()">Cancel</button>`, true); }
+
+/* ---------------------------------------------------------------
+   ACTIONS
+   --------------------------------------------------------------- */
+function toggleArr(arr, v, noRender) { const i = arr.indexOf(v); i > -1 ? arr.splice(i, 1) : arr.push(v); save(); if (!noRender) render(); }
+function toggleTag(cat, i) {
+  const t = CAT(cat).tags[i], l = S.me.tags[cat] = S.me.tags[cat] || [];
+  const k = l.indexOf(t);
+  if (k > -1) l.splice(k, 1); else { if (l.length >= MAX_PER_CAT) return toast(`Max ${MAX_PER_CAT} tags in this category`); l.push(t); }
+  if (!l.length) delete S.me.tags[cat];
+  save(); render();
+}
+function keepForm() { const n = document.getElementById('f_name'), d = document.getElementById('f_dob'); if (n) S.me.name = n.value; if (d) S.me.dob = d.value; }
+function keepEdit() { ['name', 'user', 'bio', 'country'].forEach(k => { const el = document.getElementById('e_' + k); if (el) S.me[k === 'user' ? 'username' : k] = el.value; }); }
+function submitDetails() {
+  keepForm();
+  if (!S.me.name.trim()) return toast('Please enter a display name');
+  const age = (Date.now() - new Date(S.me.dob)) / 31557600000;
+  if (!(age >= 18)) return toast('Sorry, Vibra is for 18+ only');
+  S.me.username = S.me.name.toLowerCase().replace(/[^a-z0-9]/g, '') + Math.floor(Math.random() * 900 + 100);
+  const gmap = { Woman:'Woman', Man:'Man', 'Non-binary':'Non-binary' };
+  if (gmap[S.me.gender]) S.me.tags.identity = [gmap[S.me.gender]];
+  S.me.av = randAvatar(); // 🎲 first-time random avatar
+  go('ob_avatar');
+}
+function shuffleMe(elId, size) { S.me.av = randAvatar(); save(); const el = document.getElementById(elId); el.innerHTML = avatarSVG(S.me.av, size); el.classList.remove('shuffling'); void el.offsetWidth; el.classList.add('shuffling'); }
+function randomDraft() { S._draftAv = randAvatar(); render(); document.getElementById('stav').classList.add('shuffling'); }
+function saveAvatar() { S.me.av = { ...S._draftAv }; S._draftAv = null; save(); back(); toast('Avatar saved ✨'); }
+function finishOnboarding() { S.onboarded = true; tab('home'); toast(`Welcome to Vibra, ${S.me.name}! 🎉`); save(); }
+function setScope(c) { S.scope = S.scope === c ? 'All' : c; render(); }
+function toggleNearby(fromSheet) {
+  if (!S._locOk && !S.filters.nearby) { sheet(`<div class="tc"><div style="font-size:48px">📍</div><h3>Allow location?</h3><p class="muted" style="margin:8px 0 18px;font-size:14px">We only use your city to show people nearby. Your exact location is never shown.</p><button class="btn grad" onclick="S._locOk=true;toggleNearby(${!!fromSheet})">Allow</button><button class="btn white" style="margin-top:8px" onclick="closeSheet()">Not now</button></div>`, true); return; }
+  S.filters.nearby = !S.filters.nearby; if (S.filters.nearby) S.filters.countries = []; save();
+  if (fromSheet) filterSheet(); else { closeSheet(); render(); }
+}
+/* Matching (S32) */
+function startMatch(mode, again) {
+  if (!again) S._match = { mode, skipped: [] };
+  S._match.phase = 'search';
+  if (cur().s === 'match') replace('match', { mode }); else go('match', { mode });
+  clearTimeout(S._mt);
+  S._mt = setTimeout(() => {
+    if (cur().s !== 'match') return;
+    let pool = filteredPeople().filter(p => p.online && !S._match.skipped.includes(p.id));
+    if (mode === 'tags') pool = pool.map(p => [p, commonTags(p).length]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+    else pool = pool.sort(() => Math.random() - .5);
+    if (!pool.length) S._match.phase = 'none';
+    else { S._match.phase = 'found'; S._match.id = pool[0].id; }
+    render();
+  }, 1800);
+}
+function nextMatch() { S._match.skipped.push(S._match.id); startMatch(S._match.mode, true); }
+function endMatch() { clearTimeout(S._mt); S._match = null; back(); }
+function matchChat(id) { clearTimeout(S._mt); S._match = null; S.stack.pop(); startChat(id); }
+function toggleFollow(id) { const was = S.following.includes(id); was ? S.following = S.following.filter(x => x !== id) : S.following.push(id); save(); render(); toast(was ? 'Unfollowed' : `Following ${P(id).name}`); }
+function toggleLike(id) { toggleArr(S.liked, id); }
+function toggleSave(id) { const was = S.saved.includes(id); toggleArr(S.saved, id); toast(was ? 'Removed from saved' : 'Saved 🔖'); }
+function addComment(id) { const el = document.getElementById('cmt'); if (!el.value.trim()) return; S.posts.find(x => x.id === id).comments.push([0, el.value.replace(/</g, '&lt;')]); save(); render(); }
+function blockUser(id) { if (!S.blocked.includes(id)) S.blocked.push(id); S.following = S.following.filter(x => x !== id); save(); closeSheet(); toast(`${P(id).name} blocked`); if (cur().s === 'profile' || cur().s === 'conversation') back(); else render(); }
+function filterChats(q) { q = q.toLowerCase(); document.querySelectorAll('#clist .chatrow').forEach(r => r.style.display = r.textContent.toLowerCase().includes(q) ? '' : 'none'); }
+function startChat(id) { if (!S.chats[id]) S.chats[id] = { soul:0, msgs:[], request:true }; openChat(id); }
+function openChat(id) { if (S.chats[id]) S.chats[id].unread = 0; save(); go('conversation', { id }); scrollMsgs(); }
+function scrollMsgs() { setTimeout(() => { const m = document.getElementById('msgs'); if (m) m.scrollTop = m.scrollHeight; }, 10); }
+const now = () => { const d = new Date(); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
+function sendMsg(id) {
+  const el = document.getElementById('msgin'); const t = el.value.trim(); if (!t) return;
+  const c = S.chats[id];
+  c.msgs.push(['me', t.replace(/</g, '&lt;'), now()]);
+  if (c.request && c.msgs.filter(m => m[0] === 'me').length === 1) c.msgs.push(['sys', '📨 Request sent — they can reply once they accept']);
+  save(); render(); scrollMsgs(); document.getElementById('msgin').focus();
+  setTimeout(() => {
+    if (cur().s !== 'conversation' || cur().p.id !== id) return;
+    if (c.request) { c.request = false; c.msgs.push(['sys', '✅ Request accepted']); }
+    const replies = ['haha nice 😄', 'Where are you from?', "That's so cool!", 'Tell me more 👀', 'Same here!', 'What music do you like? 🎧'];
+    c.msgs.push(['them', replies[Math.floor(Math.random() * replies.length)], now()]);
+    if (c.soul < 8 && Math.random() < .5) { c.soul++; c.msgs.push(['sys', `✨ Letter "${'SOULMATE'[c.soul - 1]}" unlocked!`]); if (c.soul === 8) c.msgs.push(['sys', '💞 You are now SOULMATES!']); }
+    save(); render(); scrollMsgs();
+  }, 1400);
+}
+function sendImg(input, id) { const f = input.files[0]; if (!f) return; const r = new FileReader(); r.onload = e => { S.chats[id].msgs.push(['img', e.target.result]); render(); scrollMsgs(); }; r.readAsDataURL(f); }
+function sendGift(id, sel) {
+  const g = GIFTS[sel]; if (S.diamonds < g[2]) { closeSheet(); toast('Not enough diamonds 💎'); return go('wallet'); }
+  S.diamonds -= g[2]; S.giftsSent.unshift([g[0], id, 'Just now']); (S.tx = S.tx || [['Welcome bonus', '+120', 'Today']]).unshift([`${g[1]} to ${P(id).name}`, `-${g[2]}`, 'Just now']);
+  if (!S.chats[id]) S.chats[id] = { soul:0, msgs:[] };
+  S.chats[id].msgs.push(['gift', g[0]]);
+  ACHIEVEMENTS[6][3] = true; save(); closeSheet(); toast(`${g[0]} sent to ${P(id).name}!`); render(); scrollMsgs();
+}
+function acceptReq(id) { S.requests = S.requests.filter(x => x !== id); S.chats[id] = { soul:1, unread:1, msgs:[['them', 'Hi! Can we be friends? 😊', now()], ['sys', '✅ Request accepted · "S" unlocked']] }; save(); toast('Request accepted'); openChat(id); }
+function declineReq(id) { S.requests = S.requests.filter(x => x !== id); save(); render(); }
+function pickImg(input) { const f = input.files[0]; if (!f) return; const r = new FileReader(); r.onload = e => { S.draft.img = e.target.result; render(); }; r.readAsDataURL(f); }
+function addEmoji() { S.draft.text += '✨'; render(); }
+function publish() {
+  const d = S.draft;
+  S.posts.unshift({ id:Date.now(), by:0, text:d.text.replace(/</g, '&lt;'), img:d.img, likes:0, comments:[], t:'Just now', tag:d.tags[0] || '', loc:d.loc ? 'India' : '' });
+  S.draft = { text:'', img:null, loc:false, tags:[], audience:'Public' };
+  ACHIEVEMENTS[1][3] = true; S.feedTab = 'Latest'; save(); back(); toast('Posted! 🎉');
+}
+function saveProfile() { keepEdit(); save(); back(); toast('Profile updated'); }
+function logout() { try { localStorage.removeItem('vibra_state_v2'); } catch (e) {} S = DEFAULT(); closeSheet(); render(true); }
+
+/* ---------------------------------------------------------------
+   RENDER (keeps scroll position on same-screen updates)
+   --------------------------------------------------------------- */
+let _lastKey = '';
+function render(resetScroll) {
+  const c = cur(), fn = SCREENS[c.s] || SCREENS.discover;
+  const key = c.s + JSON.stringify(c.p || {});
+  const old = document.querySelector('#app .screen'), st = old ? old.scrollTop : 0;
+  const isRoot = S.onboarded && Object.values(TAB_ROOT).includes(c.s) && S.stack.length === 1;
+  document.getElementById('app').innerHTML = fn(c.p || {}) + (isRoot ? bottomNav() : '');
+  const nw = document.querySelector('#app .screen');
+  if (nw && !resetScroll && (key === _lastKey || c.s === 'studio' || c.s === 'ob_tags')) nw.scrollTop = st;
+  _lastKey = key; save(); renderDev();
+}
+
+/* ---------------------------------------------------------------
+   DEV PANEL — numbered screen index (desktop only)
+   --------------------------------------------------------------- */
+const DEV = [
+  ['Onboarding', [['S01','Welcome / Login','welcome'],['S02','Basic details','ob_details'],['S03','Random avatar','ob_avatar'],['S04','Pick your tags','ob_tags'],['S05','Current Vibe','ob_vibe']]],
+  ['Home', [['S06','Discover','discover'],['S07','Profile detail','profile',{id:3}]]],
+  ['Explore', [['S08','Feed','explore'],['S09','Create post','compose'],['S10','Post + comments','post',{id:1}]]],
+  ['Chat', [['S11','Chat list','chatlist'],['S12','Message requests','requests'],['S13','Conversation','conversation',{id:3}]]],
+  ['Profile', [['S14','My profile','myprofile'],['S15','Avatar Studio','studio'],['S16','Edit profile','editprofile'],['S31','My tags','tags'],['S17','Followers','follows',{t:'Followers'}],['S18','Visitors','visitors'],['S19','Notifications','notifications'],['S20','Achievements','achievements'],['S21','Gifts','gifts'],['S22','Wallet','wallet'],['S23','VIP','premium']]],
+  ['Settings', [['S24','Settings','settings'],['S25','Privacy','privacy'],['S26','Notif. settings','notifsettings'],['S27','Language','language'],['S28','Block list','blocklist'],['S29','Help','help'],['S30','Account','account']]],
+];
+const TAB_OF = { Home:'home', Explore:'explore', Chat:'chat', Profile:'profile', Settings:'profile' };
+function devGo(grp, s, p) {
+  if (grp !== 'Onboarding') {
+    if (!S.onboarded) { S.onboarded = true; if (!S.me.name) { S.me.name = 'Aarav'; S.me.username = 'aarav204'; } if (!tagCount(S.me.tags)) S.me.tags = { intent:['Making Friends'], music:['Bollywood','Chill'], film:['Anime'], food:['Coffee','Biryani'], travel:['Mountains'], identity:['Man','He/Him'] }; }
+    S.tab = TAB_OF[grp]; S.stack = [{ s:TAB_ROOT[S.tab] }]; if (s !== TAB_ROOT[S.tab]) S.stack.push({ s, p });
+  } else S.stack = s === 'welcome' ? [{ s }] : [{ s:'welcome' }, { s, p }];
+  S._draftAv = null; closeSheet(); if (s === 'match') { S.stack.pop(); render(true); return startMatch(p.mode || 'vibe'); } render(true); if (s === 'conversation') scrollMsgs();
+}
+function renderDev() {
+  const el = document.getElementById('devpanel'); if (!el || el._done) return; el._done = true;
+  el.innerHTML = `<h4>📱 Vibra screens <span style="background:var(--lav2);color:var(--primary);font-size:11px;padding:2px 8px;border-radius:8px;vertical-align:middle">${APP_VERSION}</span> <button style="display:inline;width:auto;padding:0;font-size:11px;color:var(--primary)" onclick="aboutSheet()">what's new</button></h4><p>Tap to jump. To request a change, say e.g. “update <b>S11</b> Chat list: …”</p>` +
+    DEV.map(([g, items]) => `<div class="grp">${g.toUpperCase()}</div>` + items.map(([n, t, s, p]) => `<button onclick='devGo("${g}","${s}",${JSON.stringify(p || {})})'><span>${n}</span>${t}</button>`).join('')).join('') +
+    `<div class="grp">DEMO</div><button onclick="logout()"><span>↺</span>Restart as new user</button>`;
+}
+
+/* boot */
+if (S.onboarded && cur().s === 'welcome') S.stack = [{ s:TAB_ROOT[S.tab] }];
+S._draftAv = null;
+render(true);
+</script>
+</body>
+</html>
