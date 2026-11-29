@@ -7,8 +7,9 @@ class Env {
     required this.apiBaseUrl,
     required this.wsUrl,
     required this.sentryDsn,
-    this.devUserToken = '',
     this.firebase,
+    this.google = const GoogleEnv(),
+    this.appleServicesId = '',
   });
 
   factory Env.fromEnvironment() {
@@ -18,9 +19,12 @@ class Env {
       apiBaseUrl: const String.fromEnvironment('API_BASE_URL'),
       wsUrl: const String.fromEnvironment('WS_URL'),
       sentryDsn: const String.fromEnvironment('SENTRY_DSN'),
-      // Ignored outside the dev flavor (see devUserToken).
-      devUserToken: flavor == 'dev' ? const String.fromEnvironment('DEV_USER_TOKEN') : '',
       firebase: FirebaseEnv.fromEnvironment(),
+      google: const GoogleEnv(
+        webClientId: String.fromEnvironment('GOOGLE_WEB_CLIENT_ID'),
+        iosClientId: String.fromEnvironment('GOOGLE_IOS_CLIENT_ID'),
+      ),
+      appleServicesId: const String.fromEnvironment('APPLE_SERVICES_ID'),
     );
   }
 
@@ -35,13 +39,30 @@ class Env {
   /// Empty: Sentry is off.
   final String sentryDsn;
 
-  /// Dev flavor only: an app-user token from `pnpm dev:user-token` (vibra-server) until sign-in exists.
-  final String devUserToken;
-
   /// Null when the env file has no Firebase app: push is off (CI, developers without Firebase).
   final FirebaseEnv? firebase;
 
+  /// Google Sign-In client IDs (Google Cloud console > Credentials). Not secrets.
+  final GoogleEnv google;
+
+  /// Sign in with Apple on Android: the Services ID whose return URL is `<API>/auth/apple/callback`.
+  final String appleServicesId;
+
   bool get isDev => flavor == Flavor.dev;
+}
+
+/// True only in a dev-flavor build. A compile-time constant, so code behind `if (kDevBuild)` (the email
+/// login) is left out of staging and production builds entirely.
+const bool kDevBuild = String.fromEnvironment('FLAVOR', defaultValue: 'dev') == 'dev';
+
+class GoogleEnv {
+  const GoogleEnv({this.webClientId = '', this.iosClientId = ''});
+
+  /// The Web client ID: Google puts it in the ID token's audience, which the server checks.
+  final String webClientId;
+
+  /// The iOS client ID (iOS only). Its reversed form is the app's URL scheme (added at build time).
+  final String iosClientId;
 }
 
 /// The Firebase app of this flavor (Firebase console > Project settings > Your apps). Not secrets.

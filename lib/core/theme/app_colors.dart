@@ -19,6 +19,9 @@ class AppColors extends ThemeExtension<AppColors> {
       online, gold, danger, chipText, navInactive, bubbleTheirs, toast,
       onPrimary, segmentBg, grab, tagText, tagChipText, softBorder, shadow, scrim;
 
+  /// Welcome's floating avatars: 0 10px 30px rgba(40,10,90,.25). Same in both themes.
+  static const welcomeAvatarShadow = BoxShadow(color: Color(0x40280A5A), offset: Offset(0, 10), blurRadius: 30);
+
   /// Brand gradient (135deg). Same in both themes.
   static const gradient = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
       colors: [Color(0xFF895CF6), Color(0xFFB57BF7), Color(0xFFF472B6)], stops: [0, .55, 1]);

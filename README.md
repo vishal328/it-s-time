@@ -47,7 +47,9 @@ flutter build ipa --flavor prod --dart-define-from-file=env/prod.json
 ```
 
 `env/<flavor>.json` holds `FLAVOR`, `API_BASE_URL` (ending in `/api/v1`), `WS_URL`,
-`SENTRY_DSN` (empty = Sentry off) and, in dev only, `DEV_USER_TOKEN`. Only `env/*.example.json` is committed.
+`SENTRY_DSN` (empty = Sentry off), the `FIREBASE_*` app, and the sign-in client IDs
+(`GOOGLE_WEB_CLIENT_ID`, `GOOGLE_IOS_CLIENT_ID`, `APPLE_SERVICES_ID`, see Sign-in). Only
+`env/*.example.json` is committed.
 
 - HTTPS only: Android has cleartext traffic off; iOS has App Transport Security on. The dev flavor
   alone may call `localhost` over HTTP (Android: `localhost`, `127.0.0.1`, `10.0.2.2`; iOS:
@@ -78,13 +80,40 @@ under the config's size limit (300 KB) on the device, through the `vibra/image` 
 is checked in F-10). It then asks the API for a presigned URL, PUTs the file straight to storage
 with progress, retries network and server errors (a new link if one expired), and confirms.
 
-Until sign-in exists (A-01), the dev flavor can use a test user: in `vibra-server` run
-`pnpm dev:user-token` and put the token in `env/dev.json` as `DEV_USER_TOKEN` (dev flavor only).
-The dev component gallery opens a **Photo upload test** screen.
+Sign in first (see Sign-in; in dev the email login is quickest). The dev component gallery opens
+a **Photo upload test** screen.
 
 Local storage stand-in: run an S3-compatible server on port 9000 (see vibra-server's README,
 Integrations) and point the admin's R2 card at `http://localhost:9000`. On the Android emulator
 forward both ports: `adb reverse tcp:3000 tcp:3000 && adb reverse tcp:9000 tcp:9000`.
+
+## Sign-in (S01)
+
+The app opens on a splash while it checks the remote config and the saved session:
+
+- no session → **Welcome** (S01);
+- a session → `POST /auth/refresh` (new tokens and the current onboarding step) → Home when
+  onboarding is `done`, else that step (`/onboarding/<step>`). Refused (401/403: signed out
+  elsewhere, banned) → Welcome. Offline → the saved step.
+
+Tokens and the user summary live only in secure storage (`lib/core/storage/secure_store.dart`).
+The API client refreshes once for parallel requests, and the launch check uses that same refresh
+(a refresh token works once; two at a time would end the session). After every sign-in the device
+and its FCM token are registered (F-10); signing out ends the session on the server, which also
+stops pushes to the phone.
+
+Welcome shows a button only for the methods switched on in the remote config (`login.*`). The
+Terms, Privacy and Community Guidelines links open the config's `legal.*` URLs in an in-app
+browser.
+
+| Method | Platforms | Setup |
+| --- | --- | --- |
+| Google | iOS, Android | Google Cloud console → Credentials: a **Web** client (its ID is `GOOGLE_WEB_CLIENT_ID` and goes in the admin's Google card too), an **iOS** client for the bundle ID (`GOOGLE_IOS_CLIENT_ID`; its reversed form becomes the URL scheme at build time, `tool/ios_google_url_scheme.sh`) and an **Android** client for `com.vibra` with your debug and release SHA-1 (`cd android && ./gradlew signingReport`). |
+| Apple | iOS native; Android through Apple's web page | Apple Developer: turn on Sign in with Apple for the App ID (the app's entitlement is in `ios/Runner/Runner.entitlements`). For Android create a **Services ID** (`APPLE_SERVICES_ID`) whose return URL is `<API>/api/v1/auth/apple/callback` (a public HTTPS domain: your ngrok domain in dev). Fill the admin's Apple card (team, key, Services ID, bundle ID, Android package). |
+| Email | dev flavor only | Switch on **Email login** in the admin's System page. The button and its sheet are behind the compile-time `kDevBuild` constant, so staging and production builds don't contain them; the server has no `/auth/dev-login` in production either. |
+
+Dev builds without onboarding screens yet (A-03+) open a **Session** screen for the onboarding step,
+with Sign out; the component gallery links to it too.
 
 ## Firebase
 

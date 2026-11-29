@@ -593,6 +593,29 @@
               "imageFormats",
               "voiceMaxSeconds"
             ]
+          },
+          "legal": {
+            "type": "object",
+            "properties": {
+              "termsUrl": {
+                "type": "string"
+              },
+              "privacyUrl": {
+                "type": "string"
+              },
+              "guidelinesUrl": {
+                "type": "string"
+              },
+              "supportUrl": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "termsUrl",
+              "privacyUrl",
+              "guidelinesUrl",
+              "supportUrl"
+            ]
           }
         },
         "required": [
@@ -601,7 +624,8 @@
           "login",
           "minAppVersion",
           "maintenance",
-          "uploads"
+          "uploads",
+          "legal"
         ]
       },
       "AppConfig": {
@@ -759,6 +783,32 @@
                 "minimum": 5,
                 "maximum": 600,
                 "default": 60
+              }
+            },
+            "default": {}
+          },
+          "legal": {
+            "type": "object",
+            "properties": {
+              "termsUrl": {
+                "type": "string",
+                "format": "uri",
+                "default": "https://vibra.app/terms"
+              },
+              "privacyUrl": {
+                "type": "string",
+                "format": "uri",
+                "default": "https://vibra.app/privacy"
+              },
+              "guidelinesUrl": {
+                "type": "string",
+                "format": "uri",
+                "default": "https://vibra.app/guidelines"
+              },
+              "supportUrl": {
+                "type": "string",
+                "format": "uri",
+                "default": "https://vibra.app/support"
               }
             },
             "default": {}
@@ -1462,6 +1512,277 @@
           "jobId",
           "userId",
           "devices"
+        ]
+      },
+      "SignInDevice": {
+        "type": "object",
+        "properties": {
+          "deviceId": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 128,
+            "description": "The install ID the app keeps in secure storage."
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "ios",
+              "android"
+            ]
+          },
+          "appVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          },
+          "osVersion": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 32
+          },
+          "locale": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 16
+          },
+          "timezone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "deviceId",
+          "platform",
+          "appVersion"
+        ]
+      },
+      "GoogleSignInBody": {
+        "type": "object",
+        "properties": {
+          "idToken": {
+            "type": "string",
+            "minLength": 20,
+            "maxLength": 8192,
+            "description": "The ID token from the Google or Apple SDK."
+          },
+          "nonce": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "description": "The raw nonce the app passed to the SDK (Apple: the server compares its SHA-256)."
+          },
+          "device": {
+            "$ref": "#/components/schemas/SignInDevice"
+          }
+        },
+        "required": [
+          "idToken",
+          "device"
+        ]
+      },
+      "AppleSignInBody": {
+        "type": "object",
+        "properties": {
+          "idToken": {
+            "type": "string",
+            "minLength": 20,
+            "maxLength": 8192,
+            "description": "The ID token from the Google or Apple SDK."
+          },
+          "nonce": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "description": "The raw nonce the app passed to the SDK (Apple: the server compares its SHA-256)."
+          },
+          "name": {
+            "type": "object",
+            "properties": {
+              "givenName": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "familyName": {
+                "type": "string",
+                "maxLength": 60
+              }
+            },
+            "description": "Apple sends the name only on the first sign-in; pass it when present."
+          },
+          "device": {
+            "$ref": "#/components/schemas/SignInDevice"
+          }
+        },
+        "required": [
+          "idToken",
+          "device"
+        ]
+      },
+      "DevLoginBody": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "format": "email"
+          },
+          "device": {
+            "$ref": "#/components/schemas/SignInDevice"
+          }
+        },
+        "required": [
+          "email",
+          "device"
+        ]
+      },
+      "RefreshTokenBody": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "minLength": 20,
+            "maxLength": 256
+          }
+        },
+        "required": [
+          "refreshToken"
+        ]
+      },
+      "LinkIdentityBody": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "google",
+              "apple"
+            ]
+          },
+          "idToken": {
+            "type": "string",
+            "minLength": 20,
+            "maxLength": 8192,
+            "description": "The ID token from the Google or Apple SDK."
+          },
+          "nonce": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "description": "The raw nonce the app passed to the SDK (Apple: the server compares its SHA-256)."
+          }
+        },
+        "required": [
+          "provider",
+          "idToken"
+        ]
+      },
+      "AuthTokens": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string"
+          },
+          "accessTokenExpiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "refreshToken": {
+            "type": "string"
+          },
+          "refreshTokenExpiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "accessToken",
+          "accessTokenExpiresAt",
+          "refreshToken",
+          "refreshTokenExpiresAt"
+        ]
+      },
+      "AuthSession": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/AuthTokens"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "user": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "isNew": {
+                    "type": "boolean",
+                    "description": "True when this sign-in created the account."
+                  },
+                  "onboardingStep": {
+                    "type": "string"
+                  },
+                  "displayName": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "isNew",
+                  "onboardingStep",
+                  "displayName"
+                ]
+              }
+            },
+            "required": [
+              "user"
+            ]
+          }
+        ]
+      },
+      "AuthIdentities": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "provider": {
+                  "type": "string",
+                  "enum": [
+                    "google",
+                    "apple",
+                    "email"
+                  ]
+                },
+                "email": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "provider",
+                "email"
+              ]
+            }
+          }
+        },
+        "required": [
+          "items"
         ]
       }
     },
@@ -3580,6 +3901,474 @@
           },
           "409": {
             "description": "NO_PUSH_DEVICES: the user has no device with a push token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/google": {
+      "post": {
+        "operationId": "signInWithGoogle",
+        "tags": [
+          "auth"
+        ],
+        "summary": "Sign in (or sign up) with a Google ID token.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoogleSignInBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthSession"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The ID token could not be verified (INVALID_ID_TOKEN)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "LOGIN_METHOD_DISABLED, DEVICE_BANNED, ACCOUNT_BANNED, ACCOUNT_SUSPENDED or ACCOUNT_DELETED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (RATE_LIMITED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/apple": {
+      "post": {
+        "operationId": "signInWithApple",
+        "tags": [
+          "auth"
+        ],
+        "summary": "Sign in (or sign up) with an Apple ID token.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppleSignInBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthSession"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The ID token could not be verified (INVALID_ID_TOKEN)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "LOGIN_METHOD_DISABLED, DEVICE_BANNED, ACCOUNT_BANNED, ACCOUNT_SUSPENDED or ACCOUNT_DELETED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (RATE_LIMITED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/refresh": {
+      "post": {
+        "operationId": "refreshSession",
+        "tags": [
+          "auth"
+        ],
+        "summary": "New tokens for a refresh token. The refresh token is single-use: a used one revokes the whole session (REFRESH_TOKEN_REUSED).",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshTokenBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "New tokens and the current user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthSession"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "INVALID_REFRESH_TOKEN, REFRESH_TOKEN_REUSED, SESSION_ENDED or SESSION_EXPIRED: sign in again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ACCOUNT_BANNED, ACCOUNT_SUSPENDED or ACCOUNT_DELETED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (RATE_LIMITED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "operationId": "logout",
+        "tags": [
+          "auth"
+        ],
+        "summary": "End this session (its refresh token stops working) and stop pushes to its device. Always 204.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshTokenBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Signed out"
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (RATE_LIMITED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/link": {
+      "post": {
+        "operationId": "linkIdentity",
+        "tags": [
+          "auth"
+        ],
+        "summary": "Add a Google or Apple sign-in to the signed-in account.",
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkIdentityBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The account's sign-in methods",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthIdentities"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The ID token could not be verified (INVALID_ID_TOKEN)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "LOGIN_METHOD_DISABLED, DEVICE_BANNED, ACCOUNT_BANNED, ACCOUNT_SUSPENDED or ACCOUNT_DELETED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "IDENTITY_IN_USE: that account belongs to another Vibra profile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (RATE_LIMITED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/apple/callback": {
+      "post": {
+        "operationId": "appleWebCallback",
+        "tags": [
+          "auth"
+        ],
+        "summary": "Return URL for Sign in with Apple on Android (Apple's web flow posts here). Redirects into the Android app with Apple's result; the app then calls POST /auth/apple.",
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "id_token": {
+                    "type": "string"
+                  },
+                  "state": {
+                    "type": "string"
+                  },
+                  "user": {
+                    "type": "string"
+                  },
+                  "error": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "303": {
+            "description": "Redirect to the Android app (intent:// URL)"
+          },
+          "503": {
+            "description": "A dependency is down (SERVICE_UNAVAILABLE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/dev-login": {
+      "post": {
+        "operationId": "devLogin",
+        "tags": [
+          "auth"
+        ],
+        "summary": "Development and testing only (404 in production builds): sign in with just an email. Needs login.email on in the config.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DevLoginBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthSession"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The ID token could not be verified (INVALID_ID_TOKEN)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "LOGIN_METHOD_DISABLED, DEVICE_BANNED, ACCOUNT_BANNED, ACCOUNT_SUSPENDED or ACCOUNT_DELETED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (RATE_LIMITED)",
             "content": {
               "application/json": {
                 "schema": {

@@ -1,4 +1,5 @@
-// Tokens and the device ID live only in the platform's secure storage (Keychain / Android Keystore).
+// Tokens, the signed-in user's summary and the device ID live only in the platform's secure storage (Keychain / Android Keystore).
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -38,6 +39,29 @@ class AuthTokens {
   final String refreshToken;
 }
 
+class StoredUser {
+  const StoredUser({required this.id, required this.onboardingStep, this.displayName});
+  factory StoredUser.fromJson(Map<String, Object?> j) => StoredUser(
+    id: j['id']! as String,
+    onboardingStep: j['onboardingStep']! as String,
+    displayName: j['displayName'] as String?,
+  );
+  final String id;
+
+  /// details, avatar, tags, vibe or done (the server's onboarding steps).
+  final String onboardingStep;
+  final String? displayName;
+
+  bool get onboarded => onboardingStep == 'done';
+  Map<String, Object?> toJson() => {'id': id, 'onboardingStep': onboardingStep, 'displayName': displayName};
+
+  @override
+  bool operator ==(Object other) =>
+      other is StoredUser && other.id == id && other.onboardingStep == onboardingStep && other.displayName == displayName;
+  @override
+  int get hashCode => Object.hash(id, onboardingStep, displayName);
+}
+
 class SecureStore {
   SecureStore(this._kv, {Random? random}) : _random = random ?? Random.secure();
 
@@ -46,6 +70,7 @@ class SecureStore {
 
   static const _access = 'auth.access_token';
   static const _refresh = 'auth.refresh_token';
+  static const _user = 'auth.user';
   static const _deviceId = 'device.id';
 
   Future<AuthTokens?> readTokens() async {
@@ -59,10 +84,25 @@ class SecureStore {
     await _kv.write(_refresh, tokens.refreshToken);
   }
 
+  /// Signs out on this phone: tokens and the user summary. The device ID stays.
   Future<void> clearTokens() async {
     await _kv.delete(_access);
     await _kv.delete(_refresh);
+    await _kv.delete(_user);
   }
+
+  /// The last user summary the API sent (picks the first screen when the app opens offline).
+  Future<StoredUser?> readUser() async {
+    final raw = await _kv.read(_user);
+    if (raw == null) return null;
+    try {
+      return StoredUser.fromJson(jsonDecode(raw) as Map<String, Object?>);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> writeUser(StoredUser user) => _kv.write(_user, jsonEncode(user.toJson()));
 
   /// A random ID for this install (UUID v4 format), created once and kept in secure storage.
   Future<String> deviceId() async {

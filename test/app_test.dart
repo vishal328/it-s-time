@@ -11,7 +11,7 @@ void main() {
   testWidgets('fetches the config on launch and opens the app', (tester) async {
     final app = await pumpVibraApp(tester, server: (_) => FakeResponse(200, publicConfig()));
     expect(find.byType(ComponentGallery), findsOneWidget);
-    expect(app.adapter.requests.single.path, endsWith('config'));
+    expect(app.adapter.requests.where((r) => isPath(r, 'config')), hasLength(1));
   });
 
   testWidgets('maintenance shows the admin message', (tester) async {
@@ -40,7 +40,7 @@ void main() {
     await tester.tap(find.text('Try again'));
     await settle(tester);
     expect(find.byType(ComponentGallery), findsOneWidget);
-    expect(app.adapter.requests.length, 2);
+    expect(app.adapter.requests.where((r) => isPath(r, 'config')), hasLength(2));
   });
 
   testWidgets('works offline with the cached config', (tester) async {

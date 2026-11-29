@@ -5,5 +5,10 @@
 	<!-- Push notifications (APNs). Archives for the App Store switch this to production. -->
 	<key>aps-environment</key>
 	<string>development</string>
+	<!-- Sign in with Apple (A-02). The App ID needs the capability in the Apple Developer account. -->
+	<key>com.apple.developer.applesignin</key>
+	<array>
+		<string>Default</string>
+	</array>
 </dict>
 </plist>

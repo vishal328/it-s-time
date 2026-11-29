@@ -7,13 +7,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vibra_app/app.dart';
-import 'package:vibra_app/core/api/api_client.dart';
+import 'package:vibra_app/core/auth/session.dart';
+import 'package:vibra_app/core/auth/social_sign_in.dart';
 import 'package:vibra_app/core/db/app_database.dart';
 import 'package:vibra_app/core/env.dart';
 import 'package:vibra_app/core/providers.dart';
 import 'package:vibra_app/core/push/push_backend.dart';
 import 'package:vibra_app/core/push/push_providers.dart';
 import 'package:vibra_app/core/storage/secure_store.dart';
+import 'package:vibra_app/features/auth/presentation/welcome_screen.dart';
 
 const devEnv = Env(flavor: Flavor.dev, apiBaseUrl: 'https://vibra-dev.ngrok-free.app/api/v1', wsUrl: '', sentryDsn: '');
 const prodEnv = Env(flavor: Flavor.prod, apiBaseUrl: 'https://api.vibra.app/api/v1', wsUrl: '', sentryDsn: '');
@@ -60,14 +62,35 @@ Map<String, Object?> publicConfig({
   String minIos = '1.0.0',
   String minAndroid = '1.0.0',
   Map<String, bool> features = const {'discover': true, 'explore': true},
+  Map<String, bool> login = const {'google': true, 'apple': true, 'email': false},
 }) => {
   'version': version,
   'features': features,
-  'login': {'google': true, 'apple': true, 'email': false},
+  'login': login,
   'minAppVersion': {'ios': minIos, 'android': minAndroid},
   'maintenance': {'enabled': maintenance, 'message': message},
   'uploads': {'imageMaxBytes': 307200, 'imageMaxDimension': 1600, 'imageFormats': ['webp'], 'voiceMaxSeconds': 60},
+  'legal': {
+    'termsUrl': 'https://vibra.test/terms',
+    'privacyUrl': 'https://vibra.test/privacy',
+    'guidelinesUrl': 'https://vibra.test/guidelines',
+    'supportUrl': 'https://vibra.test/support',
+  },
 };
+
+/// A signed-in user who finished onboarding (the app opens on Home).
+const testUser = StoredUser(id: '11111111-1111-4111-8111-111111111111', onboardingStep: 'done', displayName: 'Aarav');
+
+/// What the auth endpoints return.
+Map<String, Object?> authSession(StoredUser user, {bool isNew = false, String access = 'access-2', String refresh = 'refresh-2'}) => {
+  'accessToken': access,
+  'accessTokenExpiresAt': '2026-12-01T00:15:00.000Z',
+  'refreshToken': refresh,
+  'refreshTokenExpiresAt': '2026-12-31T00:00:00.000Z',
+  'user': {'id': user.id, 'isNew': isNew, 'onboardingStep': user.onboardingStep, 'displayName': user.displayName},
+};
+
+bool isPath(RequestOptions o, String path) => o.path.endsWith(path);
 
 AppDatabase memoryDb() => AppDatabase(NativeDatabase.memory());
 
@@ -80,16 +103,33 @@ Future<({FakeAdapter adapter, AppDatabase db, ProviderContainer container})> pum
   AppDatabase? db,
   Env env = devEnv,
   PushBackend? pushBackend,
+  StoredUser? signedInAs = testUser,
+  SecureStore? store,
+  SocialSignIn? social,
+  FakeResponse Function()? refresh,
+  Future<bool> Function(Uri)? linkOpener,
 }) async {
-  final adapter = FakeAdapter(server);
+  final secure = store ?? SecureStore(MemorySecureKeyValue());
+  if (store == null && signedInAs != null) {
+    await secure.writeTokens(const AuthTokens(accessToken: 'access-1', refreshToken: 'refresh-1'));
+    await secure.writeUser(signedInAs);
+  }
+  // POST /auth/refresh (the launch check) answers [refresh], by default a renewed session for the saved user.
+  final adapter = FakeAdapter((o) {
+    if (isPath(o, 'auth/refresh')) {
+      return refresh?.call() ?? (signedInAs == null ? const FakeResponse(401) : FakeResponse(200, authSession(signedInAs)));
+    }
+    return server(o);
+  });
   final database = db ?? memoryDb();
-  final store = SecureStore(MemorySecureKeyValue());
   final container = ProviderContainer(
     overrides: [
       envProvider.overrideWithValue(env),
       databaseProvider.overrideWithValue(database),
-      secureStoreProvider.overrideWithValue(store),
-      dioProvider.overrideWithValue(createDio(env: env, store: store, refresher: noRefresh, adapter: adapter)),
+      secureStoreProvider.overrideWithValue(secure),
+      httpAdapterProvider.overrideWithValue(adapter),
+      if (social != null) socialSignInProvider.overrideWithValue(social),
+      if (linkOpener != null) legalLinkOpenerProvider.overrideWithValue(linkOpener),
       appVersionProvider.overrideWith((_) async => installedVersion),
       platformProvider.overrideWithValue(platform),
       if (pushBackend != null) pushBackendProvider.overrideWithValue(pushBackend),

@@ -35,8 +35,8 @@ class ApiException implements Exception {
   String toString() => 'ApiException($status $code: $message)';
 }
 
-/// Exchanges a refresh token for new tokens; null when the session can't be renewed.
-/// Wired to the app-user auth endpoints in A-01.
+/// Exchanges a refresh token for new tokens. Returns null when the server ended the session (the user
+/// must sign in again); throws when the server couldn't be reached (the session is kept).
 typedef TokenRefresher = Future<AuthTokens?> Function(String refreshToken);
 
 /// Requests marked with this extra key are sent without the access token (sign-in, refresh, /config).
@@ -50,8 +50,9 @@ class AuthInterceptor extends Interceptor {
   final SecureStore store;
   final TokenRefresher refresher;
 
-  /// Called when a refresh fails: the tokens are cleared and the user must sign in again.
-  final void Function()? onSignedOut;
+  /// Called when a refresh fails: the tokens are cleared and the user must sign in again. The session
+  /// sets it once it exists.
+  void Function()? onSignedOut;
 
   Future<AuthTokens?>? _refreshing;
 
@@ -71,7 +72,12 @@ class AuthInterceptor extends Interceptor {
     if (err.response?.statusCode != 401 || !hadToken || req.extra[_kRetried] == true || req.extra[kSkipAuth] == true) {
       return handler.next(err);
     }
-    final tokens = await _refreshOnce();
+    final AuthTokens? tokens;
+    try {
+      tokens = await _refreshOnce();
+    } catch (_) {
+      return handler.next(err);
+    }
     if (tokens == null) return handler.next(err);
     try {
       req.extra[_kRetried] = true;
@@ -82,19 +88,18 @@ class AuthInterceptor extends Interceptor {
     }
   }
 
+  /// Renews the tokens now (the app does this on launch). Shares a refresh already running: a refresh
+  /// token works once, so two refreshes at the same time would end the session.
+  /// Null: the session is over. Throws when the server couldn't be reached.
+  Future<AuthTokens?> refreshNow() => _refreshOnce();
+
   /// One refresh at a time: requests that fail together wait for the same refresh.
   Future<AuthTokens?> _refreshOnce() => _refreshing ??= _refresh().whenComplete(() => _refreshing = null);
 
   Future<AuthTokens?> _refresh() async {
     final current = await store.readTokens();
-    AuthTokens? next;
-    if (current != null) {
-      try {
-        next = await refresher(current.refreshToken);
-      } catch (_) {
-        next = null;
-      }
-    }
+    // Network errors propagate and keep the tokens.
+    final next = current == null ? null : await refresher(current.refreshToken);
     if (next == null) {
       await store.clearTokens();
       onSignedOut?.call();
@@ -131,5 +136,8 @@ Dio createDio({
 /// The generated client on top of [dio].
 VibraApi createApi(Dio dio) => VibraApi(dio);
 
-/// No app-user auth endpoints yet (A-01): a 401 ends the session.
+/// The session's interceptor on a Dio from [createDio].
+AuthInterceptor authInterceptorOf(Dio dio) => dio.interceptors.whereType<AuthInterceptor>().first;
+
+/// A refresher that never renews (tests): a 401 ends the session.
 Future<AuthTokens?> noRefresh(String _) async => null;

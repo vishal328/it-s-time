@@ -27,6 +27,12 @@ final PublicConfig kDefaultConfig = PublicConfig.fromJson(const {
   'minAppVersion': {'ios': '0.0.0', 'android': '0.0.0'},
   'maintenance': {'enabled': false, 'message': ''},
   'uploads': {'imageMaxBytes': 307200, 'imageMaxDimension': 1600, 'imageFormats': ['webp'], 'voiceMaxSeconds': 60},
+  'legal': {
+    'termsUrl': 'https://vibra.app/terms',
+    'privacyUrl': 'https://vibra.app/privacy',
+    'guidelinesUrl': 'https://vibra.app/guidelines',
+    'supportUrl': 'https://vibra.app/support',
+  },
 });
 
 class ConfigRepository {
@@ -38,7 +44,7 @@ class ConfigRepository {
 
   Future<LoadedConfig> load() async {
     final cached = await db.readConfig();
-    PublicConfig? fromCache() {
+    PublicConfig? parse() {
       if (cached == null) return null;
       try {
         return PublicConfig.fromJson(jsonDecode(cached.body) as Map<String, Object?>);
@@ -47,11 +53,14 @@ class ConfigRepository {
       }
     }
 
+    final cachedConfig = parse();
+
     try {
       final res = await api.config.getConfig(
         options: Options(
           extra: {kSkipAuth: true},
-          headers: {if (cached?.etag != null) 'If-None-Match': cached!.etag},
+          // An unreadable cache must not be revalidated (a 304 would leave the app without a config).
+          headers: {if (cachedConfig != null && cached?.etag != null) 'If-None-Match': cached!.etag},
         ),
       );
       final config = res.data!;
@@ -59,7 +68,6 @@ class ConfigRepository {
       await db.saveConfig(body: jsonEncode(config.toJson()), etag: res.headers.value('etag'), fetchedAt: at);
       return LoadedConfig(config: config, source: ConfigSource.network, fetchedAt: at);
     } on DioException catch (e) {
-      final cachedConfig = fromCache();
       if (e.response?.statusCode == 304 && cachedConfig != null) {
         final at = _now();
         await db.saveConfig(body: cached!.body, etag: cached.etag, fetchedAt: at);

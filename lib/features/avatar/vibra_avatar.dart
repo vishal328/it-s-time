@@ -23,6 +23,25 @@ class AvatarConfig {
         top: pick(o['top']!), extra: r.nextDouble() < .35 ? 'none' : pick(o['extra']!), bg: pick(o['bg']!));
   }
 
+  /// The prototype's randAvatar(seeded(seed)): the same avatar for the same seed as the HTML design
+  /// (Welcome's floating avatars use seeds 40–45). Option lists in the prototype's AV_OPTS order.
+  factory AvatarConfig.prototypeSeeded(int seed) {
+    var s = seed * 9301 + 49297;
+    double rng() => (s = (s * 9301 + 49297) % 233280) / 233280;
+    const order = <String, List<String>>{
+      'body': ['blob', 'round', 'tall', 'wide'],
+      'color': VibraAvatarKit.bodyColors,
+      'eyes': ['sleepy', 'dots', 'three', 'big', 'happy', 'wink'],
+      'mouth': ['smile', 'open', 'fangs', 'o', 'flat', 'tongue'],
+      'top': ['none', 'horns', 'halo', 'antenna', 'ears', 'sprout'],
+      'extra': ['none', 'glasses', 'blush', 'freckles', 'bow'],
+      'bg': VibraAvatarKit.bgColors,
+    };
+    final o = {for (final e in order.entries) e.key: e.value[(rng() * e.value.length).floor()]};
+    if (rng() < .35) o['extra'] = 'none';
+    return AvatarConfig.fromJson(o);
+  }
+
   String get key => '$body|$color|$eyes|$mouth|$top|$extra|$bg';
 }
 

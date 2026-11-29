@@ -7,6 +7,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import 'api/api_client.dart';
 import 'api/generated/vibra_api.dart';
+import 'auth/auth_repository.dart';
 import 'config/app_version.dart';
 import 'config/config_repository.dart';
 import 'db/app_database.dart';
@@ -25,11 +26,22 @@ final databaseProvider = Provider<AppDatabase>((ref) {
 
 final secureStoreProvider = Provider<SecureStore>((_) => SecureStore(PlatformSecureKeyValue()));
 
-final dioProvider = Provider<Dio>((ref) {
-  return createDio(env: ref.watch(envProvider), store: ref.watch(secureStoreProvider), refresher: noRefresh);
+/// Tests swap the network for a fake server here.
+final httpAdapterProvider = Provider<HttpClientAdapter?>((_) => null);
+
+final Provider<Dio> dioProvider = Provider<Dio>((ref) {
+  final store = ref.watch(secureStoreProvider);
+  late final Dio dio;
+  dio = createDio(
+    env: ref.watch(envProvider),
+    adapter: ref.watch(httpAdapterProvider),
+    store: store,
+    refresher: (refreshToken) => refreshSessionTokens(VibraApi(dio), store, refreshToken),
+  );
+  return dio;
 });
 
-final apiProvider = Provider<VibraApi>((ref) => createApi(ref.watch(dioProvider)));
+final Provider<VibraApi> apiProvider = Provider<VibraApi>((ref) => createApi(ref.watch(dioProvider)));
 
 final configRepositoryProvider = Provider<ConfigRepository>(
   (ref) => ConfigRepository(api: ref.watch(apiProvider), db: ref.watch(databaseProvider)),

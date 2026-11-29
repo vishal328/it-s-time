@@ -84,6 +84,16 @@ class _ComponentGalleryState extends State<ComponentGallery> {
                 onPressed: () => context.push('/dev/push'),
               ),
             ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+              child: VibraButton(
+                key: const Key('gallery-session'),
+                label: context.t('devSession.title'),
+                variant: VibraButtonVariant.ghost,
+                icon: const VIcon(VIcons.user),
+                onPressed: () => context.push('/dev/session'),
+              ),
+            ),
             _section(
               context.t('gallery.buttons'),
               Column(

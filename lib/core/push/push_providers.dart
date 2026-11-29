@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../auth/session.dart';
 import '../providers.dart';
 import '../router/router.dart';
 import '../ui/vibra_toast.dart';
@@ -43,6 +44,12 @@ final pushServiceProvider = Provider<PushService>((ref) {
       if (context != null && text != null) VibraToast.show(context, text);
     },
   );
+  // After every sign-in: this device and its FCM token for the new account (F-10).
+  ref.listen(sessionProvider, (previous, next) {
+    if (next.status == SessionStatus.signedIn && previous?.status != SessionStatus.signedIn) {
+      service.register();
+    }
+  });
   ref.onDispose(service.dispose);
   return service;
 });
