@@ -1,5 +1,6 @@
 // Dev flavor only: every shared widget, to compare with the prototype side by side (390 x 844).
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/l10n/l10n.dart';
 import '../../core/theme/app_colors.dart';
@@ -64,6 +65,15 @@ class _ComponentGalleryState extends State<ComponentGallery> {
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
               child: Text(context.t('gallery.title'), style: VibraType.titleLarge.copyWith(color: c.ink)),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+              child: VibraButton(
+                label: context.t('mediaTest.open'),
+                variant: VibraButtonVariant.ghost,
+                icon: const VIcon(VIcons.image),
+                onPressed: () => context.push('/dev/media'),
+              ),
             ),
             _section(
               context.t('gallery.buttons'),

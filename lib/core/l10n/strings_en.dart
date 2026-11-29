@@ -42,6 +42,28 @@ const Map<String, String> stringsEn = {
   'empty.blocked-none.title': 'No blocked users',
   'empty.blocked-none.body': 'People you block will be listed here.',
 
+  // Media upload test screen (dev flavor only).
+  'mediaTest.title': 'Photo upload test',
+  'mediaTest.body': 'Pick a photo: it is resized to 1080 px, saved as WebP under 300 KB, uploaded straight to storage and shown back from its URL.',
+  'mediaTest.pick': 'Pick a photo',
+  'mediaTest.gallery': 'Choose from gallery',
+  'mediaTest.camera': 'Take a photo',
+  'mediaTest.encoding': 'Preparing photo…',
+  'mediaTest.uploading': 'Uploading {percent}%',
+  'mediaTest.done': 'Uploaded {size} KB · {width}×{height} · WebP',
+  'mediaTest.oversized': 'Try a file that is too large',
+  'mediaTest.wrongType': 'Try a PNG (wrong type)',
+  'mediaTest.open': 'Photo upload test',
+  'mediaTest.refused': 'Refused: {message} ({code})',
+  'mediaError.MEDIA_TOO_LARGE': 'This photo is too large.',
+  'mediaError.MEDIA_TYPE_NOT_ALLOWED': 'This file type is not allowed.',
+  'mediaError.MEDIA_REJECTED': 'The upload was refused. Try another photo.',
+  'mediaError.UNAUTHORIZED': 'Sign in to upload photos.',
+  'mediaError.OFFLINE': "You're offline. Try again when you're connected.",
+  'mediaError.NOT_AN_IMAGE': "That file isn't a photo.",
+  'mediaError.WEBP_UNSUPPORTED': "This device can't prepare photos yet.",
+  'mediaError.other': "The upload didn't work. Try again.",
+
   // Component gallery (dev flavor only).
   'gallery.title': 'Components',
   'gallery.buttons': 'Buttons',

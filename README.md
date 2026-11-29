@@ -46,8 +46,8 @@ flutter build appbundle --flavor prod --dart-define-from-file=env/prod.json
 flutter build ipa --flavor prod --dart-define-from-file=env/prod.json
 ```
 
-`env/<flavor>.json` holds `FLAVOR`, `API_BASE_URL` (ending in `/api/v1`), `WS_URL` and
-`SENTRY_DSN` (empty = Sentry off). Only `env/*.example.json` is committed.
+`env/<flavor>.json` holds `FLAVOR`, `API_BASE_URL` (ending in `/api/v1`), `WS_URL`,
+`SENTRY_DSN` (empty = Sentry off) and, in dev only, `DEV_USER_TOKEN`. Only `env/*.example.json` is committed.
 
 - HTTPS only: Android has cleartext traffic off; iOS has App Transport Security on. The dev flavor
   alone may call `localhost` over HTTP (Android: `localhost`, `127.0.0.1`, `10.0.2.2`; iOS:
@@ -69,6 +69,22 @@ flutter build ipa --flavor prod --dart-define-from-file=env/prod.json
 Simulators and emulators can also reach the API on your machine directly:
 `API_BASE_URL=http://localhost:3000/api/v1`. On the Android emulator run
 `adb reverse tcp:3000 tcp:3000` first (or use `http://10.0.2.2:3000/api/v1`).
+
+## Photo uploads
+
+`MediaUploader` (`lib/core/media/`) resizes a photo to 1080 px on its longest side and encodes WebP
+under the config's size limit (300 KB) on the device, through the `vibra/image` platform channel
+(Android: `MainActivity.kt`; iOS: `AppDelegate.swift`, which needs an OS-provided WebP encoder and
+is checked in F-10). It then asks the API for a presigned URL, PUTs the file straight to storage
+with progress, retries network and server errors (a new link if one expired), and confirms.
+
+Until sign-in exists (A-01), the dev flavor can use a test user: in `vibra-server` run
+`pnpm dev:user-token` and put the token in `env/dev.json` as `DEV_USER_TOKEN` (dev flavor only).
+The dev component gallery opens a **Photo upload test** screen.
+
+Local storage stand-in: run an S3-compatible server on port 9000 (see vibra-server's README,
+Integrations) and point the admin's R2 card at `http://localhost:9000`. On the Android emulator
+forward both ports: `adb reverse tcp:3000 tcp:3000 && adb reverse tcp:9000 tcp:9000`.
 
 ## Firebase
 

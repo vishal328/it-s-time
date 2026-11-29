@@ -11,6 +11,8 @@ import 'config/app_version.dart';
 import 'config/config_repository.dart';
 import 'db/app_database.dart';
 import 'env.dart';
+import 'media/image_encoder.dart';
+import 'media/media_uploader.dart';
 import 'storage/secure_store.dart';
 
 final envProvider = Provider<Env>((_) => Env.fromEnvironment());
@@ -84,3 +86,11 @@ class ThemeModeNotifier extends AsyncNotifier<ThemeMode> {
 }
 
 final themeModeProvider = AsyncNotifierProvider<ThemeModeNotifier, ThemeMode>(ThemeModeNotifier.new);
+
+final imageEncoderProvider = Provider<ImageEncoder>((_) => const PlatformImageEncoder());
+
+/// Photo uploads, with the size limit from the remote config.
+final mediaUploaderProvider = Provider<MediaUploader>((ref) {
+  final maxBytes = ref.watch(configProvider).value?.config.uploads.imageMaxBytes ?? 300 * 1024;
+  return MediaUploader(api: ref.watch(apiProvider), encoder: ref.watch(imageEncoderProvider), maxBytes: maxBytes);
+});
