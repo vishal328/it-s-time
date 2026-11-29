@@ -1,0 +1,91 @@
+// Vibra UI icons: the prototype's line icons (29) plus 26 extras in the same style.
+// 24x24, round 2px stroke (some icons use the prototype's own heavier stroke). Rendered with flutter_svg,
+// tinted with the surrounding IconTheme / DefaultTextStyle colour like a normal Icon.
+//   VIcon(VIcons.chat)   VIcon(VIcons.gift, size: 21, color: AppColors.pink)
+import 'package:flutter/widgets.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+
+class VIconData {
+  const VIconData(this.body, this.stroke, {this.filled = false});
+  final String body;
+  final double stroke;
+  final bool filled;
+  String svg([double? strokeOverride]) => filled
+      ? '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#000">$body</svg>'
+      : '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="${strokeOverride ?? stroke}" stroke-linecap="round" stroke-linejoin="round">${body.replaceAll('currentColor', '#000')}</svg>';
+}
+
+abstract final class VIcons {
+  static const home = VIconData('<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', 2, filled: false);
+  static const compass = VIconData('<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>', 2, filled: false);
+  static const chat = VIconData('<path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5A8.5 8.5 0 1 1 21 12z"/>', 2, filled: false);
+  static const back = VIconData('<path d="M15 18l-6-6 6-6"/>', 2.4, filled: false);
+  static const filter = VIconData('<path d="M4 6h16M7 12h10M10 18h4"/>', 2.2, filled: false);
+  static const bell = VIconData('<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>', 2, filled: false);
+  static const search = VIconData('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>', 2.2, filled: false);
+  static const heart = VIconData('<path d="M12 20s-7.5-4.6-9.2-9.4C1.6 7.2 4 4 7.2 4c2 0 3.6 1.2 4.8 3 1.2-1.8 2.8-3 4.8-3C20 4 22.4 7.2 21.2 10.6 19.5 15.4 12 20 12 20z"/>', 2, filled: false);
+  static const heartF = VIconData('<path d="M12 20s-7.5-4.6-9.2-9.4C1.6 7.2 4 4 7.2 4c2 0 3.6 1.2 4.8 3 1.2-1.8 2.8-3 4.8-3C20 4 22.4 7.2 21.2 10.6 19.5 15.4 12 20 12 20z"/>', 2, filled: true);
+  static const comment = VIconData('<path d="M4 5h16v11H9l-5 4z"/>', 2, filled: false);
+  static const share = VIconData('<path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13"/>', 2, filled: false);
+  static const save = VIconData('<path d="M6 3h12v18l-6-4-6 4z"/>', 2, filled: false);
+  static const more = VIconData('<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>', 2.8, filled: false);
+  static const plus = VIconData('<path d="M12 5v14M5 12h14"/>', 2.4, filled: false);
+  static const pen = VIconData('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>', 2, filled: false);
+  static const close = VIconData('<path d="M6 6l12 12M18 6 6 18"/>', 2.2, filled: false);
+  static const send = VIconData('<path d="M4 12 20 4l-6 16-3-7z"/>', 2.1, filled: false);
+  static const image = VIconData('<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>', 2, filled: false);
+  static const gift = VIconData('<rect x="3" y="8" width="18" height="5" rx="1"/><path d="M5 13v8h14v-8M12 8v13M12 8S10.5 3 8 3.5 7 8 12 8zm0 0s1.5-5 4-4.5S17 8 12 8z"/>', 2, filled: false);
+  static const smile = VIconData('<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5s1.2 2 3.5 2 3.5-2 3.5-2M9 9.5h.01M15 9.5h.01"/>', 2, filled: false);
+  static const pin = VIconData('<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>', 2, filled: false);
+  static const hash = VIconData('<path d="M5 9h15M4 15h15M10 3 8 21M16 3l-2 18"/>', 2, filled: false);
+  static const chev = VIconData('<path d="m9 6 6 6-6 6"/>', 2.2, filled: false);
+  static const gear = VIconData('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>', 2, filled: false);
+  static const dice = VIconData('<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1.2" fill="currentColor"/><circle cx="16" cy="16" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="16" cy="8" r="1.2" fill="currentColor"/><circle cx="8" cy="16" r="1.2" fill="currentColor"/>', 2, filled: false);
+  static const check = VIconData('<path d="m5 12 5 5 9-10"/>', 2.6, filled: false);
+  static const lock = VIconData('<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>', 2, filled: false);
+  static const inbox = VIconData('<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13L22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/>', 2, filled: false);
+  static const tag = VIconData('<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/>', 2, filled: false);
+  static const user = VIconData('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>', 2, filled: false);
+  static const users = VIconData('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.3c2.1.8 3.5 2.8 3.5 5.7"/>', 2, filled: false);
+  static const eye = VIconData('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', 2, filled: false);
+  static const eyeOff = VIconData('<path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7c1.9 0 3.5-.6 4.9-1.4"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>', 2, filled: false);
+  static const flag = VIconData('<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>', 2, filled: false);
+  static const block = VIconData('<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>', 2, filled: false);
+  static const trash = VIconData('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>', 2, filled: false);
+  static const logout = VIconData('<path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l-5-5 5-5M5 12h11"/>', 2, filled: false);
+  static const camera = VIconData('<path d="M3 8a2 2 0 0 1 2-2h2l2-2h6l2 2h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.5"/>', 2, filled: false);
+  static const globe = VIconData('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>', 2, filled: false);
+  static const shield = VIconData('<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>', 2, filled: false);
+  static const info = VIconData('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>', 2, filled: false);
+  static const help = VIconData('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/>', 2, filled: false);
+  static const star = VIconData('<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>', 2, filled: false);
+  static const crown = VIconData('<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/>', 2, filled: false);
+  static const diamond = VIconData('<path d="M7 4h10l4 5-9 11L3 9z"/><path d="M3 9h18M12 20 9 9l3-5 3 5z"/>', 2, filled: false);
+  static const copy = VIconData('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>', 2, filled: false);
+  static const refresh = VIconData('<path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/>', 2, filled: false);
+  static const external = VIconData('<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>', 2, filled: false);
+  static const sparkle = VIconData('<path d="M12 3c.5 4.5 2.5 6.5 7 7-4.5.5-6.5 2.5-7 7-.5-4.5-2.5-6.5-7-7 4.5-.5 6.5-2.5 7-7z"/><path d="M19 16v4M17 18h4"/>', 2, filled: false);
+  static const reply = VIconData('<path d="M10 8 5 12.5l5 4.5"/><path d="M5 12.5h9a5 5 0 0 1 5 5V19"/>', 2, filled: false);
+  static const bellOff = VIconData('<path d="M3 3l18 18M8.3 4.2A6 6 0 0 1 18 8c0 3.6.8 5.9 1.6 7.2M18 17H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>', 2, filled: false);
+  static const mic = VIconData('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', 2, filled: false);
+  static const calendar = VIconData('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>', 2, filled: false);
+  static const wallet = VIconData('<path d="M4 7a2 2 0 0 1 2-2h12v4"/><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M16 13.5h.01"/>', 2, filled: false);
+  static const download = VIconData('<path d="M12 4v11M7 10l5 5 5-5M4 20h16"/>', 2, filled: false);
+}
+
+class VIcon extends StatelessWidget {
+  const VIcon(this.icon, {super.key, this.size = 24, this.color, this.strokeWidth, this.semanticLabel});
+  final VIconData icon;
+  final double size;
+  final Color? color;
+  final double? strokeWidth;
+  final String? semanticLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = color ?? IconTheme.of(context).color ?? DefaultTextStyle.of(context).style.color ?? const Color(0xFF1A1530);
+    return SvgPicture.string(icon.svg(strokeWidth), width: size, height: size,
+        colorFilter: ColorFilter.mode(c, BlendMode.srcIn), semanticsLabel: semanticLabel,
+        excludeFromSemantics: semanticLabel == null);
+  }
+}

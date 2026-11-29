@@ -1,0 +1,86 @@
+// App-wide dependencies (Riverpod). main.dart overrides the ones that need setup; tests override any.
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+
+import 'api/api_client.dart';
+import 'api/generated/vibra_api.dart';
+import 'config/app_version.dart';
+import 'config/config_repository.dart';
+import 'db/app_database.dart';
+import 'env.dart';
+import 'storage/secure_store.dart';
+
+final envProvider = Provider<Env>((_) => Env.fromEnvironment());
+
+final databaseProvider = Provider<AppDatabase>((ref) {
+  final db = AppDatabase();
+  ref.onDispose(db.close);
+  return db;
+});
+
+final secureStoreProvider = Provider<SecureStore>((_) => SecureStore(PlatformSecureKeyValue()));
+
+final dioProvider = Provider<Dio>((ref) {
+  return createDio(env: ref.watch(envProvider), store: ref.watch(secureStoreProvider), refresher: noRefresh);
+});
+
+final apiProvider = Provider<VibraApi>((ref) => createApi(ref.watch(dioProvider)));
+
+final configRepositoryProvider = Provider<ConfigRepository>(
+  (ref) => ConfigRepository(api: ref.watch(apiProvider), db: ref.watch(databaseProvider)),
+);
+
+/// The remote config, fetched on launch (cached fallback). ref.invalidate(configProvider) refetches.
+final configProvider = FutureProvider<LoadedConfig>((ref) => ref.watch(configRepositoryProvider).load());
+
+/// The installed app version (pubspec version, e.g. 1.0.0).
+final appVersionProvider = FutureProvider<String>((_) async => (await PackageInfo.fromPlatform()).version);
+
+final platformProvider = Provider<TargetPlatform>((_) => defaultTargetPlatform);
+
+enum LaunchStatus { loading, maintenance, updateRequired, ready }
+
+class LaunchState {
+  const LaunchState(this.status, {this.config, this.installedVersion, this.minimumVersion});
+  final LaunchStatus status;
+  final LoadedConfig? config;
+  final String? installedVersion;
+  final String? minimumVersion;
+}
+
+/// What the app may show: maintenance first, then a required update, else the app.
+final launchStateProvider = Provider<LaunchState>((ref) {
+  final config = ref.watch(configProvider);
+  final version = ref.watch(appVersionProvider);
+  final loaded = config.value;
+  final installed = version.value;
+  if (loaded == null || installed == null) return const LaunchState(LaunchStatus.loading);
+  final c = loaded.config;
+  if (c.maintenance.enabled) return LaunchState(LaunchStatus.maintenance, config: loaded);
+  final minimum = ref.watch(platformProvider) == TargetPlatform.iOS ? c.minAppVersion.ios : c.minAppVersion.android;
+  if (isOlderThan(installed, minimum)) {
+    return LaunchState(LaunchStatus.updateRequired, config: loaded, installedVersion: installed, minimumVersion: minimum);
+  }
+  return LaunchState(LaunchStatus.ready, config: loaded, installedVersion: installed);
+});
+
+/// System / Light / Dark, saved locally (the picker comes with Settings).
+class ThemeModeNotifier extends AsyncNotifier<ThemeMode> {
+  static const _key = 'theme_mode';
+
+  @override
+  Future<ThemeMode> build() async {
+    final saved = await ref.watch(databaseProvider).readSetting(_key);
+    return ThemeMode.values.firstWhere((m) => m.name == saved, orElse: () => ThemeMode.system);
+  }
+
+  Future<void> set(ThemeMode mode) async {
+    await ref.read(databaseProvider).writeSetting(_key, mode.name);
+    state = AsyncData(mode);
+  }
+}
+
+final themeModeProvider = AsyncNotifierProvider<ThemeModeNotifier, ThemeMode>(ThemeModeNotifier.new);

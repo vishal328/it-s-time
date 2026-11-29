@@ -1,0 +1,6 @@
+{
+  "FLAVOR": "dev",
+  "API_BASE_URL": "https://your-static-domain.ngrok-free.app/api/v1",
+  "WS_URL": "wss://your-static-domain.ngrok-free.app",
+  "SENTRY_DSN": ""
+}

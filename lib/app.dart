@@ -1,0 +1,43 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'core/l10n/l10n.dart';
+import 'core/providers.dart';
+import 'core/router/router.dart';
+import 'core/theme/app_colors.dart';
+import 'core/theme/vibra_typography.dart';
+
+TextTheme _textTheme(Color ink, Color muted) => VibraType.textTheme(ink: ink, muted: muted);
+
+class VibraApp extends ConsumerWidget {
+  const VibraApp({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final router = ref.watch(routerProvider);
+    final themeMode = ref.watch(themeModeProvider).value ?? ThemeMode.system;
+    return MaterialApp.router(
+      title: 'Vibra',
+      debugShowCheckedModeBanner: false,
+      theme: vibraTheme(Brightness.light, _textTheme),
+      darkTheme: vibraTheme(Brightness.dark, _textTheme),
+      themeMode: themeMode,
+      routerConfig: router,
+      builder: (context, child) {
+        final l10n = L10n.forLocale(View.of(context).platformDispatcher.locale);
+        final theme = Theme.of(context);
+        return L10nScope(
+          l10n: l10n,
+          child: Theme(
+            // Taller lines and no negative tracking for hi, gu and ja.
+            data: theme.copyWith(textTheme: VibraType.forLocale(theme.textTheme, l10n.locale)),
+            child: MediaQuery.withClampedTextScaling(minScaleFactor: 1.0, maxScaleFactor: 1.3, child: child!),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// The app theme for one brightness (tests and previews).
+ThemeData vibraThemeFor(Brightness b) => vibraTheme(b, _textTheme);

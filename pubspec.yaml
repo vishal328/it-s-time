@@ -1,5 +1,5 @@
-name: its_time
-description: "A new Flutter project."
+name: vibra_app
+description: "Vibra: friends and dating, avatar-only."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -28,155 +28,58 @@ environment:
 # the latest version available on pub.dev. To see which dependencies have newer
 # versions available, run `flutter pub outdated`.
 dependencies:
+  dio: 5.11.1
+  drift: 2.35.4
+  drift_flutter: 0.3.1
   flutter:
     sdk: flutter
-
-  flutter_svg: ^2.3.0
-  image_picker: ^1.2.3
-  intl: ^0.20.3
-  file_picker: ^12.2.0
-  permission_handler: ^13.0.2
-  flutter_riverpod: ^3.5.0
-  shared_preferences: ^2.5.6
-  path_provider: ^2.1.6
-  flutter_localizations:
-    sdk: flutter
-  flutter_native_splash: ^2.4.8
-  flutter_compass: ^0.8.1
-  geolocator: ^14.2.0
-  flutter_local_notifications: ^23.0.4
-  timezone: ^0.11.2
-  flutter_timezone: ^5.1.1
-  flutter_map: ^8.4.0
-  latlong2: ^0.10.1
-  http: ^1.6.0
-  live_activities: ^2.6.1
-  alarm: ^5.1.0
-  just_audio: ^0.10.6
-  just_waveform: ^0.0.7
-  in_app_review: ^2.0.12
-  url_launcher: ^6.3.3
-  package_info_plus: ^10.2.2
-  firebase_core: ^5.2.0
-  firebase_analytics: ^13.1.0
-  firebase_crashlytics: ^6.1.0
-  firebase_performance: ^0.12.2
-  cloud_firestore: ^7.2.0
-  firebase_storage: ^14.1.0
-  firebase_app_check: ^0.5.2
-  device_info_plus: ^13.3.0
-  crypto: ^3.0.8
+  flutter_riverpod: 3.5.0
+  flutter_secure_storage: 11.2.0
+  flutter_svg: 2.5.1
+  go_router: 18.1.4
+  package_info_plus: 10.2.2
+  sentry_flutter: 10.7.0
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
-
-  # The "flutter_lints" package below contains a set of recommended lints to
-  # encourage good coding practices. The lint set provided by the package is
-  # activated in the `analysis_options.yaml` file located at the root of your
-  # package. See that file for information about deactivating specific lint
-  # rules and activating additional ones.
-  flutter_lints: ^6.0.0
+  flutter_lints: 6.0.0
+  flutter_native_splash: 2.4.8
+  build_runner: 2.17.1
+  drift_dev: 2.35.3
+  swagger_parser: 2.4.0
 flutter:
-
-  # The following line ensures that the Material Icons font is
-  # included with your application, so that you can use the icons in
-  # the material Icons class.
   uses-material-design: true
-  generate: true
 
-  # To add assets to your application, add an assets section, like this:
+  # Brand assets copied from docs/brand/ (read-only source). Splash PNGs in
+  # assets/splash/ are used only by flutter_native_splash, so they are not bundled.
   assets:
-    - assets/images/
-    - assets/icons/
-    - assets/icons/ui/
-    - assets/onboarding/
-    - assets/avatars/
-    - assets/licenses/
-    - assets/tones/
-    - assets/map_types/
-
-  # An image asset can refer to one or more resolution-specific "variants", see
-  # https://flutter.dev/to/resolution-aware-images
-
-  # For details regarding adding assets from package dependencies, see
-  # https://flutter.dev/to/asset-from-package
-
-  # To add custom fonts to your application, add a fonts section here,
-  # in this "flutter" section. Each entry in this list should have a
-  # "family" key with the font family name, and a "fonts" key with a
-  # list giving the asset and other descriptors for the font. For
-  # example:
-  # fonts:
-  #   - family: Schyler
-  #     fonts:
-  #       - asset: fonts/Schyler-Regular.ttf
-  #       - asset: fonts/Schyler-Italic.ttf
-  #         style: italic
-  #   - family: Trajan Pro
-  #     fonts:
-  #       - asset: fonts/TrajanPro.ttf
-  #       - asset: fonts/TrajanPro_Bold.ttf
-  #         weight: 700
-  #
-  # For details regarding fonts from package dependencies,
-  # see https://flutter.dev/to/font-from-package
+    - assets/empty/
+    - assets/achievements/
+    - assets/gifts/
+    - assets/vip/
 
   fonts:
-    - family: OpenSans
+    - family: PlusJakartaSans
       fonts:
-        - asset: assets/fonts/OpenSans-Light.ttf
-          weight: 300
-        - asset: assets/fonts/OpenSans-Regular.ttf
+        - asset: assets/fonts/PlusJakartaSans-Regular.ttf
           weight: 400
-        - asset: assets/fonts/OpenSans-Medium.ttf
+        - asset: assets/fonts/PlusJakartaSans-Medium.ttf
           weight: 500
-        - asset: assets/fonts/OpenSans-SemiBold.ttf
+        - asset: assets/fonts/PlusJakartaSans-SemiBold.ttf
           weight: 600
-        - asset: assets/fonts/OpenSans-Bold.ttf
+        - asset: assets/fonts/PlusJakartaSans-Bold.ttf
           weight: 700
-        - asset: assets/fonts/OpenSans-ExtraBold.ttf
-          weight: 800
-    - family: NotoSansDevanagari
-      fonts:
-        - asset: assets/fonts/noto/NotoSansDevanagari-Regular.ttf
-          weight: 400
-        - asset: assets/fonts/noto/NotoSansDevanagari-SemiBold.ttf
-          weight: 600
-        - asset: assets/fonts/noto/NotoSansDevanagari-Bold.ttf
-          weight: 700
-        - asset: assets/fonts/noto/NotoSansDevanagari-ExtraBold.ttf
-          weight: 800
-    - family: NotoSansGujarati
-      fonts:
-        - asset: assets/fonts/noto/NotoSansGujarati-Regular.ttf
-          weight: 400
-        - asset: assets/fonts/noto/NotoSansGujarati-SemiBold.ttf
-          weight: 600
-        - asset: assets/fonts/noto/NotoSansGujarati-Bold.ttf
-          weight: 700
-        - asset: assets/fonts/noto/NotoSansGujarati-ExtraBold.ttf
-          weight: 800
-    - family: NotoSansJP
-      fonts:
-        - asset: assets/fonts/noto/NotoSansJP-Regular.ttf
-          weight: 400
-        - asset: assets/fonts/noto/NotoSansJP-SemiBold.ttf
-          weight: 600
-        - asset: assets/fonts/noto/NotoSansJP-Bold.ttf
-          weight: 700
-        - asset: assets/fonts/noto/NotoSansJP-ExtraBold.ttf
+        - asset: assets/fonts/PlusJakartaSans-ExtraBold.ttf
           weight: 800
 
+# From docs/brand/assets/splash/flutter_native_splash.yaml.
+# Regenerate with: dart run flutter_native_splash:create
 flutter_native_splash:
-  color: "#FFFFFF"
-  image: assets/images/app_logo.png
-  color_dark: "#0B1120"
-  image_dark: assets/images/app_logo.png
+  color: "#9A68F6"
+  background_image: assets/splash/splash-background.png
+  image: assets/splash/splash-logo.png
   android_12:
-    color: "#FFFFFF"
-    image: assets/images/app_logo.png
-    icon_background_color: "#FFFFFF"
-    color_dark: "#0B1120"
-    image_dark: assets/images/app_logo.png
-    icon_background_color_dark: "#0B1120"
+    color: "#9A68F6"
+    image: assets/splash/splash-icon-android12.png
+  fullscreen: false

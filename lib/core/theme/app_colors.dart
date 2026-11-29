@@ -1,0 +1,86 @@
+// Vibra colour tokens, light (exactly the prototype's :root) and dark (new, same hues).
+// Put in app/lib/core/theme/. Widgets read colours only through context.colors, never hex literals.
+//   final c = context.colors;  Container(color: c.card)
+import 'package:flutter/material.dart';
+
+@immutable
+class AppColors extends ThemeExtension<AppColors> {
+  const AppColors({
+    required this.primary, required this.primaryDark, required this.primaryText, required this.pink,
+    required this.lav, required this.lav2, required this.ink, required this.muted, required this.subtle,
+    required this.line, required this.bg, required this.card, required this.cardAlt, required this.online,
+    required this.gold, required this.danger, required this.chipText, required this.navInactive,
+    required this.bubbleTheirs, required this.toast,
+    // Added in F-08 from the prototype's component CSS (segment, sheet grab, tags, soft chips, shadows).
+    required this.onPrimary, required this.segmentBg, required this.grab, required this.tagText,
+    required this.tagChipText, required this.softBorder, required this.shadow, required this.scrim,
+  });
+  final Color primary, primaryDark, primaryText, pink, lav, lav2, ink, muted, subtle, line, bg, card, cardAlt,
+      online, gold, danger, chipText, navInactive, bubbleTheirs, toast,
+      onPrimary, segmentBg, grab, tagText, tagChipText, softBorder, shadow, scrim;
+
+  /// Brand gradient (135deg). Same in both themes.
+  static const gradient = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+      colors: [Color(0xFF895CF6), Color(0xFFB57BF7), Color(0xFFF472B6)], stops: [0, .55, 1]);
+
+  static const light = AppColors(
+    primary: Color(0xFF895CF6), primaryDark: Color(0xFF6D3FE0), primaryText: Color(0xFF895CF6), pink: Color(0xFFF472B6),
+    lav: Color(0xFFF4F0FF), lav2: Color(0xFFE9E1FF), ink: Color(0xFF1A1530), muted: Color(0xFF8B87A0), subtle: Color(0xFFC4C0D3),
+    line: Color(0xFFEEEBF6), bg: Color(0xFFF8F6FD), card: Color(0xFFFFFFFF), cardAlt: Color(0xFFF7F5FC), online: Color(0xFF22C55E),
+    gold: Color(0xFFFCD34D), danger: Color(0xFFE11D48), chipText: Color(0xFF55516B), navInactive: Color(0xFFA9A5BA),
+    bubbleTheirs: Color(0xFFFFFFFF), toast: Color(0xFF15112A),
+    onPrimary: Color(0xFFFFFFFF), segmentBg: Color(0xFFEDE9F8), grab: Color(0xFFE2E0EA), tagText: Color(0xFF5C4BA8),
+    tagChipText: Color(0xFF3F3B55), softBorder: Color(0xFFD6C8FF), shadow: Color(0x0D462896), scrim: Color(0x73140A28),
+  );
+
+  static const dark = AppColors(
+    primary: Color(0xFF895CF6), primaryDark: Color(0xFF6D3FE0), primaryText: Color(0xFFB9A0FF), pink: Color(0xFFF472B6),
+    lav: Color(0xFF241D45), lav2: Color(0xFF30285E), ink: Color(0xFFF3F0FF), muted: Color(0xFFA9A3C4), subtle: Color(0xFF6E6890),
+    line: Color(0xFF2E2850), bg: Color(0xFF120F22), card: Color(0xFF1C1833), cardAlt: Color(0xFF241F40), online: Color(0xFF22C55E),
+    gold: Color(0xFFFCD34D), danger: Color(0xFFFB7185), chipText: Color(0xFFD9D4EE), navInactive: Color(0xFF7D7799),
+    bubbleTheirs: Color(0xFF241F40), toast: Color(0xFF2E2850),
+    onPrimary: Color(0xFFFFFFFF), segmentBg: Color(0xFF241F40), grab: Color(0xFF3A3460), tagText: Color(0xFFC9B8FF),
+    tagChipText: Color(0xFFD9D4EE), softBorder: Color(0xFF4A3F80), shadow: Color(0x40000000), scrim: Color(0x99000000),
+  );
+
+  @override
+  AppColors copyWith() => this;
+  @override
+  AppColors lerp(AppColors? o, double t) {
+    if (o == null) return this;
+    Color l(Color a, Color b) => Color.lerp(a, b, t)!;
+    return AppColors(
+      primary: l(primary, o.primary), primaryDark: l(primaryDark, o.primaryDark), primaryText: l(primaryText, o.primaryText),
+      pink: l(pink, o.pink), lav: l(lav, o.lav), lav2: l(lav2, o.lav2), ink: l(ink, o.ink), muted: l(muted, o.muted),
+      subtle: l(subtle, o.subtle), line: l(line, o.line), bg: l(bg, o.bg), card: l(card, o.card), cardAlt: l(cardAlt, o.cardAlt),
+      online: l(online, o.online), gold: l(gold, o.gold), danger: l(danger, o.danger), chipText: l(chipText, o.chipText),
+      navInactive: l(navInactive, o.navInactive), bubbleTheirs: l(bubbleTheirs, o.bubbleTheirs), toast: l(toast, o.toast),
+      onPrimary: l(onPrimary, o.onPrimary), segmentBg: l(segmentBg, o.segmentBg), grab: l(grab, o.grab),
+      tagText: l(tagText, o.tagText), tagChipText: l(tagChipText, o.tagChipText), softBorder: l(softBorder, o.softBorder),
+      shadow: l(shadow, o.shadow), scrim: l(scrim, o.scrim));
+  }
+}
+
+extension AppColorsX on BuildContext {
+  AppColors get colors => Theme.of(this).extension<AppColors>()!;
+}
+
+/// Build ThemeData for one brightness. Pair with VibraType.textTheme from vibra_typography.dart.
+ThemeData vibraTheme(Brightness b, TextTheme Function(Color ink, Color muted) textTheme) {
+  final c = b == Brightness.dark ? AppColors.dark : AppColors.light;
+  return ThemeData(
+    useMaterial3: true,
+    brightness: b,
+    fontFamily: 'PlusJakartaSans',
+    scaffoldBackgroundColor: c.bg,
+    colorScheme: ColorScheme(
+      brightness: b, primary: c.primary, onPrimary: Colors.white, secondary: c.pink, onSecondary: Colors.white,
+      error: c.danger, onError: Colors.white, surface: c.card, onSurface: c.ink, outline: c.line,
+    ),
+    dividerColor: c.line,
+    textTheme: textTheme(c.ink, c.muted),
+    extensions: [c],
+  );
+}
+// MaterialApp(theme: vibraTheme(Brightness.light, ...), darkTheme: vibraTheme(Brightness.dark, ...),
+//             themeMode: user setting System / Light / Dark, stored locally)

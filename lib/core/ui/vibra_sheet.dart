@@ -1,0 +1,69 @@
+// Bottom sheet (.sheet): 28 px top radius, grab handle 40x5, 20 px side padding, title 20/800; option
+// rows (.opt-row) with a hairline divider. Scrim rgba(20,10,40,.45).
+import 'package:flutter/material.dart';
+
+import '../theme/app_colors.dart';
+import '../theme/vibra_typography.dart';
+
+Future<T?> showVibraSheet<T>(BuildContext context, {String? title, required WidgetBuilder builder}) {
+  final c = context.colors;
+  return showModalBottomSheet<T>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: c.card,
+    barrierColor: c.scrim,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+    constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .86),
+    builder: (ctx) => SafeArea(
+      top: false,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 10, 20, 30),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 5,
+                margin: const EdgeInsets.only(bottom: 14),
+                decoration: BoxDecoration(color: c.grab, borderRadius: BorderRadius.circular(3)),
+              ),
+            ),
+            if (title != null) ...[
+              Text(title, style: VibraType.titleSmall.copyWith(color: c.ink)),
+              const SizedBox(height: 4),
+            ],
+            builder(ctx),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class VibraSheetOption extends StatelessWidget {
+  const VibraSheetOption({super.key, required this.label, this.trailing, this.danger = false, required this.onTap});
+  final String label;
+  final Widget? trailing;
+  final bool danger;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 15),
+        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.cardAlt))),
+        child: Row(
+          children: [
+            Expanded(child: Text(label, style: VibraType.bodyStrong.copyWith(color: danger ? c.danger : c.ink))),
+            ?trailing,
+          ],
+        ),
+      ),
+    );
+  }
+}

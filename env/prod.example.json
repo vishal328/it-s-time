@@ -1,0 +1,6 @@
+{
+  "FLAVOR": "prod",
+  "API_BASE_URL": "https://api.vibra.app/api/v1",
+  "WS_URL": "wss://api.vibra.app",
+  "SENTRY_DSN": ""
+}

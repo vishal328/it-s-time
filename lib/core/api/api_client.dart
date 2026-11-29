@@ -1,0 +1,135 @@
+// The one Dio every API call goes through (the generated VibraApi uses it): base URL from the flavor,
+// the ngrok-skip-browser-warning header in dev only, the access token on every request, and one token
+// refresh (shared by parallel requests) when the API answers 401.
+import 'dart:async';
+
+import 'package:dio/dio.dart';
+
+import '../env.dart';
+import '../storage/secure_store.dart';
+import 'generated/vibra_api.dart';
+
+/// Every error the API sends: { code, message, details }.
+class ApiException implements Exception {
+  const ApiException({required this.status, required this.code, required this.message, this.details});
+  final int? status;
+  final String code;
+  final String message;
+  final Object? details;
+
+  static ApiException from(DioException e) {
+    final data = e.response?.data;
+    if (data is Map && data['code'] is String) {
+      return ApiException(
+        status: e.response?.statusCode,
+        code: data['code'] as String,
+        message: (data['message'] as String?) ?? '',
+        details: data['details'],
+      );
+    }
+    final offline = e.type == DioExceptionType.connectionError || e.type == DioExceptionType.connectionTimeout;
+    return ApiException(status: e.response?.statusCode, code: offline ? 'OFFLINE' : 'NETWORK', message: e.message ?? '');
+  }
+
+  @override
+  String toString() => 'ApiException($status $code: $message)';
+}
+
+/// Exchanges a refresh token for new tokens; null when the session can't be renewed.
+/// Wired to the app-user auth endpoints in A-01.
+typedef TokenRefresher = Future<AuthTokens?> Function(String refreshToken);
+
+/// Requests marked with this extra key are sent without the access token (sign-in, refresh, /config).
+const kSkipAuth = 'vibra.skipAuth';
+const _kRetried = 'vibra.retried';
+
+class AuthInterceptor extends Interceptor {
+  AuthInterceptor({required this.dio, required this.store, required this.refresher, this.onSignedOut});
+
+  final Dio dio;
+  final SecureStore store;
+  final TokenRefresher refresher;
+
+  /// Called when a refresh fails: the tokens are cleared and the user must sign in again.
+  final void Function()? onSignedOut;
+
+  Future<AuthTokens?>? _refreshing;
+
+  @override
+  Future<void> onRequest(RequestOptions options, RequestInterceptorHandler handler) async {
+    if (options.extra[kSkipAuth] != true) {
+      final tokens = await store.readTokens();
+      if (tokens != null) options.headers['Authorization'] = 'Bearer ${tokens.accessToken}';
+    }
+    handler.next(options);
+  }
+
+  @override
+  Future<void> onError(DioException err, ErrorInterceptorHandler handler) async {
+    final req = err.requestOptions;
+    final hadToken = req.headers['Authorization'] != null;
+    if (err.response?.statusCode != 401 || !hadToken || req.extra[_kRetried] == true || req.extra[kSkipAuth] == true) {
+      return handler.next(err);
+    }
+    final tokens = await _refreshOnce();
+    if (tokens == null) return handler.next(err);
+    try {
+      req.extra[_kRetried] = true;
+      req.headers['Authorization'] = 'Bearer ${tokens.accessToken}';
+      handler.resolve(await dio.fetch<dynamic>(req));
+    } on DioException catch (e) {
+      handler.next(e);
+    }
+  }
+
+  /// One refresh at a time: requests that fail together wait for the same refresh.
+  Future<AuthTokens?> _refreshOnce() => _refreshing ??= _refresh().whenComplete(() => _refreshing = null);
+
+  Future<AuthTokens?> _refresh() async {
+    final current = await store.readTokens();
+    AuthTokens? next;
+    if (current != null) {
+      try {
+        next = await refresher(current.refreshToken);
+      } catch (_) {
+        next = null;
+      }
+    }
+    if (next == null) {
+      await store.clearTokens();
+      onSignedOut?.call();
+      return null;
+    }
+    await store.writeTokens(next);
+    return next;
+  }
+}
+
+Dio createDio({
+  required Env env,
+  required SecureStore store,
+  required TokenRefresher refresher,
+  void Function()? onSignedOut,
+  HttpClientAdapter? adapter,
+}) {
+  final dio = Dio(
+    BaseOptions(
+      baseUrl: env.apiBaseUrl.endsWith('/') ? env.apiBaseUrl : '${env.apiBaseUrl}/',
+      connectTimeout: const Duration(seconds: 10),
+      receiveTimeout: const Duration(seconds: 20),
+      headers: {
+        // Lets the app reach the dev API through ngrok without its browser warning page.
+        if (env.isDev) 'ngrok-skip-browser-warning': '1',
+      },
+    ),
+  );
+  if (adapter != null) dio.httpClientAdapter = adapter;
+  dio.interceptors.add(AuthInterceptor(dio: dio, store: store, refresher: refresher, onSignedOut: onSignedOut));
+  return dio;
+}
+
+/// The generated client on top of [dio].
+VibraApi createApi(Dio dio) => VibraApi(dio);
+
+/// No app-user auth endpoints yet (A-01): a 401 ends the session.
+Future<AuthTokens?> noRefresh(String _) async => null;
