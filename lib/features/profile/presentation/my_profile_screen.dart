@@ -14,6 +14,8 @@ import '../../../core/ui/vibra_icons.dart';
 import '../../../core/ui/vibra_loader.dart';
 import '../../../core/ui/vibra_toast.dart';
 import '../../avatar/vibra_avatar.dart';
+import '../../follows/data/follows_controller.dart';
+import '../../follows/presentation/follows_screen.dart';
 import '../../tags/data/tag_catalog_repository.dart';
 import '../data/me_controller.dart';
 import 'tags_section.dart';
@@ -147,13 +149,21 @@ class MyProfileScreen extends ConsumerWidget {
                     const SizedBox(height: 16),
                     Row(
                       children: [
-                        for (final (i, (n, key)) in [
-                          (me.counters.followers, 'profile.followers'),
-                          (me.counters.following, 'profile.following'),
-                          (me.counters.visitors, 'profile.visitors'),
+                        // Visitors opens S18 with E-07.
+                        for (final (i, (n, key, kind)) in [
+                          (me.counters.followers, 'profile.followers', FollowListKind.followers),
+                          (me.counters.following, 'profile.following', FollowListKind.following),
+                          (me.counters.visitors, 'profile.visitors', null),
                         ].indexed) ...[
                           if (i > 0) const SizedBox(width: 10),
-                          Expanded(child: _StatCard(value: n, label: context.t(key))),
+                          Expanded(
+                            child: _StatCard(
+                              key: Key('my-stat-$i'),
+                              value: n,
+                              label: context.t(key),
+                              onTap: kind == null ? null : () => context.push(followsRoute(me.id, kind)),
+                            ),
+                          ),
                         ],
                       ],
                     ),
@@ -218,14 +228,15 @@ class _VibePill extends StatelessWidget {
 }
 
 class _StatCard extends StatelessWidget {
-  const _StatCard({required this.value, required this.label});
+  const _StatCard({super.key, required this.value, required this.label, this.onTap});
   final int value;
   final String label;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return Container(
+    final card = Container(
       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
       decoration: BoxDecoration(
         color: c.card,
@@ -239,6 +250,7 @@ class _StatCard extends StatelessWidget {
         ],
       ),
     );
+    return onTap == null ? card : Semantics(button: true, child: GestureDetector(onTap: onTap, child: card));
   }
 }
 

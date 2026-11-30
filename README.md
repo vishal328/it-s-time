@@ -146,6 +146,13 @@ draft: only Save sends it, Back changes nothing. Countries come from `GET /catal
 - A link opened while signed out or during onboarding is remembered and opens once the person reaches Home.
 - Someone who blocked you, or who does not exist, shows "not available" (the API answers 404 for both).
 
+## Follows (S17, Follow on S07)
+
+- Follow / Following on S07 and in the S17 rows changes at once and goes back with a toast if the API refuses (`features/follows/data/follows_controller.dart`). Your own Following count on S14 updates without a reload.
+- Tapping Followers or Following on S14 or S07 opens S17 (`/users/{id}/followers`, `/users/{id}/following`). Lists load 30 at a time, the next page only when you scroll near the end; pull to refresh.
+- Rows show "Follow back" when the person follows you. Blocked people never appear (the API filters them), and a block removes follows both ways.
+- Try it with two phones (or a phone and the emulator) signed in as different users: follow from A, then pull to refresh S14 on B to see the new follower.
+
 ## Avatars and Avatar Studio (S15)
 
 Avatars are the 7 option names from the API, drawn by `lib/features/avatar/vibra_avatar.dart`

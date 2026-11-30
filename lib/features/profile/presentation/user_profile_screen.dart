@@ -1,7 +1,8 @@
 // S07 · Another person's profile (prototype `profile`): the hero in their avatar colour, name, flag,
 // age and gender sign, identity and orientation (only when they show them), @handle · city, country,
-// bio, vibe, stat cards, "N tags in common" and their tags with yours highlighted. ⋯ → Share profile.
-// Chat, Follow, the online dot, Report and Block appear with their tickets (C-01, E-01, D-01, S-01).
+// bio, vibe, Follow (E-01), stat cards (Followers and Following open S17), "N tags in common" and their
+// tags with yours highlighted. ⋯ → Share profile.
+// Chat, Gift, the online dot, Report and Block appear with their tickets (C-01, G-02, D-01, S-01).
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -20,19 +21,13 @@ import '../../../core/ui/vibra_loader.dart';
 import '../../../core/ui/vibra_sheet.dart';
 import '../../../core/ui/vibra_toast.dart';
 import '../../avatar/vibra_avatar.dart';
+import '../../follows/data/follows_controller.dart';
+import '../../follows/presentation/follows_screen.dart';
 import '../../tags/data/tag_catalog_repository.dart';
 import 'tags_section.dart';
 
 /// The public share link for a username.
 String profileLink(String handle) => 'https://vibra.app/u/$handle';
-
-/// Riverpod retries failed providers by default; a refusal (404 not found, 403) will not change, so
-/// only network and server errors are retried (briefly).
-Duration? retryOnlyTransient(int count, Object error) {
-  final status = error is ApiException ? error.status : null;
-  if (status != null && status >= 400 && status < 500) return null;
-  return count < 3 ? Duration(milliseconds: 400 * (1 << count)) : null;
-}
 
 /// A profile by user ID or by username (share links).
 final userProfileProvider = FutureProvider.autoDispose.family<UserProfile, ({String? id, String? handle})>(retry: retryOnlyTransient, (ref, key) async {
@@ -88,6 +83,9 @@ class UserProfileScreen extends ConsumerWidget {
     final base = _hex(avatar.color);
     final top = MediaQuery.paddingOf(context).top;
     final shown = p.tagIds.toSet();
+    final overrides = ref.watch(followOverridesProvider);
+    final following = isFollowingNow(overrides, p.id, p.isFollowing);
+    final followers = followersNow(overrides, p.id, loaded: p.counters.followers, loadedFollowing: p.isFollowing);
 
     // Identity and orientation lines and the gender sign, only from categories the person shows.
     String labelsOf(String cat) =>
@@ -170,16 +168,32 @@ class UserProfileScreen extends ConsumerWidget {
                       child: Text('${p.vibe!.emoji} ${p.vibe!.label}', style: VibraType.bodySmall.copyWith(color: c.vibePillText, fontWeight: FontWeight.w800)),
                     ),
                   ],
+                  if (!p.isMe) ...[
+                    const SizedBox(height: 16),
+                    VibraButton(
+                      key: const Key('user-follow'),
+                      label: context.t(following ? 'follows.following' : 'follows.followPlus'),
+                      variant: following ? VibraButtonVariant.white : VibraButtonVariant.ghost,
+                      onPressed: () => toggleFollow(context, ref, userId: p.id, name: p.displayName ?? '', was: following),
+                    ),
+                  ],
                   const SizedBox(height: 16),
                   Row(
                     children: [
-                      for (final (i, (n, key)) in [
-                        (p.counters.followers, 'profile.followers'),
-                        (p.counters.following, 'profile.following'),
-                        (p.counters.posts, 'userProfile.posts'),
+                      for (final (i, (n, key, kind)) in [
+                        (followers, 'profile.followers', FollowListKind.followers),
+                        (p.counters.following, 'profile.following', FollowListKind.following),
+                        (p.counters.posts, 'userProfile.posts', null),
                       ].indexed) ...[
                         if (i > 0) const SizedBox(width: 10),
-                        Expanded(child: _Stat(value: n, label: context.t(key))),
+                        Expanded(
+                          child: _Stat(
+                            key: Key('user-stat-$i'),
+                            value: n,
+                            label: context.t(key),
+                            onTap: kind == null ? null : () => context.push(followsRoute(p.id, kind)),
+                          ),
+                        ),
                       ],
                     ],
                   ),
@@ -295,14 +309,15 @@ class _GenderSign extends StatelessWidget {
 }
 
 class _Stat extends StatelessWidget {
-  const _Stat({required this.value, required this.label});
+  const _Stat({super.key, required this.value, required this.label, this.onTap});
   final int value;
   final String label;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return Container(
+    final card = Container(
       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
       decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(18), boxShadow: [BoxShadow(color: c.shadow, blurRadius: 14, offset: const Offset(0, 2))]),
       child: Column(
@@ -312,5 +327,6 @@ class _Stat extends StatelessWidget {
         ],
       ),
     );
+    return onTap == null ? card : Semantics(button: true, child: GestureDetector(onTap: onTap, child: card));
   }
 }

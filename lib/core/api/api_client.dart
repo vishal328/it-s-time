@@ -141,3 +141,11 @@ AuthInterceptor authInterceptorOf(Dio dio) => dio.interceptors.whereType<AuthInt
 
 /// A refresher that never renews (tests): a 401 ends the session.
 Future<AuthTokens?> noRefresh(String _) async => null;
+
+/// Riverpod retries failed providers by default; a refusal (404 not found, 403) will not change, so
+/// only network and server errors are retried (briefly).
+Duration? retryOnlyTransient(int count, Object error) {
+  final status = error is ApiException ? error.status : null;
+  if (status != null && status >= 400 && status < 500) return null;
+  return count < 3 ? Duration(milliseconds: 400 * (1 << count)) : null;
+}

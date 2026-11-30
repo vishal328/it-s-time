@@ -19,11 +19,16 @@ class AppColors extends ThemeExtension<AppColors> {
     // Added in P-04: private-tag note (.privnote), "Only you" lock, vibe pill (.vibe-pill), list divider (.mi + .mi).
     required this.privateNoteBg, required this.privateNoteText, required this.privateLock,
     required this.vibePillBg, required this.vibePillText, required this.rowDivider,
+    // Added in E-01: the "Following" state of .follow-btn (.follow-btn.on).
+    required this.followOnBg,
   });
   final Color primary, primaryDark, primaryText, pink, lav, lav2, ink, muted, subtle, line, bg, card, cardAlt,
       online, gold, danger, chipText, navInactive, bubbleTheirs, toast,
       onPrimary, segmentBg, grab, tagText, tagChipText, softBorder, shadow, scrim, stepTrack,
-      privateNoteBg, privateNoteText, privateLock, vibePillBg, vibePillText, rowDivider;
+      privateNoteBg, privateNoteText, privateLock, vibePillBg, vibePillText, rowDivider, followOnBg;
+
+  /// The selected .segment button: 0 2px 8px rgba(70,40,150,.1).
+  static const segmentOnShadow = BoxShadow(color: Color(0x1A462896), offset: Offset(0, 2), blurRadius: 8);
 
   /// Welcome's floating avatars: 0 10px 30px rgba(40,10,90,.25). Same in both themes.
   static const welcomeAvatarShadow = BoxShadow(color: Color(0x40280A5A), offset: Offset(0, 10), blurRadius: 30);
@@ -63,6 +68,7 @@ class AppColors extends ThemeExtension<AppColors> {
     stepTrack: Color(0xFFE6E2F2),
     privateNoteBg: Color(0xFFFFF8E6), privateNoteText: Color(0xFF7A5A00), privateLock: Color(0xFFB45309),
     vibePillBg: Color(0xFFFFF1F8), vibePillText: Color(0xFFDB2777), rowDivider: Color(0xFFF4F2F9),
+    followOnBg: Color(0xFFF3F2F7),
   );
 
   static const dark = AppColors(
@@ -76,6 +82,7 @@ class AppColors extends ThemeExtension<AppColors> {
     stepTrack: Color(0xFF2E2850),
     privateNoteBg: Color(0xFF3A2E12), privateNoteText: Color(0xFFF5D78A), privateLock: Color(0xFFF59E0B),
     vibePillBg: Color(0xFF3B1730), vibePillText: Color(0xFFF9A8D4), rowDivider: Color(0xFF241F40),
+    followOnBg: Color(0xFF2A2546),
   );
 
   @override
@@ -95,7 +102,8 @@ class AppColors extends ThemeExtension<AppColors> {
       shadow: l(shadow, o.shadow), scrim: l(scrim, o.scrim), stepTrack: l(stepTrack, o.stepTrack),
       privateNoteBg: l(privateNoteBg, o.privateNoteBg), privateNoteText: l(privateNoteText, o.privateNoteText),
       privateLock: l(privateLock, o.privateLock), vibePillBg: l(vibePillBg, o.vibePillBg),
-      vibePillText: l(vibePillText, o.vibePillText), rowDivider: l(rowDivider, o.rowDivider));
+      vibePillText: l(vibePillText, o.vibePillText), rowDivider: l(rowDivider, o.rowDivider),
+      followOnBg: l(followOnBg, o.followOnBg));
   }
 }
 

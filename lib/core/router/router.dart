@@ -8,6 +8,8 @@ import 'package:go_router/go_router.dart';
 import '../../features/auth/presentation/welcome_screen.dart';
 import '../../features/avatar/presentation/avatar_studio_screen.dart';
 import '../../features/avatar/vibra_avatar.dart';
+import '../../features/follows/data/follows_controller.dart';
+import '../../features/follows/presentation/follows_screen.dart';
 import '../../features/onboarding/presentation/onboarding_page.dart';
 import '../../features/profile/presentation/edit_profile_screen.dart';
 import '../../features/profile/presentation/my_profile_screen.dart';
@@ -149,6 +151,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.profile, builder: (_, _) => const MyProfileScreen()),
       // S07: from lists by ID, from share links (vibra.app/u/{username}) by username.
       GoRoute(path: '/users/:id', builder: (_, state) => UserProfileScreen(userId: state.pathParameters['id'])),
+      GoRoute(path: '/users/:id/followers', builder: (_, state) => FollowsScreen(userId: state.pathParameters['id']!, kind: FollowListKind.followers)),
+      GoRoute(path: '/users/:id/following', builder: (_, state) => FollowsScreen(userId: state.pathParameters['id']!, kind: FollowListKind.following)),
       GoRoute(path: '/u/:handle', builder: (_, state) => UserProfileScreen(handle: state.pathParameters['handle'])),
       GoRoute(path: '/profile/edit', builder: (_, _) => const EditProfileScreen()),
       GoRoute(path: '/profile/tags', builder: (_, _) => const MyTagsScreen()),

@@ -164,6 +164,18 @@ class MeController extends AsyncNotifier<MeView> {
     }
   }
 
+  /// After you follow (+1) or unfollow (-1) someone: your Following count changes without a reload.
+  Future<void> adjustFollowing(int delta) async {
+    final cached = await _readCache();
+    if (cached == null) return;
+    final counters = (cached['counters']! as Map).cast<String, Object?>();
+    final next = ((counters['following'] as num?) ?? 0).toInt() + delta;
+    cached['counters'] = {...counters, 'following': next < 0 ? 0 : next};
+    await _writeCache(cached);
+    final ops = await _readOutbox();
+    state = AsyncData(MeView(Me.fromJson(_applyAll(cached, ops)), pending: ops.length));
+  }
+
   void clearRefused() {
     final v = state.value;
     if (v?.refused != null) state = AsyncData(MeView(v!.me, pending: v.pending));
