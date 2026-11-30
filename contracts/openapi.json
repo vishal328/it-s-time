@@ -1185,6 +1185,26 @@
             },
             "default": {}
           },
+          "visitors": {
+            "type": "object",
+            "properties": {
+              "retentionDays": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 365,
+                "default": 90,
+                "description": "Visits older than this are deleted nightly"
+              },
+              "pushBatchMinutes": {
+                "type": "integer",
+                "minimum": 5,
+                "maximum": 1440,
+                "default": 60,
+                "description": "At most one \"new visitors\" push per person in this window"
+              }
+            },
+            "default": {}
+          },
           "discover": {
             "type": "object",
             "properties": {
@@ -3637,6 +3657,96 @@
           "nextCursor"
         ]
       },
+      "VisitItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "handle": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "displayName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "flag": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Country flag emoji."
+          },
+          "avatar": {
+            "$ref": "#/components/schemas/Avatar"
+          },
+          "via": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "discover",
+              "explore",
+              "search",
+              "feed",
+              "chat",
+              "follows",
+              "visitors",
+              "notifications",
+              "link",
+              "profile",
+              null
+            ],
+            "description": "Where a profile was opened from."
+          },
+          "lastViewedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "count": {
+            "type": "integer",
+            "description": "Days with a visit (at most one a day)."
+          }
+        },
+        "required": [
+          "id",
+          "handle",
+          "displayName",
+          "flag",
+          "avatar",
+          "via",
+          "lastViewedAt",
+          "count"
+        ]
+      },
+      "VisitPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VisitItem"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
       "Country": {
         "type": "object",
         "properties": {
@@ -3798,6 +3908,10 @@
             ],
             "format": "date-time",
             "description": "When the username can change again (null: now)."
+          },
+          "newVisitors": {
+            "type": "integer",
+            "description": "Visitors since you last opened Viewed me (the badge)."
           }
         },
         "required": [
@@ -3815,7 +3929,8 @@
           "counters",
           "tagIds",
           "privateTagsVisible",
-          "usernameChangeableAt"
+          "usernameChangeableAt",
+          "newVisitors"
         ]
       },
       "UserProfile": {
@@ -9102,6 +9217,166 @@
         }
       }
     },
+    "/me/visitors": {
+      "get": {
+        "tags": [
+          "visitors"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "operationId": "getMyVisitors",
+        "summary": "Viewed me: people who opened your profile, latest first. Loading the first page clears the new-visitor badge.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 512,
+              "description": "nextCursor from the previous page."
+            },
+            "required": false,
+            "description": "nextCursor from the previous page.",
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 30
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisitPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/views": {
+      "get": {
+        "tags": [
+          "visitors"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "operationId": "getMyViews",
+        "summary": "My views: profiles you opened, latest first.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 512,
+              "description": "nextCursor from the previous page."
+            },
+            "required": false,
+            "description": "nextCursor from the previous page.",
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 30
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisitPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/me": {
       "get": {
         "tags": [
@@ -9518,6 +9793,28 @@
             "required": true,
             "name": "handle",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "discover",
+                "explore",
+                "search",
+                "feed",
+                "chat",
+                "follows",
+                "visitors",
+                "notifications",
+                "link",
+                "profile"
+              ],
+              "description": "Where a profile was opened from."
+            },
+            "required": false,
+            "description": "Where a profile was opened from.",
+            "name": "via",
+            "in": "query"
           }
         ],
         "responses": {
@@ -9595,6 +9892,28 @@
             "required": true,
             "name": "id",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "discover",
+                "explore",
+                "search",
+                "feed",
+                "chat",
+                "follows",
+                "visitors",
+                "notifications",
+                "link",
+                "profile"
+              ],
+              "description": "Where a profile was opened from."
+            },
+            "required": false,
+            "description": "Where a profile was opened from.",
+            "name": "via",
+            "in": "query"
           }
         ],
         "responses": {

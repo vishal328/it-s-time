@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vibra_app/core/router/router.dart';
 import 'package:vibra_app/core/ui/empty_state.dart';
+import 'package:vibra_app/core/ui/vibra_chips.dart';
+import 'package:vibra_app/features/follows/data/follows_controller.dart';
 import 'package:vibra_app/features/follows/presentation/follows_screen.dart';
 
 import '../helpers.dart';
@@ -142,7 +144,7 @@ void main() {
     expect(server.lists, ['/users/$omarId/followers', '/users/$omarId/followers?page2']);
     expect(find.textContaining('Fan 34', findRichText: true), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('segment-1')));
+    await tester.tap(find.descendant(of: find.byType(VibraSegment<FollowListKind>), matching: find.text('Following')));
     await settle(tester);
     expect(server.lists.last, '/users/$omarId/following');
     expect(find.byType(EmptyState), findsOneWidget);

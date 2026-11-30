@@ -153,6 +153,13 @@ draft: only Save sends it, Back changes nothing. Countries come from `GET /catal
 - Rows show "Follow back" when the person follows you. Blocked people never appear (the API filters them), and a block removes follows both ways.
 - Try it with two phones (or a phone and the emulator) signed in as different users: follow from A, then pull to refresh S14 on B to see the new follower.
 
+## Profile visitors (S18)
+
+- Opening someone's profile records the visit on the server (no extra call); the app adds `?via=` (follows, visitors, ...) so Viewed me can say "via Followers". Share links count as "via Shared link".
+- Visitors on S14 opens S18 (`/profile/visitors`, `/profile/views`). A pink badge on the Visitors card counts visitors since you last opened Viewed me; opening it clears the badge. When the bottom tab bar arrives, the Profile tab shows the same count.
+- A visit counts at most once a day per person. People who turned off "Show me as visitor" (privacy, S-02) and blocked people never appear.
+- Try it with two accounts: open B's profile from A, then pull to refresh S14 on B: the badge shows 1 and Viewed me lists A.
+
 ## Avatars and Avatar Studio (S15)
 
 Avatars are the 7 option names from the API, drawn by `lib/features/avatar/vibra_avatar.dart`

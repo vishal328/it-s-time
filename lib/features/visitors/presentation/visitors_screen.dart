@@ -1,0 +1,173 @@
+// S18 · Profile visitors (prototype `visitors`): sub header, the Viewed me / My views segment and a
+// card of rows (avatar, name, "via Discover · 6 hours ago", "2× visits" when more than one day).
+// Visible to everyone in phase 1: the VIP card, blurred rows and the ad reveal come with M-05/M-06.
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../core/api/generated/vibra_api.dart';
+import '../../../core/l10n/l10n.dart';
+import '../../../core/l10n/time_ago.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/vibra_typography.dart';
+import '../../../core/ui/vibra_button.dart';
+import '../../../core/ui/vibra_chips.dart';
+import '../../../core/ui/vibra_loader.dart';
+import '../../../core/ui/vibra_sub_header.dart';
+import '../../avatar/vibra_avatar.dart';
+import '../data/visitors_controller.dart';
+
+/// The S18 route for a tab.
+String visitorsRoute(VisitsKind kind) => kind == VisitsKind.viewedMe ? '/profile/visitors' : '/profile/views';
+
+class VisitorsScreen extends ConsumerWidget {
+  const VisitorsScreen({super.key, required this.kind});
+  final VisitsKind kind;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    final async = ref.watch(visitsProvider(kind));
+    final s = async.value;
+
+    Widget body;
+    if (s == null) {
+      body = Center(
+        child: async.hasError
+            ? VibraButton(label: context.t('common.retry'), variant: VibraButtonVariant.ghost, expand: false, onPressed: () => ref.invalidate(visitsProvider(kind)))
+            : const VibraLoader(),
+      );
+    } else {
+      body = RefreshIndicator(
+        onRefresh: () => ref.refresh(visitsProvider(kind).future),
+        child: NotificationListener<ScrollNotification>(
+          onNotification: (n) {
+            if (n.metrics.extentAfter < 600) ref.read(visitsProvider(kind).notifier).loadMore();
+            return false;
+          },
+          child: ListView(
+            key: const Key('visits-list'),
+            padding: const EdgeInsets.only(bottom: 30),
+            children: [
+              if (s.items.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 48),
+                  child: Column(
+                    key: const Key('visits-empty'),
+                    children: [
+                      Text(context.t('visitors.emptyIcon'), style: VibraType.titleLarge.copyWith(color: c.ink)),
+                      const SizedBox(height: 8),
+                      Text(
+                        context.t(kind == VisitsKind.viewedMe ? 'visitors.emptyViewedMe' : 'visitors.emptyMyViews'),
+                        style: VibraType.body.copyWith(color: c.muted),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                  ),
+                )
+              else
+                Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 16),
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(
+                    color: c.card,
+                    borderRadius: BorderRadius.circular(22),
+                    boxShadow: [BoxShadow(color: c.shadow, blurRadius: 14, offset: const Offset(0, 2))],
+                  ),
+                  child: Column(
+                    children: [
+                      for (final (i, item) in s.items.indexed) ...[
+                        if (i > 0) Divider(height: 1, thickness: 1, color: c.rowDivider),
+                        _VisitRow(item: item),
+                      ],
+                    ],
+                  ),
+                ),
+              if (s.loadingMore) const Padding(padding: EdgeInsets.all(16), child: Center(child: VibraLoader())),
+              if (s.moreError)
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Center(
+                    child: VibraButton(
+                      label: context.t('common.retry'),
+                      variant: VibraButtonVariant.ghost,
+                      expand: false,
+                      onPressed: () => ref.read(visitsProvider(kind).notifier).loadMore(),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Scaffold(
+      backgroundColor: c.bg,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            VibraSubHeader(title: context.t('visitors.title'), onBack: () => context.canPop() ? context.pop() : context.go('/')),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: VibraSegment<VisitsKind>(
+                options: [(VisitsKind.viewedMe, context.t('visitors.viewedMe')), (VisitsKind.myViews, context.t('visitors.myViews'))],
+                selected: kind,
+                onChanged: (k) {
+                  if (k != kind) context.replace(visitorsRoute(k));
+                },
+              ),
+            ),
+            const SizedBox(height: 12),
+            Expanded(child: body),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _VisitRow extends StatelessWidget {
+  const _VisitRow({required this.item});
+  final VisitItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final l = L10nScope.of(context);
+    final when = timeAgo(l, item.lastViewedAt, DateTime.now());
+    final line = item.via == null ? when : l.t('visitors.via', {'source': l.t('visitors.source.${item.via!.value}'), 'when': when});
+    return InkWell(
+      key: Key('visit-row-${item.id}'),
+      onTap: () => context.push('/users/${item.id}?via=visitors'),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        child: Row(
+          children: [
+            VibraAvatar(AvatarConfig.fromJson(item.avatar.toJson()), size: 48),
+            const SizedBox(width: 13),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.displayName ?? '',
+                    style: VibraType.bodyStrong.copyWith(color: c.ink, fontWeight: FontWeight.w800),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  Text(line, style: VibraType.bodySmall.copyWith(color: c.muted, fontWeight: FontWeight.w500)),
+                ],
+              ),
+            ),
+            if (item.count > 1) ...[
+              const SizedBox(width: 8),
+              VibraTag(label: l.t('visitors.visits', {'n': '${item.count}'}), small: true),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}

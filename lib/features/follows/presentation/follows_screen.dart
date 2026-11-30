@@ -13,8 +13,8 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/vibra_typography.dart';
 import '../../../core/ui/empty_state.dart';
 import '../../../core/ui/vibra_button.dart';
+import '../../../core/ui/vibra_chips.dart';
 import '../../../core/ui/vibra_loader.dart';
-import '../../../core/ui/vibra_segment.dart';
 import '../../../core/ui/vibra_sub_header.dart';
 import '../../../core/ui/vibra_toast.dart';
 import '../../avatar/vibra_avatar.dart';
@@ -117,12 +117,15 @@ class FollowsScreen extends ConsumerWidget {
         child: Column(
           children: [
             VibraSubHeader(title: title, onBack: () => context.canPop() ? context.pop() : context.go('/')),
-            VibraSegment(
-              labels: [context.t('profile.followers'), context.t('profile.following')],
-              selected: kind.index,
-              onSelect: (i) {
-                if (i != kind.index) context.replace(followsRoute(userId, FollowListKind.values[i]));
-              },
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: VibraSegment<FollowListKind>(
+                options: [(FollowListKind.followers, context.t('profile.followers')), (FollowListKind.following, context.t('profile.following'))],
+                selected: kind,
+                onChanged: (k) {
+                  if (k != kind) context.replace(followsRoute(userId, k));
+                },
+              ),
             ),
             const SizedBox(height: 12),
             Expanded(child: body),
@@ -141,7 +144,7 @@ class _FollowRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
-    void open() => context.push(item.isMe ? '/profile' : '/users/${item.id}');
+    void open() => context.push(item.isMe ? '/profile' : '/users/${item.id}?via=follows');
     return InkWell(
       key: Key('follow-row-${item.id}'),
       onTap: open,

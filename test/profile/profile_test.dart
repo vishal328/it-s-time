@@ -28,6 +28,7 @@ class FakeProfile {
     'tagIds': [1, 10],
     'privateTagsVisible': {'identity': false},
     'usernameChangeableAt': null,
+    'newVisitors': 0,
   };
   final writes = <String>[];
   final bodies = <Object?>[];

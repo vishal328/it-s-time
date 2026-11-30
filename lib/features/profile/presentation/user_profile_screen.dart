@@ -30,10 +30,16 @@ import 'tags_section.dart';
 String profileLink(String handle) => 'https://vibra.app/u/$handle';
 
 /// A profile by user ID or by username (share links).
-final userProfileProvider = FutureProvider.autoDispose.family<UserProfile, ({String? id, String? handle})>(retry: retryOnlyTransient, (ref, key) async {
+/// Opening it records a visit (E-07); [via] says where it was opened from (null for share links:
+/// the server records "link").
+final userProfileProvider = FutureProvider.autoDispose.family<UserProfile, ({String? id, String? handle, String? via})>(retry: retryOnlyTransient, (
+  ref,
+  key,
+) async {
   final api = ref.watch(apiProvider).profile;
+  final via = GetUserVia.values.where((v) => v.value == key.via).firstOrNull;
   try {
-    final res = key.id != null ? await api.getUser(id: key.id!) : await api.getUserByHandle(handle: key.handle!);
+    final res = key.id != null ? await api.getUser(id: key.id!, via: via) : await api.getUserByHandle(handle: key.handle!);
     return res.data!;
   } on DioException catch (e) {
     throw ApiException.from(e);
@@ -45,14 +51,17 @@ Color _shade(Color c, double f) => Color.from(alpha: 1, red: c.r * f, green: c.g
 Color _hex(String hex) => Color(int.parse('FF${hex.substring(1)}', radix: 16));
 
 class UserProfileScreen extends ConsumerWidget {
-  const UserProfileScreen({super.key, this.userId, this.handle});
+  const UserProfileScreen({super.key, this.userId, this.handle, this.via});
   final String? userId;
   final String? handle;
+
+  /// Where it was opened from (?via=follows, visitors, ...).
+  final String? via;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
-    final async = ref.watch(userProfileProvider((id: userId, handle: handle)));
+    final async = ref.watch(userProfileProvider((id: userId, handle: handle, via: via)));
     final p = async.value;
     if (p == null) {
       final notFound = async.error is ApiException && (async.error! as ApiException).status == 404;
@@ -73,7 +82,7 @@ class UserProfileScreen extends ConsumerWidget {
                         ],
                       ),
                     )
-                  : VibraButton(label: context.t('common.retry'), variant: VibraButtonVariant.ghost, expand: false, onPressed: () => ref.invalidate(userProfileProvider((id: userId, handle: handle))))
+                  : VibraButton(label: context.t('common.retry'), variant: VibraButtonVariant.ghost, expand: false, onPressed: () => ref.invalidate(userProfileProvider((id: userId, handle: handle, via: via))))
               : const VibraLoader(),
         ),
       );

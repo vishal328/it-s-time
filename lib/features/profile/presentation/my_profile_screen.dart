@@ -16,6 +16,8 @@ import '../../../core/ui/vibra_toast.dart';
 import '../../avatar/vibra_avatar.dart';
 import '../../follows/data/follows_controller.dart';
 import '../../follows/presentation/follows_screen.dart';
+import '../../visitors/data/visitors_controller.dart';
+import '../../visitors/presentation/visitors_screen.dart';
 import '../../tags/data/tag_catalog_repository.dart';
 import '../data/me_controller.dart';
 import 'tags_section.dart';
@@ -149,11 +151,10 @@ class MyProfileScreen extends ConsumerWidget {
                     const SizedBox(height: 16),
                     Row(
                       children: [
-                        // Visitors opens S18 with E-07.
-                        for (final (i, (n, key, kind)) in [
-                          (me.counters.followers, 'profile.followers', FollowListKind.followers),
-                          (me.counters.following, 'profile.following', FollowListKind.following),
-                          (me.counters.visitors, 'profile.visitors', null),
+                        for (final (i, (n, key, route)) in [
+                          (me.counters.followers, 'profile.followers', followsRoute(me.id, FollowListKind.followers)),
+                          (me.counters.following, 'profile.following', followsRoute(me.id, FollowListKind.following)),
+                          (me.counters.visitors, 'profile.visitors', visitorsRoute(VisitsKind.viewedMe)),
                         ].indexed) ...[
                           if (i > 0) const SizedBox(width: 10),
                           Expanded(
@@ -161,7 +162,8 @@ class MyProfileScreen extends ConsumerWidget {
                               key: Key('my-stat-$i'),
                               value: n,
                               label: context.t(key),
-                              onTap: kind == null ? null : () => context.push(followsRoute(me.id, kind)),
+                              badge: i == 2 ? me.newVisitors : 0,
+                              onTap: () => context.push(route),
                             ),
                           ),
                         ],
@@ -228,9 +230,12 @@ class _VibePill extends StatelessWidget {
 }
 
 class _StatCard extends StatelessWidget {
-  const _StatCard({super.key, required this.value, required this.label, this.onTap});
+  const _StatCard({super.key, required this.value, required this.label, this.badge = 0, this.onTap});
   final int value;
   final String label;
+
+  /// New since last opened (the pink count, as on the tab bar).
+  final int badge;
   final VoidCallback? onTap;
 
   @override
@@ -250,7 +255,33 @@ class _StatCard extends StatelessWidget {
         ],
       ),
     );
-    return onTap == null ? card : Semantics(button: true, child: GestureDetector(onTap: onTap, child: card));
+    final withBadge = badge <= 0
+        ? card
+        : Stack(
+            clipBehavior: Clip.none,
+            // The card keeps the full width of its column.
+            fit: StackFit.passthrough,
+            children: [
+              card,
+              Positioned(
+                top: -5,
+                right: -3,
+                child: Semantics(
+                  label: context.t('visitors.newBadge', {'n': '$badge'}),
+                  child: Container(
+                    key: const Key('visitors-badge'),
+                    constraints: const BoxConstraints(minWidth: 20),
+                    height: 20,
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(color: c.pink, borderRadius: BorderRadius.circular(10), border: Border.all(color: c.bg, width: 2)),
+                    child: Text(badge > 99 ? '99+' : '$badge', style: VibraType.badge.copyWith(color: c.onPrimary)),
+                  ),
+                ),
+              ),
+            ],
+          );
+    return onTap == null ? withBadge : Semantics(button: true, child: GestureDetector(onTap: onTap, child: withBadge));
   }
 }
 

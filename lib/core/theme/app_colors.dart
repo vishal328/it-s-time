@@ -27,9 +27,6 @@ class AppColors extends ThemeExtension<AppColors> {
       onPrimary, segmentBg, grab, tagText, tagChipText, softBorder, shadow, scrim, stepTrack,
       privateNoteBg, privateNoteText, privateLock, vibePillBg, vibePillText, rowDivider, followOnBg;
 
-  /// The selected .segment button: 0 2px 8px rgba(70,40,150,.1).
-  static const segmentOnShadow = BoxShadow(color: Color(0x1A462896), offset: Offset(0, 2), blurRadius: 8);
-
   /// Welcome's floating avatars: 0 10px 30px rgba(40,10,90,.25). Same in both themes.
   static const welcomeAvatarShadow = BoxShadow(color: Color(0x40280A5A), offset: Offset(0, 10), blurRadius: 30);
 

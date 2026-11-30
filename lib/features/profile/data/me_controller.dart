@@ -57,8 +57,12 @@ class MeController extends AsyncNotifier<MeView> {
     final raw = await _db.readSetting(_cacheKey);
     if (raw == null || raw.isEmpty) return null;
     try {
-      return (jsonDecode(raw) as Map).cast<String, Object?>();
-    } on FormatException catch (_) {
+      final json = (jsonDecode(raw) as Map).cast<String, Object?>();
+      // A copy saved by an older app version may miss fields added since (e.g. newVisitors, E-07):
+      // treat it as no copy and load from the API.
+      Me.fromJson(json);
+      return json;
+    } on Object catch (_) {
       return null;
     }
   }
@@ -171,6 +175,16 @@ class MeController extends AsyncNotifier<MeView> {
     final counters = (cached['counters']! as Map).cast<String, Object?>();
     final next = ((counters['following'] as num?) ?? 0).toInt() + delta;
     cached['counters'] = {...counters, 'following': next < 0 ? 0 : next};
+    await _writeCache(cached);
+    final ops = await _readOutbox();
+    state = AsyncData(MeView(Me.fromJson(_applyAll(cached, ops)), pending: ops.length));
+  }
+
+  /// After Viewed me loads (the server cleared the badge): the badge goes at once.
+  Future<void> clearNewVisitors() async {
+    final cached = await _readCache();
+    if (cached == null || cached['newVisitors'] == 0) return;
+    cached['newVisitors'] = 0;
     await _writeCache(cached);
     final ops = await _readOutbox();
     state = AsyncData(MeView(Me.fromJson(_applyAll(cached, ops)), pending: ops.length));

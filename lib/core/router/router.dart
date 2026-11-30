@@ -15,6 +15,8 @@ import '../../features/profile/presentation/edit_profile_screen.dart';
 import '../../features/profile/presentation/my_profile_screen.dart';
 import '../../features/profile/presentation/my_tags_screen.dart';
 import '../../features/profile/presentation/user_profile_screen.dart';
+import '../../features/visitors/data/visitors_controller.dart';
+import '../../features/visitors/presentation/visitors_screen.dart';
 import '../../features/dev/component_gallery.dart';
 import '../../features/dev/media_upload_test_screen.dart';
 import '../../features/dev/push_test_screen.dart';
@@ -150,10 +152,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.home, builder: (_, _) => isDev ? const ComponentGallery() : const MyProfileScreen()),
       GoRoute(path: Routes.profile, builder: (_, _) => const MyProfileScreen()),
       // S07: from lists by ID, from share links (vibra.app/u/{username}) by username.
-      GoRoute(path: '/users/:id', builder: (_, state) => UserProfileScreen(userId: state.pathParameters['id'])),
+      GoRoute(path: '/users/:id', builder: (_, state) => UserProfileScreen(userId: state.pathParameters['id'], via: state.uri.queryParameters['via'])),
       GoRoute(path: '/users/:id/followers', builder: (_, state) => FollowsScreen(userId: state.pathParameters['id']!, kind: FollowListKind.followers)),
       GoRoute(path: '/users/:id/following', builder: (_, state) => FollowsScreen(userId: state.pathParameters['id']!, kind: FollowListKind.following)),
       GoRoute(path: '/u/:handle', builder: (_, state) => UserProfileScreen(handle: state.pathParameters['handle'])),
+      GoRoute(path: '/profile/visitors', builder: (_, _) => const VisitorsScreen(kind: VisitsKind.viewedMe)),
+      GoRoute(path: '/profile/views', builder: (_, _) => const VisitorsScreen(kind: VisitsKind.myViews)),
       GoRoute(path: '/profile/edit', builder: (_, _) => const EditProfileScreen()),
       GoRoute(path: '/profile/tags', builder: (_, _) => const MyTagsScreen()),
       GoRoute(path: '/profile/tags/:category', builder: (_, state) => CategoryTagsScreen(categoryKey: state.pathParameters['category']!)),
