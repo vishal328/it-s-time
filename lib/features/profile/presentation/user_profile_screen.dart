@@ -16,6 +16,7 @@ import '../../../core/realtime/realtime_manager.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/vibra_typography.dart';
+import '../../../core/ui/gender_sign.dart';
 import '../../../core/ui/vibra_button.dart';
 import '../../../core/ui/vibra_icons.dart';
 import '../../../core/ui/vibra_loader.dart';
@@ -157,7 +158,7 @@ class UserProfileScreen extends ConsumerWidget {
                           textAlign: TextAlign.center,
                         ),
                       ),
-                      if (gender != null) ...[const SizedBox(width: 8), _GenderSign(gender)],
+                      if (gender != null) ...[const SizedBox(width: 8), GenderSign(gender)],
                     ],
                   ),
                   if (identity.isNotEmpty || orientation.isNotEmpty)
@@ -312,24 +313,6 @@ class _HeroButton extends StatelessWidget {
       ),
     ),
   );
-}
-
-class _GenderSign extends StatelessWidget {
-  const _GenderSign(this.g);
-  final String g;
-
-  @override
-  Widget build(BuildContext context) {
-    final (bg, fg) = AppColors.genderBadge[g]!;
-    return Container(
-      key: Key('gender-$g'),
-      width: 18,
-      height: 18,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(6)),
-      child: Text(const {'f': '♀', 'm': '♂', 'n': '⚧'}[g]!, style: VibraType.micro.copyWith(color: fg, fontWeight: FontWeight.w900)),
-    );
-  }
 }
 
 class _Stat extends StatelessWidget {

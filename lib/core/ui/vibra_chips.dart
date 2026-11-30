@@ -7,7 +7,7 @@ import '../theme/app_colors.dart';
 import '../theme/vibra_typography.dart';
 
 class VibraChip extends StatelessWidget {
-  const VibraChip({super.key, required this.label, this.selected = false, this.soft = false, this.count, this.icon, this.onTap});
+  const VibraChip({super.key, required this.label, this.selected = false, this.soft = false, this.count, this.icon, this.onTap, this.compact = false});
 
   final String label;
   final bool selected;
@@ -17,6 +17,9 @@ class VibraChip extends StatelessWidget {
   final int? count;
   final Widget? icon;
   final VoidCallback? onTap;
+
+  /// The 30 px chip of S06's active-filter row (13 px text).
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +35,7 @@ class VibraChip extends StatelessWidget {
       child: GestureDetector(
         onTap: onTap,
         child: Container(
-          height: 36,
+          height: compact ? 30 : 36,
           padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
             color: bg,
@@ -43,7 +46,7 @@ class VibraChip extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (icon != null) ...[IconTheme(data: IconThemeData(color: fg, size: 16), child: icon!), const SizedBox(width: 6)],
-              Text(label, style: VibraType.label.copyWith(color: fg)),
+              Text(label, style: (compact ? VibraType.bodySmall.copyWith(fontWeight: FontWeight.w700) : VibraType.label).copyWith(color: fg)),
               if (count != null) ...[
                 const SizedBox(width: 6),
                 Container(

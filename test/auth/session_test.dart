@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vibra_app/core/auth/session.dart';
 import 'package:vibra_app/core/storage/secure_store.dart';
 import 'package:vibra_app/features/auth/presentation/welcome_screen.dart';
-import 'package:vibra_app/features/dev/component_gallery.dart';
+import 'package:vibra_app/features/home/home_shell.dart';
 import 'package:vibra_app/core/router/router.dart';
 import 'package:vibra_app/features/dev/session_test_screen.dart';
 import 'package:vibra_app/features/onboarding/presentation/onboarding_page.dart';
@@ -25,7 +25,7 @@ void main() {
     await store.writeTokens(const AuthTokens(accessToken: 'access-1', refreshToken: 'refresh-1'));
     await store.writeUser(testUser);
     final app = await pumpVibraApp(tester, server: config, store: store);
-    expect(find.byType(ComponentGallery), findsOneWidget);
+    expect(find.byType(HomeShell), findsOneWidget);
     final refresh = app.adapter.requests.singleWhere((r) => isPath(r, 'auth/refresh'));
     expect(refresh.data, contains('refresh-1'));
     expect(refresh.headers['Authorization'], isNull);
@@ -88,7 +88,7 @@ void main() {
       store: store,
       refresh: () => const FakeResponse(503, {'code': 'SERVICE_UNAVAILABLE', 'message': '', 'details': null}),
     );
-    expect(find.byType(ComponentGallery), findsOneWidget);
+    expect(find.byType(HomeShell), findsOneWidget);
     expect(await store.readTokens(), isNotNull);
     expect(app.container.read(sessionProvider).status, SessionStatus.signedIn);
   });

@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/vibra_typography.dart';
 
-Future<T?> showVibraSheet<T>(BuildContext context, {String? title, required WidgetBuilder builder}) {
+/// [scrollable] false: [builder] scrolls its own content (e.g. a pinned footer, S06's filter sheet);
+/// it gets the space left under the grab handle and title.
+Future<T?> showVibraSheet<T>(BuildContext context, {String? title, required WidgetBuilder builder, bool scrollable = true}) {
   final c = context.colors;
   return showModalBottomSheet<T>(
     context: context,
@@ -14,31 +16,46 @@ Future<T?> showVibraSheet<T>(BuildContext context, {String? title, required Widg
     barrierColor: c.scrim,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
     constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .86),
-    builder: (ctx) => SafeArea(
-      top: false,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 10, 20, 30),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 5,
-                margin: const EdgeInsets.only(bottom: 14),
-                decoration: BoxDecoration(color: c.grab, borderRadius: BorderRadius.circular(3)),
-              ),
-            ),
-            if (title != null) ...[
-              Text(title, style: VibraType.titleSmall.copyWith(color: c.ink)),
-              const SizedBox(height: 4),
-            ],
-            builder(ctx),
-          ],
+    builder: (ctx) {
+      final head = [
+        Center(
+          child: Container(
+            width: 40,
+            height: 5,
+            margin: const EdgeInsets.only(bottom: 14),
+            decoration: BoxDecoration(color: c.grab, borderRadius: BorderRadius.circular(3)),
+          ),
         ),
-      ),
-    ),
+        if (title != null) ...[
+          Text(title, style: VibraType.titleSmall.copyWith(color: c.ink)),
+          const SizedBox(height: 4),
+        ],
+      ];
+      if (!scrollable) {
+        return SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [...head, Flexible(child: builder(ctx))],
+            ),
+          ),
+        );
+      }
+      return SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 30),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [...head, builder(ctx)],
+          ),
+        ),
+      );
+    },
   );
 }
 

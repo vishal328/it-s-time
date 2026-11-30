@@ -9,7 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vibra_app/core/auth/social_sign_in.dart';
 import 'package:vibra_app/core/storage/secure_store.dart';
 import 'package:vibra_app/features/auth/presentation/welcome_screen.dart';
-import 'package:vibra_app/features/dev/component_gallery.dart';
+import 'package:vibra_app/features/home/home_shell.dart';
 import 'package:vibra_app/features/onboarding/presentation/onboarding_page.dart';
 
 import '../core/push_service_test.dart' show FakePushBackend;
@@ -128,7 +128,7 @@ void main() {
     expect(b['idToken'], 'apple-id-token');
     expect(b['nonce'], 'raw-nonce');
     expect(b['name'], {'givenName': 'Meera'});
-    expect(find.byType(ComponentGallery), findsOneWidget);
+    expect(find.byType(HomeShell), findsOneWidget);
   });
 
   testWidgets('closing the Google sheet does nothing', (tester) async {

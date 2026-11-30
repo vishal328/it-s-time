@@ -124,6 +124,8 @@ Future<({FakeAdapter adapter, AppDatabase db, ProviderContainer container, FakeR
   Future<bool> Function(Uri)? linkOpener,
   FakeRealtimeTransport? realtime,
   LocationSource? location,
+  /// Answers GET /discover and /discover/count (D-04); by default an empty list.
+  FakeResponse Function(RequestOptions)? discover,
 }) async {
   final socket = realtime ?? FakeRealtimeTransport();
   final secure = store ?? SecureStore(MemorySecureKeyValue());
@@ -136,10 +138,17 @@ Future<({FakeAdapter adapter, AppDatabase db, ProviderContainer container, FakeR
     if (isPath(o, 'auth/refresh')) {
       return refresh?.call() ?? (signedInAs == null ? const FakeResponse(401) : FakeResponse(200, authSession(signedInAs)));
     }
+    if (o.path.contains('/discover')) {
+      return discover?.call(o) ??
+          (isPath(o, 'discover/count') ? const FakeResponse(200, {'count': 0}) : const FakeResponse(200, {'items': [], 'nextCursor': null, 'count': 0}));
+    }
     return server(o);
   });
   final database = db ?? memoryDb();
   final container = ProviderContainer(
+    // No automatic retry by default (a fake server without a route would leave a retry timer
+    // pending); providers with their own retry (retryOnlyTransient) keep it.
+    retry: (_, _) => null,
     overrides: [
       envProvider.overrideWithValue(env),
       databaseProvider.overrideWithValue(database),

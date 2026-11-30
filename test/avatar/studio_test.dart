@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vibra_app/core/router/router.dart';
 import 'package:vibra_app/features/avatar/presentation/avatar_studio_screen.dart';
 import 'package:vibra_app/features/avatar/vibra_avatar.dart';
-import 'package:vibra_app/features/dev/component_gallery.dart';
+import 'package:vibra_app/features/home/home_shell.dart';
 
 import '../helpers.dart';
 
@@ -88,7 +88,7 @@ void main() {
     expect(api.patches.single, {...saved, 'eyes': 'wink'});
     expect(find.text('Avatar saved ✨'), findsOneWidget);
     expect(find.byType(AvatarStudioScreen), findsNothing);
-    expect(find.byType(ComponentGallery), findsOneWidget);
+    expect(find.byType(HomeShell), findsOneWidget);
     await tester.pump(const Duration(seconds: 3));
   });
 

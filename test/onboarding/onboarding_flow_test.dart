@@ -8,7 +8,7 @@ import 'package:vibra_app/core/auth/session.dart';
 import 'package:vibra_app/core/router/router.dart';
 import 'package:vibra_app/core/storage/secure_store.dart';
 import 'package:vibra_app/features/avatar/vibra_avatar.dart';
-import 'package:vibra_app/features/dev/component_gallery.dart';
+import 'package:vibra_app/features/home/home_shell.dart';
 import 'package:vibra_app/features/onboarding/presentation/avatar_screen.dart';
 import 'package:vibra_app/features/onboarding/presentation/details_screen.dart';
 import 'package:vibra_app/features/onboarding/presentation/permissions_screen.dart';
@@ -194,7 +194,7 @@ void main() {
     // Notifications, then Home with the welcome toast.
     expect(find.byType(PermissionsScreen), findsOneWidget);
     await tapKey(tester, 'ob-not-now');
-    expect(find.byType(ComponentGallery), findsOneWidget);
+    expect(find.byType(HomeShell), findsOneWidget);
     // The admin's welcome text, with the name.
     expect(find.text('Welcome to Vibra, Aarav! 🎉'), findsOneWidget);
     await tester.pump(const Duration(seconds: 3));

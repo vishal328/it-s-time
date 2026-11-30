@@ -9,6 +9,7 @@ abstract final class VibraType {
   static const family = 'PlusJakartaSans';
 
   // Role                       size  weight  tracking  line-height  where in the prototype
+  static const emojiFab = TextStyle(fontSize: 26, height: 1.1); // my vibe emoji on S06's vibe button
   static const emojiHero = TextStyle(fontSize: 48, height: 1.2); // big emoji above a modal title (Allow location?)
   static const display = TextStyle(fontFamily: family, fontSize: 46, fontWeight: FontWeight.w800, letterSpacing: -1.5, height: 1.05); // welcome logo text
   static const statLarge = TextStyle(fontFamily: family, fontSize: 34, fontWeight: FontWeight.w800, letterSpacing: -0.8, height: 1.1); // VIP / wallet big numbers

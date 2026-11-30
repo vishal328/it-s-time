@@ -1,0 +1,346 @@
+// S06 · Discover (prototype `discover`): "N active now" over the title, the filter button with its
+// count, the active-filter chips with Clear, one card of people (avatar with the live online dot,
+// "Name, age", gender sign, flag, then 📍 city with Nearby, else the vibe, else the bio, and
+// "🎯 N tags in common"), the empty state with Clear filter, the "Add tags" hint, and the vibe button.
+// The list pages as it scrolls and refreshes on pull. The Hi button comes with chat (C-01); the bell
+// with notifications.
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../core/api/generated/vibra_api.dart';
+import '../../../core/l10n/l10n.dart';
+import '../../../core/realtime/realtime_manager.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/vibra_typography.dart';
+import '../../../core/ui/empty_state.dart';
+import '../../../core/ui/gender_sign.dart';
+import '../../../core/ui/vibra_button.dart';
+import '../../../core/ui/vibra_chips.dart';
+import '../../../core/ui/vibra_icons.dart';
+import '../../../core/ui/vibra_loader.dart';
+import '../../../core/ui/vibra_round_button.dart';
+import '../../avatar/vibra_avatar.dart';
+import '../../profile/data/me_controller.dart';
+import '../../profile/presentation/vibe_sheet.dart';
+import '../data/discover_controller.dart';
+import '../data/discover_filters.dart';
+import 'discover_filter_sheet.dart';
+
+class DiscoverScreen extends ConsumerWidget {
+  const DiscoverScreen({super.key});
+
+  Future<DiscoverState> _refresh(WidgetRef ref) {
+    ref.invalidate(discoverActiveNowProvider);
+    return ref.refresh(discoverProvider.future);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    final filters = ref.watch(discoverFiltersProvider).value ?? DiscoverFilters.initial;
+    final async = ref.watch(discoverProvider);
+    final activeNow = ref.watch(discoverActiveNowProvider).value;
+    final me = ref.watch(meProvider).value?.me;
+    final nf = filters.activeCount;
+    void clear() => ref.read(discoverFiltersProvider.notifier).apply(DiscoverFilters.initial);
+
+    final s = async.value;
+    Widget list;
+    if (s == null) {
+      list = Center(
+        child: async.hasError
+            ? Padding(
+                padding: const EdgeInsets.all(32),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      context.t('discover.loadError'),
+                      textAlign: TextAlign.center,
+                      style: VibraType.body.copyWith(color: c.muted),
+                    ),
+                    const SizedBox(height: 12),
+                    VibraButton(
+                      label: context.t('common.retry'),
+                      variant: VibraButtonVariant.ghost,
+                      expand: false,
+                      onPressed: () => ref.invalidate(discoverProvider),
+                    ),
+                  ],
+                ),
+              )
+            : const VibraLoader(),
+      );
+    } else {
+      final noTags = me != null && me.tagIds.isEmpty;
+      list = RefreshIndicator(
+        onRefresh: () => _refresh(ref),
+        child: NotificationListener<ScrollNotification>(
+          onNotification: (n) {
+            if (n.metrics.extentAfter < 600) ref.read(discoverProvider.notifier).loadMore();
+            return false;
+          },
+          child: ListView(
+            key: const Key('discover-list'),
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.only(bottom: 96),
+            children: [
+              if (s.items.isEmpty)
+                EmptyState(
+                  'discover-none',
+                  action: VibraButton(
+                    key: const Key('discover-clear-filter'),
+                    label: context.t('discover.clearFilter'),
+                    variant: VibraButtonVariant.ghost,
+                    expand: false,
+                    onPressed: clear,
+                  ),
+                )
+              else
+                Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 16),
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(
+                    color: c.card,
+                    borderRadius: BorderRadius.circular(22),
+                    boxShadow: [BoxShadow(color: c.shadow, blurRadius: 14, offset: const Offset(0, 2))],
+                  ),
+                  child: Column(
+                    children: [
+                      for (final (i, p) in s.items.indexed) ...[
+                        if (i > 0) Divider(height: 1, thickness: 1, color: c.rowDivider),
+                        _PersonRow(person: p, nearby: filters.nearby),
+                      ],
+                    ],
+                  ),
+                ),
+              if (s.loadingMore)
+                const Padding(
+                  padding: EdgeInsets.all(16),
+                  child: Center(child: VibraLoader()),
+                ),
+              if (s.moreError)
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Center(
+                    child: VibraButton(
+                      label: context.t('common.retry'),
+                      variant: VibraButtonVariant.ghost,
+                      expand: false,
+                      onPressed: () => ref.read(discoverProvider.notifier).loadMore(),
+                    ),
+                  ),
+                ),
+              if (noTags)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: GestureDetector(
+                    key: const Key('discover-add-tags'),
+                    onTap: () => context.push('/profile/tags'),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                      child: Text(
+                        context.t('discover.addTags'),
+                        style: VibraType.caption.copyWith(color: c.muted, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Scaffold(
+      backgroundColor: c.bg,
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+      floatingActionButton: _VibeButton(vibe: me?.vibe),
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // .top
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          context.t('discover.activeNow', {'n': '${activeNow ?? 0}'}),
+                          key: const Key('discover-active-now'),
+                          style: VibraType.bodySmall.copyWith(color: c.muted),
+                        ),
+                        Text(context.t('discover.title'), style: VibraType.titleLarge.copyWith(color: c.ink)),
+                      ],
+                    ),
+                  ),
+                  VibraRoundButton(
+                    key: const Key('discover-filter'),
+                    icon: VIcons.filter,
+                    label: context.t('discover.filter'),
+                    badge: nf,
+                    onTap: () => showDiscoverFilterSheet(context, ref),
+                  ),
+                ],
+              ),
+            ),
+            if (nf > 0) _ActiveFilters(filters: filters, onClear: clear),
+            Expanded(child: list),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The applied filters as soft chips, then "✕ Clear" (prototype filterSummary()).
+class _ActiveFilters extends ConsumerWidget {
+  const _ActiveFilters({required this.filters, required this.onClear});
+  final DiscoverFilters filters;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final labels = filterSummary(context, ref, filters);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: VibraChipRow(
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        children: [
+          for (final l in labels) VibraChip(label: l, selected: true, soft: true, compact: true),
+          VibraChip(key: const Key('discover-clear'), label: context.t('discover.clear'), compact: true, onTap: onClear),
+        ],
+      ),
+    );
+  }
+}
+
+class _PersonRow extends ConsumerWidget {
+  const _PersonRow({required this.person, required this.nearby});
+  final DiscoverPerson person;
+  final bool nearby;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    final p = person;
+    final online = ref.watch(isOnlineProvider(p.id));
+    final city = p.city;
+    final sub = nearby && city != null && city.isNotEmpty
+        ? context.t('discover.city', {'city': city})
+        : p.vibe != null
+        ? '${p.vibe!.emoji} ${p.vibe!.label}'
+        : (p.bio ?? '').replaceAll('\n', ' ');
+    final g = GenderSign.codeOf(p.gender);
+    final n = p.commonTagCount;
+    return InkWell(
+      key: Key('discover-row-${p.id}'),
+      onTap: () => context.push('/users/${p.id}?via=discover'),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        child: Row(
+          children: [
+            VibraAvatar(AvatarConfig.fromJson(p.avatar.toJson()), size: 58, online: online),
+            const SizedBox(width: 13),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          p.age == null ? (p.displayName ?? '') : '${p.displayName ?? ''}, ${p.age}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: VibraType.button.copyWith(color: c.ink),
+                        ),
+                      ),
+                      if (g != null) ...[const SizedBox(width: 5), GenderSign(g)],
+                      if (p.country != null) ...[const SizedBox(width: 5), Text(p.country!.flag, style: VibraType.label)],
+                    ],
+                  ),
+                  if (sub.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text(
+                        sub,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: VibraType.bodySmall.copyWith(color: c.muted),
+                      ),
+                    ),
+                  if (n > 0)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        n == 1 ? context.t('discover.commonOne') : context.t('discover.common', {'n': '$n'}),
+                        style: VibraType.micro.copyWith(color: AppColors.commonCardText, fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// .vibe-fab: 58 px gradient circle; your vibe's emoji with a small "+", or a plus.
+class _VibeButton extends ConsumerWidget {
+  const _VibeButton({required this.vibe});
+  final MeVibe? vibe;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    return Semantics(
+      button: true,
+      label: context.t('discover.vibe'),
+      child: GestureDetector(
+        key: const Key('discover-vibe'),
+        onTap: () => showVibeSheet(context, ref, current: vibe?.key),
+        child: Container(
+          width: 58,
+          height: 58,
+          decoration: const BoxDecoration(gradient: AppColors.gradient, shape: BoxShape.circle, boxShadow: [AppColors.vibeFabShadow]),
+          child: Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.center,
+            children: [
+              if (vibe == null)
+                VIcon(VIcons.plus, size: 28, color: c.onPrimary)
+              else ...[
+                Text(vibe!.emoji, style: VibraType.emojiFab),
+                Positioned(
+                  right: -2,
+                  bottom: -2,
+                  child: Container(
+                    width: 22,
+                    height: 22,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: c.onPrimary,
+                      shape: BoxShape.circle,
+                      boxShadow: [BoxShadow(color: c.ink.withValues(alpha: .15), blurRadius: 6, offset: const Offset(0, 2))],
+                    ),
+                    child: VIcon(VIcons.plus, size: 14, color: c.primary),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

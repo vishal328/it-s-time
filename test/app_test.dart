@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vibra_app/core/config/config_repository.dart';
 import 'package:vibra_app/core/providers.dart';
-import 'package:vibra_app/features/dev/component_gallery.dart';
+import 'package:vibra_app/features/home/home_shell.dart';
 import 'package:vibra_app/features/launch/launch_screens.dart';
 
 import 'helpers.dart';
@@ -10,7 +10,7 @@ import 'helpers.dart';
 void main() {
   testWidgets('fetches the config on launch and opens the app', (tester) async {
     final app = await pumpVibraApp(tester, server: (_) => FakeResponse(200, publicConfig()));
-    expect(find.byType(ComponentGallery), findsOneWidget);
+    expect(find.byType(HomeShell), findsOneWidget);
     expect(app.adapter.requests.where((r) => isPath(r, 'config')), hasLength(1));
   });
 
@@ -39,7 +39,7 @@ void main() {
     min = '1.0.0';
     await tester.tap(find.text('Try again'));
     await settle(tester);
-    expect(find.byType(ComponentGallery), findsOneWidget);
+    expect(find.byType(HomeShell), findsOneWidget);
     expect(app.adapter.requests.where((r) => isPath(r, 'config')), hasLength(2));
   });
 
@@ -47,7 +47,7 @@ void main() {
     final db = memoryDb();
     // First launch online caches a config that requires 1.0.0.
     final first = await pumpVibraApp(tester, db: db, server: (_) => FakeResponse(200, publicConfig(minAndroid: '1.0.0')));
-    expect(find.byType(ComponentGallery), findsOneWidget);
+    expect(find.byType(HomeShell), findsOneWidget);
     first.container.dispose();
     await tester.pumpWidget(const SizedBox());
 
@@ -56,7 +56,7 @@ void main() {
     second.adapter.offline = true;
     second.container.invalidate(configProvider);
     await settle(tester);
-    expect(find.byType(ComponentGallery), findsOneWidget);
+    expect(find.byType(HomeShell), findsOneWidget);
     expect(second.container.read(configProvider).value!.source, ConfigSource.cache);
   });
 }

@@ -1240,9 +1240,91 @@
                     "minimum": 0,
                     "maximum": 10,
                     "default": 0.5
+                  },
+                  "sameVibe": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 10,
+                    "default": 1
+                  },
+                  "sameIntent": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 10,
+                    "default": 1.5
+                  },
+                  "completeness": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 10,
+                    "default": 0.5
+                  },
+                  "seenRecently": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 10,
+                    "default": 2
                   }
                 },
                 "default": {}
+              },
+              "activeDays": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 365,
+                "default": 30
+              },
+              "nearbyRadiusKm": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 500,
+                "default": 25
+              },
+              "ageMin": {
+                "type": "integer",
+                "minimum": 18,
+                "maximum": 99,
+                "default": 18
+              },
+              "ageMax": {
+                "type": "integer",
+                "minimum": 18,
+                "maximum": 120,
+                "default": 99
+              },
+              "newMemberHours": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1440,
+                "default": 72
+              },
+              "seenRecentlyHours": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 720,
+                "default": 24
+              },
+              "maxSameCountryInRow": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 20,
+                "default": 3
+              },
+              "twoWayPreference": {
+                "type": "boolean",
+                "default": true
+              },
+              "cacheSeconds": {
+                "type": "integer",
+                "minimum": 10,
+                "maximum": 3600,
+                "default": 300
+              },
+              "maxResults": {
+                "type": "integer",
+                "minimum": 20,
+                "maximum": 5000,
+                "default": 1000
               }
             },
             "default": {}
@@ -4220,6 +4302,161 @@
         },
         "required": [
           "items"
+        ]
+      },
+      "DiscoverPerson": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "handle": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "displayName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "age": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "gender": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "country": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "flag": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "name",
+              "flag"
+            ]
+          },
+          "city": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Only with nearby."
+          },
+          "bio": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "vibe": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "emoji": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "key",
+              "emoji",
+              "label"
+            ]
+          },
+          "avatar": {
+            "$ref": "#/components/schemas/Avatar"
+          },
+          "online": {
+            "type": "boolean"
+          },
+          "commonTagCount": {
+            "type": "integer",
+            "description": "\"N tags in common\" (public tags)."
+          },
+          "isNew": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "handle",
+          "displayName",
+          "age",
+          "gender",
+          "country",
+          "city",
+          "bio",
+          "vibe",
+          "avatar",
+          "online",
+          "commonTagCount",
+          "isNew"
+        ]
+      },
+      "DiscoverPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiscoverPerson"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "count": {
+            "type": "integer",
+            "description": "Everyone these filters give (same as GET /discover/count)."
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor",
+          "count"
+        ]
+      },
+      "DiscoverCount": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "count"
         ]
       }
     },
@@ -10190,6 +10427,361 @@
           },
           "304": {
             "description": "Not changed"
+          }
+        }
+      }
+    },
+    "/discover": {
+      "get": {
+        "tags": [
+          "discover"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "operationId": "getDiscover",
+        "summary": "Discover: people ranked for you, 20 a page. The first page saves your \"Show me\" choice; every page marks its people as seen.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "boolean",
+              "description": "People around your shared location (PUT /me/location)."
+            },
+            "required": false,
+            "description": "People around your shared location (PUT /me/location).",
+            "name": "nearby",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 2
+              },
+              "maxItems": 50,
+              "description": "ISO country codes; ignored with nearby."
+            },
+            "required": false,
+            "description": "ISO country codes; ignored with nearby.",
+            "name": "countries",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "man",
+                  "woman",
+                  "trans-man",
+                  "trans-woman",
+                  "non-binary"
+                ]
+              },
+              "maxItems": 50,
+              "description": "Show me (empty: everyone)."
+            },
+            "required": false,
+            "description": "Show me (empty: everyone).",
+            "name": "genders",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "maxItems": 50,
+              "description": "Sexuality tag keys; only people who show their orientation match."
+            },
+            "required": false,
+            "description": "Sexuality tag keys; only people who show their orientation match.",
+            "name": "orientations",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 18,
+              "maximum": 120
+            },
+            "required": false,
+            "name": "minAge",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 18,
+              "maximum": 120
+            },
+            "required": false,
+            "name": "maxAge",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "boolean",
+              "description": "Online now only."
+            },
+            "required": false,
+            "description": "Online now only.",
+            "name": "online",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscoverPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "LOCATION_REQUIRED (nearby without a location)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (RATE_LIMITED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/discover/count": {
+      "get": {
+        "tags": [
+          "discover"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "operationId": "getDiscoverCount",
+        "summary": "How many people these filters give (the \"Show N people\" button).",
+        "parameters": [
+          {
+            "schema": {
+              "type": "boolean",
+              "description": "People around your shared location (PUT /me/location)."
+            },
+            "required": false,
+            "description": "People around your shared location (PUT /me/location).",
+            "name": "nearby",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 2
+              },
+              "maxItems": 50,
+              "description": "ISO country codes; ignored with nearby."
+            },
+            "required": false,
+            "description": "ISO country codes; ignored with nearby.",
+            "name": "countries",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "man",
+                  "woman",
+                  "trans-man",
+                  "trans-woman",
+                  "non-binary"
+                ]
+              },
+              "maxItems": 50,
+              "description": "Show me (empty: everyone)."
+            },
+            "required": false,
+            "description": "Show me (empty: everyone).",
+            "name": "genders",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "maxItems": 50,
+              "description": "Sexuality tag keys; only people who show their orientation match."
+            },
+            "required": false,
+            "description": "Sexuality tag keys; only people who show their orientation match.",
+            "name": "orientations",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 18,
+              "maximum": 120
+            },
+            "required": false,
+            "name": "minAge",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 18,
+              "maximum": 120
+            },
+            "required": false,
+            "name": "maxAge",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "boolean",
+              "description": "Online now only."
+            },
+            "required": false,
+            "description": "Online now only.",
+            "name": "online",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The count",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscoverCount"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "LOCATION_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (RATE_LIMITED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }

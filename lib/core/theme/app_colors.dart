@@ -51,6 +51,9 @@ class AppColors extends ThemeExtension<AppColors> {
   static const onboardingAvatarShadow = BoxShadow(color: Color(0x4D895CF6), offset: Offset(0, 18), blurRadius: 50);
 
   /// Avatar Studio stage avatar: 0 14px 40px rgba(137,92,246,.25).
+  /// S06 vibe button (.vibe-fab): 0 10px 26px rgba(137,92,246,.45). Same in both themes.
+  static const vibeFabShadow = BoxShadow(color: Color(0x73895CF6), offset: Offset(0, 10), blurRadius: 26);
+
   static const studioAvatarShadow = BoxShadow(color: Color(0x40895CF6), offset: Offset(0, 14), blurRadius: 40);
 
   /// Brand gradient (135deg). Same in both themes.
