@@ -190,6 +190,15 @@ class MeController extends AsyncNotifier<MeView> {
     state = AsyncData(MeView(Me.fromJson(_applyAll(cached, ops)), pending: ops.length));
   }
 
+  /// A profile the server just sent (e.g. after PUT /me/location): saved and shown, with waiting
+  /// edits still applied on top.
+  Future<void> applyServer(Me me) async {
+    final json = jsonDecode(jsonEncode(me.toJson())) as Map<String, Object?>;
+    await _writeCache(json);
+    final ops = await _readOutbox();
+    state = AsyncData(MeView(Me.fromJson(_applyAll(json, ops)), pending: ops.length));
+  }
+
   void clearRefused() {
     final v = state.value;
     if (v?.refused != null) state = AsyncData(MeView(v!.me, pending: v.pending));

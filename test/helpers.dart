@@ -15,6 +15,7 @@ import 'package:vibra_app/core/providers.dart';
 import 'package:vibra_app/core/push/push_backend.dart';
 import 'package:vibra_app/core/push/push_providers.dart';
 import 'package:vibra_app/core/realtime/realtime_manager.dart';
+import 'package:vibra_app/features/location/data/location_source.dart';
 import 'package:vibra_app/core/storage/secure_store.dart';
 import 'package:vibra_app/features/auth/presentation/welcome_screen.dart';
 
@@ -122,6 +123,7 @@ Future<({FakeAdapter adapter, AppDatabase db, ProviderContainer container, FakeR
   FakeResponse Function()? refresh,
   Future<bool> Function(Uri)? linkOpener,
   FakeRealtimeTransport? realtime,
+  LocationSource? location,
 }) async {
   final socket = realtime ?? FakeRealtimeTransport();
   final secure = store ?? SecureStore(MemorySecureKeyValue());
@@ -149,6 +151,7 @@ Future<({FakeAdapter adapter, AppDatabase db, ProviderContainer container, FakeR
       platformProvider.overrideWithValue(platform),
       if (pushBackend != null) pushBackendProvider.overrideWithValue(pushBackend),
       realtimeTransportProvider.overrideWithValue(socket),
+      if (location != null) locationSourceProvider.overrideWithValue(location),
     ],
   );
   addTearDown(container.dispose);

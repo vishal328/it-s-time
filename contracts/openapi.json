@@ -3912,6 +3912,33 @@
           "newVisitors": {
             "type": "integer",
             "description": "Visitors since you last opened Viewed me (the badge)."
+          },
+          "location": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "geohash": {
+                "type": "string"
+              },
+              "city": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "updatedAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "geohash",
+              "city",
+              "updatedAt"
+            ],
+            "description": "Coarse location for Nearby (null: not shared, Worldwide only)."
           }
         },
         "required": [
@@ -3930,7 +3957,8 @@
           "tagIds",
           "privateTagsVisible",
           "usernameChangeableAt",
-          "newVisitors"
+          "newVisitors",
+          "location"
         ]
       },
       "UserProfile": {
@@ -4155,6 +4183,30 @@
         "required": [
           "vibeKey"
         ]
+      },
+      "MyLocationBody": {
+        "type": "object",
+        "properties": {
+          "geohash": {
+            "type": "string",
+            "pattern": "^[0-9b-hjkmnp-z]{5}$",
+            "description": "Exactly 5 geohash characters (about 5 km), rounded on the phone. Nothing finer.",
+            "example": "tdr1v"
+          },
+          "city": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 80,
+            "example": "Bengaluru"
+          }
+        },
+        "required": [
+          "geohash",
+          "city"
+        ],
+        "additionalProperties": false
       },
       "CountryList": {
         "type": "object",
@@ -9760,6 +9812,135 @@
           },
           "429": {
             "description": "Too many requests (RATE_LIMITED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/location": {
+      "put": {
+        "tags": [
+          "profile"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "operationId": "setMyLocation",
+        "summary": "Share your coarse location for Nearby: a 5-character geohash and city, never coordinates.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MyLocationBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (RATE_LIMITED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "profile"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "operationId": "clearMyLocation",
+        "summary": "Stop sharing your location (back to Worldwide only).",
+        "responses": {
+          "200": {
+            "description": "Cleared",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
             "content": {
               "application/json": {
                 "schema": {

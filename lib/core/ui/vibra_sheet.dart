@@ -42,6 +42,38 @@ Future<T?> showVibraSheet<T>(BuildContext context, {String? title, required Widg
   );
 }
 
+/// Centered modal (.center-modal .sheet): 26 px radius, 30 px from the screen edges, no grab handle,
+/// pops in. Tapping the scrim closes it.
+Future<T?> showVibraCenterModal<T>(BuildContext context, {required WidgetBuilder builder}) {
+  final c = context.colors;
+  return showGeneralDialog<T>(
+    context: context,
+    barrierDismissible: true,
+    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+    barrierColor: c.scrim,
+    transitionDuration: const Duration(milliseconds: 200),
+    pageBuilder: (ctx, _, _) => SafeArea(
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(30),
+          child: Material(
+            color: c.card,
+            borderRadius: BorderRadius.circular(26),
+            child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(20, 10, 20, 30), child: builder(ctx)),
+          ),
+        ),
+      ),
+    ),
+    transitionBuilder: (_, a, _, child) {
+      final curve = CurvedAnimation(parent: a, curve: Curves.easeOut);
+      return FadeTransition(
+        opacity: curve,
+        child: ScaleTransition(scale: Tween(begin: .92, end: 1.0).animate(curve), child: child),
+      );
+    },
+  );
+}
+
 class VibraSheetOption extends StatelessWidget {
   const VibraSheetOption({super.key, required this.label, this.trailing, this.danger = false, required this.onTap});
   final String label;

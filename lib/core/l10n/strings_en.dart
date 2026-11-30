@@ -219,6 +219,28 @@ const Map<String, String> stringsEn = {
   'profile.error.bioLength': 'Your bio can be up to 150 characters.',
   'profile.error.generic': "A change didn't save. Please try again.",
 
+  // D-02 coarse location (S06 Nearby).
+  'location.allow.title': 'Allow location?',
+  'location.allow.body': 'We only use your city to show people nearby. Your exact location is never shown.',
+  'location.allow.allow': 'Allow',
+  'location.allow.notNow': 'Not now',
+  'location.allow.openSettings': 'Open settings',
+  'location.allow.blockedBody': 'Location is blocked for Vibra. Turn it on in Settings to see people nearby. Your exact location is never shown.',
+  'location.allow.serviceOffBody': 'Location is turned off on this phone. Turn it on to see people nearby. Your exact location is never shown.',
+  'location.refused': "No problem, you'll keep seeing people worldwide.",
+  'location.failed': "We couldn't find your city. You'll keep seeing people worldwide.",
+  'location.on': 'Showing people near {city}',
+  'location.onNoCity': 'Showing people nearby',
+
+  // Dev: location test screen.
+  'dev.location.title': 'Location (D-02)',
+  'dev.location.saved': 'Saved on the server',
+  'dev.location.none': 'Not shared (Worldwide)',
+  'dev.location.geohash': 'Geohash',
+  'dev.location.city': 'City',
+  'dev.location.share': 'Use Nearby',
+  'dev.location.stop': 'Stop sharing',
+
   // S07 another person's profile.
   'userProfile.online': 'Online',
   'userProfile.posts': 'Posts',

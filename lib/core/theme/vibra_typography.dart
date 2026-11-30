@@ -9,6 +9,7 @@ abstract final class VibraType {
   static const family = 'PlusJakartaSans';
 
   // Role                       size  weight  tracking  line-height  where in the prototype
+  static const emojiHero = TextStyle(fontSize: 48, height: 1.2); // big emoji above a modal title (Allow location?)
   static const display = TextStyle(fontFamily: family, fontSize: 46, fontWeight: FontWeight.w800, letterSpacing: -1.5, height: 1.05); // welcome logo text
   static const statLarge = TextStyle(fontFamily: family, fontSize: 34, fontWeight: FontWeight.w800, letterSpacing: -0.8, height: 1.1); // VIP / wallet big numbers
   static const titleLarge = TextStyle(fontFamily: family, fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.6, height: 1.1); // tab screen titles (Discover, Chats)
@@ -24,6 +25,7 @@ abstract final class VibraType {
   static const bodyStrong = TextStyle(fontFamily: family, fontSize: 15, fontWeight: FontWeight.w700, letterSpacing: 0, height: 1.4); // list rows, names on cards
   static const body = TextStyle(fontFamily: family, fontSize: 15, fontWeight: FontWeight.w500, letterSpacing: 0, height: 1.4); // chat bubbles, inputs, posts
   static const label = TextStyle(fontFamily: family, fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: 0, height: 1.3); // chips, segments, small buttons
+  static const note = TextStyle(fontFamily: family, fontSize: 14, fontWeight: FontWeight.w500, letterSpacing: 0, height: 1.4); // sheet explanations (p.muted 14px)
   static const bodySmall = TextStyle(fontFamily: family, fontSize: 13, fontWeight: FontWeight.w600, letterSpacing: 0, height: 1.4); // meta, tags, notes
   static const caption = TextStyle(fontFamily: family, fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 0, height: 1.35); // timestamps, card meta
   static const overline = TextStyle(fontFamily: family, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 0.8, height: 1.3); // UPPERCASE group labels

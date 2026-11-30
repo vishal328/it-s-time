@@ -18,6 +18,7 @@ import '../../features/profile/presentation/user_profile_screen.dart';
 import '../../features/visitors/data/visitors_controller.dart';
 import '../../features/visitors/presentation/visitors_screen.dart';
 import '../../features/dev/component_gallery.dart';
+import '../../features/dev/location_test_screen.dart';
 import '../../features/dev/media_upload_test_screen.dart';
 import '../../features/dev/push_test_screen.dart';
 import '../../features/dev/session_test_screen.dart';
@@ -42,6 +43,7 @@ abstract final class Routes {
   static const devPush = '/dev/push';
   static const devSession = '/dev/session';
   static const devGallery = '/dev/gallery';
+  static const devLocation = '/dev/location';
 }
 
 /// The server's onboarding steps, in order.
@@ -169,6 +171,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (isDev) GoRoute(path: Routes.devPush, builder: (_, _) => const PushTestScreen()),
       if (isDev) GoRoute(path: Routes.devSession, builder: (_, _) => const SessionTestScreen()),
       if (isDev) GoRoute(path: Routes.devGallery, builder: (_, _) => const ComponentGallery()),
+      if (isDev) GoRoute(path: Routes.devLocation, builder: (_, _) => const LocationTestScreen()),
     ],
   );
 });

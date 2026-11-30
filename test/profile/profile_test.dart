@@ -29,6 +29,7 @@ class FakeProfile {
     'privateTagsVisible': {'identity': false},
     'usernameChangeableAt': null,
     'newVisitors': 0,
+    'location': null,
   };
   final writes = <String>[];
   final bodies = <Object?>[];
@@ -68,6 +69,8 @@ class FakeProfile {
       me['tagIds'] = b['tagIds'];
     } else if (isPath(o, 'me/tag-visibility')) {
       me['privateTagsVisible'] = {...(me['privateTagsVisible']! as Map), ...b};
+    } else if (isPath(o, 'me/location')) {
+      me['location'] = o.method == 'DELETE' ? null : {...b, 'updatedAt': '2026-11-30T09:00:00.000Z'};
     } else if (isPath(o, 'me/vibe')) {
       me['vibe'] = b['vibeKey'] == null ? null : {'key': b['vibeKey'], 'emoji': '🌙', 'label': 'Deep Talks', 'expiresAt': '2026-12-01T10:00:00.000Z'};
     }
