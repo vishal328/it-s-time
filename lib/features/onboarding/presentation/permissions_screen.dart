@@ -12,6 +12,7 @@ import '../../../core/theme/vibra_typography.dart';
 import '../../../core/ui/vibra_button.dart';
 import '../../../core/ui/vibra_icons.dart';
 import '../../../core/ui/vibra_toast.dart';
+import '../data/onboarding_controller.dart';
 import 'onboarding_shell.dart';
 
 class PermissionsScreen extends ConsumerStatefulWidget {
@@ -36,8 +37,16 @@ class _PermissionsScreenState extends ConsumerState<PermissionsScreen> {
 
   void _finish() {
     if (!mounted) return;
-    final name = ref.read(sessionProvider).user?.displayName ?? '';
-    VibraToast.show(context, context.t(name.isEmpty ? 'onboarding.welcomeNoName' : 'onboarding.welcome', {'name': name}));
+    final state = ref.read(onboardingProvider).value;
+    final name = state?.details.displayName ?? ref.read(sessionProvider).user?.displayName ?? '';
+    // The admin's welcome text (System → Onboarding) in the phone's language, else English, else ours.
+    final texts = state?.settings.welcomeText ?? const <String, String>{};
+    final lang = Localizations.localeOf(context).languageCode;
+    final text = texts[lang] ?? texts['en'];
+    final message = text != null && name.isNotEmpty
+        ? text.replaceAll('{name}', name)
+        : context.t(name.isEmpty ? 'onboarding.welcomeNoName' : 'onboarding.welcome', {'name': name});
+    VibraToast.show(context, message);
     context.go('/');
   }
 

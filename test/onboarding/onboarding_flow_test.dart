@@ -46,7 +46,12 @@ class FakeOnboarding {
       {'key': 'wanna-chat', 'emoji': '💬', 'label': 'Wanna Chat'},
       {'key': 'deep-talks', 'emoji': '🌙', 'label': 'Deep Talks'},
     ],
-    'settings': {'minAge': 18, 'minTags': minTags, 'vibeHours': 24},
+    'settings': {
+      'minAge': 18,
+      'minTags': minTags,
+      'vibeHours': 24,
+      'welcomeText': {'en': 'Welcome to Vibra, {name}! 🎉', 'hi': 'वाइब्रा में स्वागत है, {name}!'},
+    },
   };
 
   static Map<String, Object?> tagCatalog() => {
@@ -190,7 +195,8 @@ void main() {
     expect(find.byType(PermissionsScreen), findsOneWidget);
     await tapKey(tester, 'ob-not-now');
     expect(find.byType(ComponentGallery), findsOneWidget);
-    expect(find.textContaining('Welcome to Vibra'), findsOneWidget);
+    // The admin's welcome text, with the name.
+    expect(find.text('Welcome to Vibra, Aarav! 🎉'), findsOneWidget);
     await tester.pump(const Duration(seconds: 3));
   });
 

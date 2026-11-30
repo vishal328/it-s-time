@@ -605,12 +605,19 @@
               },
               "vibeHours": {
                 "type": "integer"
+              },
+              "welcomeText": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                }
               }
             },
             "required": [
               "minAge",
               "minTags",
-              "vibeHours"
+              "vibeHours",
+              "welcomeText"
             ]
           },
           "legal": {
@@ -821,7 +828,7 @@
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 30,
-                "default": 0,
+                "default": 3,
                 "description": "Tags needed to finish the tags step (0: may skip)"
               },
               "vibeHours": {
@@ -830,6 +837,194 @@
                 "maximum": 168,
                 "default": 24,
                 "description": "How long a vibe shows"
+              },
+              "welcomeText": {
+                "type": "object",
+                "properties": {
+                  "en": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "hi": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "gu": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "fil": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "es": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "pt": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "ja": {
+                    "type": "string",
+                    "maxLength": 200
+                  }
+                },
+                "default": {
+                  "en": "Welcome to Vibra, {name}! 🎉"
+                },
+                "required": [
+                  "en"
+                ],
+                "description": "Shown when onboarding ends; {name} is the display name. English is required."
+              },
+              "categories": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 32,
+                  "pattern": "^[a-z][a-z0-9_-]*$"
+                },
+                "maxItems": 30,
+                "default": [
+                  "intent",
+                  "soulprint",
+                  "needs",
+                  "music",
+                  "food",
+                  "travel",
+                  "gaming",
+                  "language"
+                ],
+                "description": "Tag category keys shown in onboarding (S04), in order"
+              },
+              "vibes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string",
+                      "maxLength": 32,
+                      "pattern": "^[a-z][a-z0-9-]*$"
+                    },
+                    "emoji": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 16
+                    },
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 40
+                    },
+                    "labelI18n": {
+                      "type": "object",
+                      "properties": {
+                        "en": {
+                          "type": "string",
+                          "maxLength": 40
+                        },
+                        "hi": {
+                          "type": "string",
+                          "maxLength": 40
+                        },
+                        "gu": {
+                          "type": "string",
+                          "maxLength": 40
+                        },
+                        "fil": {
+                          "type": "string",
+                          "maxLength": 40
+                        },
+                        "es": {
+                          "type": "string",
+                          "maxLength": 40
+                        },
+                        "pt": {
+                          "type": "string",
+                          "maxLength": 40
+                        },
+                        "ja": {
+                          "type": "string",
+                          "maxLength": 40
+                        }
+                      },
+                      "default": {}
+                    },
+                    "active": {
+                      "type": "boolean",
+                      "default": true
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "emoji",
+                    "label"
+                  ]
+                },
+                "minItems": 1,
+                "maxItems": 20,
+                "default": [
+                  {
+                    "key": "wanna-chat",
+                    "emoji": "💬",
+                    "label": "Wanna Chat",
+                    "labelI18n": {},
+                    "active": true
+                  },
+                  {
+                    "key": "new-friends",
+                    "emoji": "👋",
+                    "label": "New Friends",
+                    "labelI18n": {},
+                    "active": true
+                  },
+                  {
+                    "key": "romantic-mood",
+                    "emoji": "💕",
+                    "label": "Romantic Mood",
+                    "labelI18n": {},
+                    "active": true
+                  },
+                  {
+                    "key": "low-mood",
+                    "emoji": "🌧️",
+                    "label": "Low Mood",
+                    "labelI18n": {},
+                    "active": true
+                  },
+                  {
+                    "key": "super-bored",
+                    "emoji": "🥱",
+                    "label": "Super Bored",
+                    "labelI18n": {},
+                    "active": true
+                  },
+                  {
+                    "key": "overthinking",
+                    "emoji": "🤯",
+                    "label": "Overthinking",
+                    "labelI18n": {},
+                    "active": true
+                  },
+                  {
+                    "key": "party-mood",
+                    "emoji": "🎉",
+                    "label": "Party Mood",
+                    "labelI18n": {},
+                    "active": true
+                  },
+                  {
+                    "key": "deep-talks",
+                    "emoji": "🌙",
+                    "label": "Deep Talks",
+                    "labelI18n": {},
+                    "active": true
+                  }
+                ],
+                "description": "The vibes people pick (S05), in order"
               }
             },
             "default": {}
@@ -2613,17 +2808,6 @@
             "minimum": 1,
             "maximum": 50
           },
-          "inOnboarding": {
-            "type": "boolean"
-          },
-          "onboardingOrder": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "minimum": 0,
-            "maximum": 10000
-          },
           "active": {
             "type": "boolean"
           }
@@ -3172,12 +3356,20 @@
               },
               "vibeHours": {
                 "type": "integer"
+              },
+              "welcomeText": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "description": "Shown when onboarding ends; {name} is the display name."
               }
             },
             "required": [
               "minAge",
               "minTags",
-              "vibeHours"
+              "vibeHours",
+              "welcomeText"
             ]
           }
         },
@@ -6849,7 +7041,7 @@
           }
         ],
         "operationId": "adminUpdateTagCategory",
-        "summary": "Edit category settings (name, emoji, private, max per user, onboarding, visible).",
+        "summary": "Edit category settings (name, emoji, private, max per user, visible). Onboarding categories are in the config.",
         "parameters": [
           {
             "schema": {
