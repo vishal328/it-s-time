@@ -276,6 +276,23 @@ void main() {
     expect(find.text('18–30'), findsOneWidget);
   });
 
+  testWidgets('the sheet offers only the options the admin turned on (System → Discover)', (tester) async {
+    final profile = FakeProfile();
+    final d = FakeDiscover();
+    await pumpVibraApp(
+      tester,
+      server: (o) => isPath(o, 'config') ? FakeResponse(200, publicConfig(discoverGenders: const ['man', 'woman'])) : profile.call(o),
+      discover: d.call,
+    );
+    await settle(tester);
+    await tapKey(tester, 'discover-filter');
+    expect(find.byKey(const Key('filter-gender-woman')), findsOneWidget);
+    expect(find.byKey(const Key('filter-gender-trans-man')), findsNothing);
+    expect(find.byKey(const Key('filter-gender-non-binary')), findsNothing);
+    await tester.pump(const Duration(milliseconds: 400));
+    await settle(tester);
+  });
+
   testWidgets('no tags yet: the "Add tags" hint opens My tags', (tester) async {
     final profile = FakeProfile()..me['tagIds'] = <int>[];
     await openDiscover(tester, profile: profile, discover: FakeDiscover(people: 3));

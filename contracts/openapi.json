@@ -672,6 +672,43 @@
               "guidelinesUrl",
               "supportUrl"
             ]
+          },
+          "discover": {
+            "type": "object",
+            "properties": {
+              "genderOptions": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "orientationOptions": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "ageMin": {
+                "type": "integer"
+              },
+              "ageMax": {
+                "type": "integer"
+              },
+              "vipOnlyFilters": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "genderOptions",
+              "orientationOptions",
+              "ageMin",
+              "ageMax",
+              "vipOnlyFilters"
+            ],
+            "description": "What the S06 filter sheet offers (the ranking stays on the server)."
           }
         },
         "required": [
@@ -682,7 +719,8 @@
           "maintenance",
           "uploads",
           "onboarding",
-          "legal"
+          "legal",
+          "discover"
         ]
       },
       "AppConfig": {
@@ -1325,6 +1363,60 @@
                 "minimum": 20,
                 "maximum": 5000,
                 "default": 1000
+              },
+              "genderOptions": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "man",
+                    "woman",
+                    "trans-woman",
+                    "trans-man",
+                    "non-binary"
+                  ]
+                },
+                "minItems": 1,
+                "default": [
+                  "man",
+                  "woman",
+                  "trans-woman",
+                  "trans-man",
+                  "non-binary"
+                ]
+              },
+              "orientationOptions": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 40,
+                  "pattern": "^[a-z][a-z0-9-]*$"
+                },
+                "maxItems": 20,
+                "default": [
+                  "straight",
+                  "gay",
+                  "lesbian",
+                  "bisexual",
+                  "pansexual",
+                  "asexual",
+                  "queer"
+                ]
+              },
+              "vipOnlyFilters": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "nearby",
+                    "countries",
+                    "genders",
+                    "orientations",
+                    "age",
+                    "online"
+                  ]
+                },
+                "default": []
               }
             },
             "default": {}
@@ -4457,6 +4549,444 @@
         },
         "required": [
           "count"
+        ]
+      },
+      "DiscoverPreviewUser": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "handle": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "displayName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "countryCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "hasLocation": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "handle",
+          "displayName",
+          "countryCode",
+          "hasLocation"
+        ]
+      },
+      "DiscoverPreviewUsers": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiscoverPreviewUser"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "DiscoverPreviewBody": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "filters": {
+            "type": "object",
+            "properties": {
+              "nearby": {
+                "type": "boolean"
+              },
+              "countries": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 2,
+                  "maxLength": 2
+                },
+                "maxItems": 50
+              },
+              "genders": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "man",
+                    "woman",
+                    "trans-woman",
+                    "trans-man",
+                    "non-binary"
+                  ]
+                },
+                "maxItems": 10
+              },
+              "orientations": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                "maxItems": 20
+              },
+              "minAge": {
+                "type": "integer",
+                "minimum": 18,
+                "maximum": 120
+              },
+              "maxAge": {
+                "type": "integer",
+                "minimum": 18,
+                "maximum": 120
+              },
+              "online": {
+                "type": "boolean"
+              }
+            }
+          },
+          "discover": {
+            "type": "object",
+            "properties": {
+              "weights": {
+                "type": "object",
+                "properties": {
+                  "sharedTags": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 10,
+                    "default": 3
+                  },
+                  "online": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 10,
+                    "default": 2
+                  },
+                  "recentlyActive": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 10,
+                    "default": 1
+                  },
+                  "sameLanguage": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 10,
+                    "default": 1
+                  },
+                  "newMember": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 10,
+                    "default": 0.5
+                  },
+                  "sameVibe": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 10,
+                    "default": 1
+                  },
+                  "sameIntent": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 10,
+                    "default": 1.5
+                  },
+                  "completeness": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 10,
+                    "default": 0.5
+                  },
+                  "seenRecently": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 10,
+                    "default": 2
+                  }
+                },
+                "default": {}
+              },
+              "activeDays": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 365,
+                "default": 30
+              },
+              "nearbyRadiusKm": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 500,
+                "default": 25
+              },
+              "ageMin": {
+                "type": "integer",
+                "minimum": 18,
+                "maximum": 99,
+                "default": 18
+              },
+              "ageMax": {
+                "type": "integer",
+                "minimum": 18,
+                "maximum": 120,
+                "default": 99
+              },
+              "newMemberHours": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1440,
+                "default": 72
+              },
+              "seenRecentlyHours": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 720,
+                "default": 24
+              },
+              "maxSameCountryInRow": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 20,
+                "default": 3
+              },
+              "twoWayPreference": {
+                "type": "boolean",
+                "default": true
+              },
+              "cacheSeconds": {
+                "type": "integer",
+                "minimum": 10,
+                "maximum": 3600,
+                "default": 300
+              },
+              "maxResults": {
+                "type": "integer",
+                "minimum": 20,
+                "maximum": 5000,
+                "default": 1000
+              },
+              "genderOptions": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "man",
+                    "woman",
+                    "trans-woman",
+                    "trans-man",
+                    "non-binary"
+                  ]
+                },
+                "minItems": 1,
+                "default": [
+                  "man",
+                  "woman",
+                  "trans-woman",
+                  "trans-man",
+                  "non-binary"
+                ]
+              },
+              "orientationOptions": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 40,
+                  "pattern": "^[a-z][a-z0-9-]*$"
+                },
+                "maxItems": 20,
+                "default": [
+                  "straight",
+                  "gay",
+                  "lesbian",
+                  "bisexual",
+                  "pansexual",
+                  "asexual",
+                  "queer"
+                ]
+              },
+              "vipOnlyFilters": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "nearby",
+                    "countries",
+                    "genders",
+                    "orientations",
+                    "age",
+                    "online"
+                  ]
+                },
+                "default": []
+              }
+            },
+            "default": {},
+            "description": "The Discover settings to try (the form, saved or not)."
+          }
+        },
+        "required": [
+          "userId"
+        ]
+      },
+      "DiscoverPreview": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "description": "Everyone these settings and filters give."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "rank": {
+                  "type": "integer"
+                },
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "handle": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "displayName": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "age": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "gender": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "country": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "flag": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "name",
+                    "flag"
+                  ]
+                },
+                "avatar": {
+                  "$ref": "#/components/schemas/Avatar"
+                },
+                "online": {
+                  "type": "boolean"
+                },
+                "commonTagCount": {
+                  "type": "integer"
+                },
+                "score": {
+                  "type": "number"
+                },
+                "parts": {
+                  "type": "object",
+                  "properties": {
+                    "sharedTags": {
+                      "type": "number"
+                    },
+                    "online": {
+                      "type": "number"
+                    },
+                    "recentlyActive": {
+                      "type": "number"
+                    },
+                    "sameLanguage": {
+                      "type": "number"
+                    },
+                    "newMember": {
+                      "type": "number"
+                    },
+                    "sameVibe": {
+                      "type": "number"
+                    },
+                    "sameIntent": {
+                      "type": "number"
+                    },
+                    "completeness": {
+                      "type": "number"
+                    },
+                    "seenRecently": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "sharedTags",
+                    "online",
+                    "recentlyActive",
+                    "sameLanguage",
+                    "newMember",
+                    "sameVibe",
+                    "sameIntent",
+                    "completeness",
+                    "seenRecently"
+                  ]
+                }
+              },
+              "required": [
+                "rank",
+                "id",
+                "handle",
+                "displayName",
+                "age",
+                "gender",
+                "country",
+                "avatar",
+                "online",
+                "commonTagCount",
+                "score",
+                "parts"
+              ]
+            },
+            "description": "The first 50, in order."
+          }
+        },
+        "required": [
+          "count",
+          "items"
         ]
       }
     },
@@ -10478,8 +11008,8 @@
                 "enum": [
                   "man",
                   "woman",
-                  "trans-man",
                   "trans-woman",
+                  "trans-man",
                   "non-binary"
                 ]
               },
@@ -10660,8 +11190,8 @@
                 "enum": [
                   "man",
                   "woman",
-                  "trans-man",
                   "trans-woman",
+                  "trans-man",
                   "non-binary"
                 ]
               },
@@ -10765,6 +11295,181 @@
           },
           "422": {
             "description": "LOCATION_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (RATE_LIMITED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/discover/users": {
+      "get": {
+        "tags": [
+          "discover"
+        ],
+        "description": "Permission: config.edit",
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "operationId": "adminDiscoverUsers",
+        "summary": "People to preview as: search by username or name (onboarded only, 10 at most).",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            },
+            "required": true,
+            "name": "q",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matches",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscoverPreviewUsers"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (RATE_LIMITED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/discover/preview": {
+      "post": {
+        "tags": [
+          "discover"
+        ],
+        "description": "Permission: config.edit",
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "operationId": "adminDiscoverPreview",
+        "summary": "A user's Discover list with the given settings (unsaved ones too), with each score's parts.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DiscoverPreviewBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The ranked list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscoverPreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "LOCATION_REQUIRED (nearby, user has none)",
             "content": {
               "application/json": {
                 "schema": {

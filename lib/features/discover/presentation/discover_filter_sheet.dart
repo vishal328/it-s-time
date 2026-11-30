@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/vibra_typography.dart';
 import '../../../core/ui/vibra_button.dart';
@@ -29,7 +30,19 @@ Future<void> showDiscoverFilterSheet(BuildContext context, WidgetRef ref) => sho
   context,
   title: context.t('filter.title'),
   scrollable: false,
-  builder: (_) => DiscoverFilterSheet(initial: ref.read(discoverFiltersProvider).value ?? DiscoverFilters.initial),
+  builder: (_) {
+    final f = ref.read(discoverFiltersProvider).value ?? DiscoverFilters.initial;
+    final offered = ref.read(configProvider).value?.config.discover;
+    // A choice the admin no longer offers is dropped from the draft (the server ignores it anyway).
+    return DiscoverFilterSheet(
+      initial: offered == null
+          ? f
+          : f.copyWith(
+              genders: f.genders.where(offered.genderOptions.contains).toList(),
+              orientations: f.orientations.where(offered.orientationOptions.contains).toList(),
+            ),
+    );
+  },
 );
 
 /// The applied filters as chip labels (prototype filterSummary()).
@@ -152,6 +165,10 @@ class _DiscoverFilterSheetState extends ConsumerState<DiscoverFilterSheet> {
   Widget build(BuildContext context) {
     final c = context.colors;
     final d = _draft;
+    // The options the admin offers (System → Discover); the built-in lists until the config loads.
+    final offered = ref.watch(configProvider).value?.config.discover;
+    final genders = offered?.genderOptions ?? showMeOptions;
+    final orientations = offered?.orientationOptions ?? orientationOptions;
     final countries = ref.watch(countriesProvider).value;
     final n = _count;
     final showLabel = n == null
@@ -212,7 +229,7 @@ class _DiscoverFilterSheetState extends ConsumerState<DiscoverFilterSheet> {
                       selected: d.genders.isEmpty,
                       onTap: () => _set(d.copyWith(genders: const [])),
                     ),
-                    for (final g in showMeOptions)
+                    for (final g in genders)
                       VibraChip(
                         key: Key('filter-gender-$g'),
                         label: context.t('filter.gender.$g'),
@@ -232,7 +249,7 @@ class _DiscoverFilterSheetState extends ConsumerState<DiscoverFilterSheet> {
                       selected: d.orientations.isEmpty,
                       onTap: () => _set(d.copyWith(orientations: const [])),
                     ),
-                    for (final o in orientationOptions)
+                    for (final o in orientations)
                       VibraChip(
                         key: Key('filter-orientation-$o'),
                         label: orientationLabel(ref, o),

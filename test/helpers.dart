@@ -67,6 +67,7 @@ Map<String, Object?> publicConfig({
   String minAndroid = '1.0.0',
   Map<String, bool> features = const {'discover': true, 'explore': true},
   Map<String, bool> login = const {'google': true, 'apple': true, 'email': false},
+  List<String> discoverGenders = const ['man', 'woman', 'trans-woman', 'trans-man', 'non-binary'],
 }) => {
   'version': version,
   'features': features,
@@ -89,6 +90,13 @@ Map<String, Object?> publicConfig({
     'privacyUrl': 'https://vibra.test/privacy',
     'guidelinesUrl': 'https://vibra.test/guidelines',
     'supportUrl': 'https://vibra.test/support',
+  },
+  'discover': {
+    'genderOptions': discoverGenders,
+    'orientationOptions': ['straight', 'gay', 'lesbian', 'bisexual', 'pansexual', 'asexual', 'queer'],
+    'ageMin': 18,
+    'ageMax': 99,
+    'vipOnlyFilters': <Object?>[],
   },
 };
 
