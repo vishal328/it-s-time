@@ -66,6 +66,8 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
       // Success changes the session; the router then opens onboarding or Home.
       await (method == SignInMethod.google ? session.signInWithGoogle() : session.signInWithApple());
     } catch (e) {
+      // The toast stays generic; the reason (SDK code, missing setting) goes to the debug log.
+      debugPrint('Sign-in with ${method.name} failed: $e');
       if (mounted) VibraToast.show(context, context.t(signInErrorKey(e)));
     } finally {
       if (mounted) setState(() => _busy = null);

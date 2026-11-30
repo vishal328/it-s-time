@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vibra_app/core/l10n/l10n.dart';
 import 'package:vibra_app/core/theme/app_colors.dart';
@@ -115,6 +116,10 @@ void main() {
     await tester.tap(find.text('toast'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Saved'), findsOneWidget);
+    // Drawn on the root overlay: it must not fall back to the no-Material style (yellow, underlined).
+    final saved = tester.renderObject<RenderParagraph>(find.text('Saved')).text.style!;
+    expect(saved.decoration, isNot(TextDecoration.underline));
+    expect(saved.decorationStyle, isNot(TextDecorationStyle.double));
     await tester.pump(VibraToast.duration);
     expect(find.text('Saved'), findsNothing);
   });

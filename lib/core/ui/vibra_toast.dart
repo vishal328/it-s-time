@@ -47,13 +47,18 @@ class _ToastView extends StatelessWidget {
           tween: Tween(begin: 0, end: 1),
           duration: const Duration(milliseconds: 250),
           builder: (_, t, child) => Opacity(opacity: t, child: Transform.translate(offset: Offset(0, -20 * (1 - t)), child: child)),
-          child: Center(
-            child: Semantics(
-              liveRegion: true,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                decoration: BoxDecoration(color: c.toast, borderRadius: BorderRadius.circular(14)),
-                child: Text(message, style: VibraType.label.copyWith(color: c.onPrimary)),
+          // The root overlay has no Material above it: without this the text gets Flutter's fallback
+          // style (yellow, double underline).
+          child: Material(
+            type: MaterialType.transparency,
+            child: Center(
+              child: Semantics(
+                liveRegion: true,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                  decoration: BoxDecoration(color: c.toast, borderRadius: BorderRadius.circular(14)),
+                  child: Text(message, style: VibraType.label.copyWith(color: c.onPrimary)),
+                ),
               ),
             ),
           ),
