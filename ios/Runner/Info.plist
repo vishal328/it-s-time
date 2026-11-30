@@ -76,5 +76,22 @@
 		</array>
 		<key>UIStatusBarHidden</key>
 		<false/>
+		<!-- Share links (P-05): vibra://app/u/{username}; https://vibra.app/u/... comes through
+		     Associated Domains (Runner.entitlements). -->
+		<key>FlutterDeepLinkingEnabled</key>
+		<true/>
+		<key>CFBundleURLTypes</key>
+		<array>
+			<dict>
+				<key>CFBundleTypeRole</key>
+				<string>Viewer</string>
+				<key>CFBundleURLName</key>
+				<string>app.vibra.links</string>
+				<key>CFBundleURLSchemes</key>
+				<array>
+					<string>vibra</string>
+				</array>
+			</dict>
+		</array>
 	</dict>
 </plist>

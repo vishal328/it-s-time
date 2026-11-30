@@ -173,6 +173,18 @@ const Map<String, String> stringsEn = {
   'profile.error.bioLength': 'Your bio can be up to 150 characters.',
   'profile.error.generic': "A change didn't save. Please try again.",
 
+  // S07 another person's profile.
+  'userProfile.posts': 'Posts',
+  'userProfile.more': 'More',
+  'userProfile.share': 'Share profile',
+  'userProfile.linkCopied': 'Profile link copied',
+  'userProfile.cancel': 'Cancel',
+  'userProfile.commonOne': '🎯 {n} tag in common',
+  'userProfile.commonMany': '🎯 {n} tags in common',
+  'userProfile.commonBody': 'Highlighted in purple below — great conversation starters!',
+  'userProfile.notFound': "This profile isn't available",
+  'userProfile.notFoundBody': 'The link may be old, or the person is no longer on Vibra.',
+
   // Bottom tab bar (prototype nav).
   'tab.home': 'Home',
   'tab.explore': 'Explore',

@@ -28,6 +28,17 @@ class AppColors extends ThemeExtension<AppColors> {
   /// Welcome's floating avatars: 0 10px 30px rgba(40,10,90,.25). Same in both themes.
   static const welcomeAvatarShadow = BoxShadow(color: Color(0x40280A5A), offset: Offset(0, 10), blurRadius: 30);
 
+  /// Gender badge (.gender.f / .m / .n): background and symbol colours. Same in both themes.
+  static const genderBadge = <String, (Color, Color)>{
+    'f': (Color(0xFFFDE7F1), Color(0xFFF472B6)),
+    'm': (Color(0xFFE0EEFF), Color(0xFF3B82F6)),
+    'n': (Color(0xFFF3E8FF), Color(0xFF9333EA)),
+  };
+
+  /// "N tags in common" card (#F0FDF4, text #16A34A).
+  static const commonCardBg = Color(0xFFF0FDF4);
+  static const commonCardText = Color(0xFF16A34A);
+
   /// Profile hero rb on the gradient (.hero .bar .rb): white 22 %.
   static const heroButton = Color(0x38FFFFFF);
 

@@ -27,6 +27,22 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- Share links (P-05): https://vibra.app/u/{username} opens the profile in the app
+                 (verified App Link: vibra.app serves /.well-known/assetlinks.json, W-03). -->
+            <meta-data android:name="flutter_deeplinking_enabled" android:value="true" />
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="vibra.app" android:pathPrefix="/u/" />
+            </intent-filter>
+            <!-- vibra://app/u/{username}: the same link without the website (testing, QR codes). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="vibra" android:host="app" />
+            </intent-filter>
         </activity>
         <!-- Sign in with Apple on Android: Apple's web page returns through the API's
              /auth/apple/callback, which redirects to signinwithapple://callback in this app. -->

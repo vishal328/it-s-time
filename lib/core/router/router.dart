@@ -12,6 +12,7 @@ import '../../features/onboarding/presentation/onboarding_page.dart';
 import '../../features/profile/presentation/edit_profile_screen.dart';
 import '../../features/profile/presentation/my_profile_screen.dart';
 import '../../features/profile/presentation/my_tags_screen.dart';
+import '../../features/profile/presentation/user_profile_screen.dart';
 import '../../features/dev/component_gallery.dart';
 import '../../features/dev/media_upload_test_screen.dart';
 import '../../features/dev/push_test_screen.dart';
@@ -45,8 +46,35 @@ const onboardingOrder = ['details', 'avatar', 'tags', 'vibe', 'done'];
 /// Where a signed-in user starts: their onboarding step, or Home when it is done.
 String startRoute(StoredUser user) => user.onboarded ? Routes.home : Routes.onboarding(user.onboardingStep);
 
+/// Links that open content (share links); kept while the person signs in or finishes onboarding.
+bool isContentLink(String location) => location.startsWith('/u/') || location.startsWith('/users/');
+
+/// A content link that arrived before the app could open it.
+class PendingLink {
+  String? location;
+}
+
 /// The redirect, separate so it can be tested without widgets.
-String? redirectFor({required LaunchStatus launch, required Session session, required String location}) {
+String? redirectFor({
+  required LaunchStatus launch,
+  required Session session,
+  required String location,
+  PendingLink? pending,
+}) {
+  final result = _redirect(launch: launch, session: session, location: location);
+  if (pending == null) return result;
+  // Remember a share link the person could not open yet; open it once they are in.
+  if (result != null && isContentLink(location)) pending.location = location;
+  final ready = session.status == SessionStatus.signedIn && session.user!.onboarded && launch == LaunchStatus.ready;
+  if (ready && pending.location != null && (result == Routes.home || location == Routes.home)) {
+    final target = pending.location;
+    pending.location = null;
+    return target;
+  }
+  return result;
+}
+
+String? _redirect({required LaunchStatus launch, required Session session, required String location}) {
   final gate = switch (launch) {
     LaunchStatus.loading => Routes.launch,
     LaunchStatus.maintenance => Routes.maintenance,
@@ -94,12 +122,17 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref.onDispose(launch.dispose);
   ref.onDispose(session.dispose);
   final isDev = ref.watch(envProvider).isDev;
+  final pending = PendingLink();
 
   return GoRouter(
     initialLocation: Routes.launch,
     refreshListenable: Listenable.merge([launch, session]),
-    redirect: (_, state) =>
-        redirectFor(launch: launch.value, session: session.value, location: state.matchedLocation),
+    redirect: (_, state) => redirectFor(
+      launch: launch.value,
+      session: session.value,
+      location: state.matchedLocation,
+      pending: pending,
+    ),
     routes: [
       GoRoute(path: Routes.launch, builder: (_, _) => const VibraLoadingScreen()),
       GoRoute(path: Routes.maintenance, builder: (_, _) => const MaintenanceScreen()),
@@ -114,6 +147,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       // and other builds My profile.
       GoRoute(path: Routes.home, builder: (_, _) => isDev ? const ComponentGallery() : const MyProfileScreen()),
       GoRoute(path: Routes.profile, builder: (_, _) => const MyProfileScreen()),
+      // S07: from lists by ID, from share links (vibra.app/u/{username}) by username.
+      GoRoute(path: '/users/:id', builder: (_, state) => UserProfileScreen(userId: state.pathParameters['id'])),
+      GoRoute(path: '/u/:handle', builder: (_, state) => UserProfileScreen(handle: state.pathParameters['handle'])),
       GoRoute(path: '/profile/edit', builder: (_, _) => const EditProfileScreen()),
       GoRoute(path: '/profile/tags', builder: (_, _) => const MyTagsScreen()),
       GoRoute(path: '/profile/tags/:category', builder: (_, state) => CategoryTagsScreen(categoryKey: state.pathParameters['category']!)),

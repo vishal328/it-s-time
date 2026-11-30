@@ -1,0 +1,316 @@
+// S07 · Another person's profile (prototype `profile`): the hero in their avatar colour, name, flag,
+// age and gender sign, identity and orientation (only when they show them), @handle · city, country,
+// bio, vibe, stat cards, "N tags in common" and their tags with yours highlighted. ⋯ → Share profile.
+// Chat, Follow, the online dot, Report and Block appear with their tickets (C-01, E-01, D-01, S-01).
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../core/api/api_client.dart';
+import '../../../core/api/generated/vibra_api.dart';
+import '../../../core/l10n/l10n.dart';
+import '../../../core/providers.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/vibra_typography.dart';
+import '../../../core/ui/vibra_button.dart';
+import '../../../core/ui/vibra_icons.dart';
+import '../../../core/ui/vibra_loader.dart';
+import '../../../core/ui/vibra_sheet.dart';
+import '../../../core/ui/vibra_toast.dart';
+import '../../avatar/vibra_avatar.dart';
+import '../../tags/data/tag_catalog_repository.dart';
+import 'tags_section.dart';
+
+/// The public share link for a username.
+String profileLink(String handle) => 'https://vibra.app/u/$handle';
+
+/// Riverpod retries failed providers by default; a refusal (404 not found, 403) will not change, so
+/// only network and server errors are retried (briefly).
+Duration? retryOnlyTransient(int count, Object error) {
+  final status = error is ApiException ? error.status : null;
+  if (status != null && status >= 400 && status < 500) return null;
+  return count < 3 ? Duration(milliseconds: 400 * (1 << count)) : null;
+}
+
+/// A profile by user ID or by username (share links).
+final userProfileProvider = FutureProvider.autoDispose.family<UserProfile, ({String? id, String? handle})>(retry: retryOnlyTransient, (ref, key) async {
+  final api = ref.watch(apiProvider).profile;
+  try {
+    final res = key.id != null ? await api.getUser(id: key.id!) : await api.getUserByHandle(handle: key.handle!);
+    return res.data!;
+  } on DioException catch (e) {
+    throw ApiException.from(e);
+  }
+});
+
+/// darker(hex, .7) like the prototype's shade(): each channel times f.
+Color _shade(Color c, double f) => Color.from(alpha: 1, red: c.r * f, green: c.g * f, blue: c.b * f);
+Color _hex(String hex) => Color(int.parse('FF${hex.substring(1)}', radix: 16));
+
+class UserProfileScreen extends ConsumerWidget {
+  const UserProfileScreen({super.key, this.userId, this.handle});
+  final String? userId;
+  final String? handle;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    final async = ref.watch(userProfileProvider((id: userId, handle: handle)));
+    final p = async.value;
+    if (p == null) {
+      final notFound = async.error is ApiException && (async.error! as ApiException).status == 404;
+      return Scaffold(
+        backgroundColor: c.bg,
+        appBar: AppBar(backgroundColor: c.bg, surfaceTintColor: c.bg, leading: IconButton(icon: const VIcon(VIcons.back), onPressed: () => _back(context))),
+        body: Center(
+          child: async.hasError
+              ? notFound
+                  ? Padding(
+                      padding: const EdgeInsets.all(32),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(context.t('userProfile.notFound'), style: VibraType.titleSmall.copyWith(color: c.ink), textAlign: TextAlign.center),
+                          const SizedBox(height: 6),
+                          Text(context.t('userProfile.notFoundBody'), style: VibraType.body.copyWith(color: c.muted), textAlign: TextAlign.center),
+                        ],
+                      ),
+                    )
+                  : VibraButton(label: context.t('common.retry'), variant: VibraButtonVariant.ghost, expand: false, onPressed: () => ref.invalidate(userProfileProvider((id: userId, handle: handle))))
+              : const VibraLoader(),
+        ),
+      );
+    }
+    final catalog = ref.watch(tagCatalogProvider).value;
+    final avatar = AvatarConfig.fromJson(p.avatar.toJson());
+    final base = _hex(avatar.color);
+    final top = MediaQuery.paddingOf(context).top;
+    final shown = p.tagIds.toSet();
+
+    // Identity and orientation lines and the gender sign, only from categories the person shows.
+    String labelsOf(String cat) =>
+        catalog?.categories.where((x) => x.key == cat).expand((x) => x.tags).where((t) => shown.contains(t.id)).map((t) => t.label).join(', ') ?? '';
+    final identity = labelsOf('identity');
+    final orientation = labelsOf('sexuality');
+    final identityKeys = catalog?.categories.where((x) => x.key == 'identity').expand((x) => x.tags).where((t) => shown.contains(t.id)).map((t) => t.key).toSet() ?? {};
+    final gender = identityKeys.contains('woman') || identityKeys.contains('trans-woman')
+        ? 'f'
+        : identityKeys.contains('man') || identityKeys.contains('trans-man')
+            ? 'm'
+            : identityKeys.contains('non-binary') || identityKeys.contains('genderqueer') || identityKeys.contains('agender')
+                ? 'n'
+                : null;
+    final place = [
+      '@${p.handle ?? ''}',
+      [if (p.city != null && p.city!.isNotEmpty) p.city!, if (p.country != null) p.country!.name].join(', '),
+    ].where((x) => x.isNotEmpty).join(' · ');
+
+    return Scaffold(
+      backgroundColor: c.bg,
+      body: ListView(
+        padding: EdgeInsets.zero,
+        children: [
+          Container(
+            key: const Key('user-hero'),
+            padding: EdgeInsets.fromLTRB(16, top + 4, 16, 70),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [base, _shade(base, .7)]),
+              borderRadius: const BorderRadius.vertical(bottom: Radius.circular(34)),
+            ),
+            child: Row(
+              children: [
+                _HeroButton(icon: VIcons.back, label: context.t('common.back'), onTap: () => _back(context)),
+                const Spacer(),
+                _HeroButton(key: const Key('user-more'), icon: VIcons.more, label: context.t('userProfile.more'), onTap: () => _more(context, p)),
+              ],
+            ),
+          ),
+          Transform.translate(
+            offset: const Offset(0, -62),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Column(
+                children: [
+                  Container(
+                    decoration: BoxDecoration(shape: BoxShape.circle, color: c.card, border: Border.all(color: c.bg, width: 5)),
+                    child: VibraAvatar(avatar, size: 116),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          [if (p.country != null) p.country!.flag, '${p.displayName ?? ''}${p.age != null ? ', ${p.age}' : ''}'].join(' '),
+                          style: VibraType.titleMedium.copyWith(color: c.ink),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                      if (gender != null) ...[const SizedBox(width: 8), _GenderSign(gender)],
+                    ],
+                  ),
+                  if (identity.isNotEmpty || orientation.isNotEmpty)
+                    Text(
+                      [if (identity.isNotEmpty) identity, if (orientation.isNotEmpty) orientation].join(' · '),
+                      key: const Key('user-identity'),
+                      style: VibraType.bodySmall.copyWith(color: c.muted, fontWeight: FontWeight.w700),
+                    ),
+                  Text(place, style: VibraType.bodySmall.copyWith(color: c.muted, fontWeight: FontWeight.w600), textAlign: TextAlign.center),
+                  if (p.bio != null) ...[
+                    const SizedBox(height: 8),
+                    Text(p.bio!, style: VibraType.bodyLarge.copyWith(color: c.ink), textAlign: TextAlign.center),
+                  ],
+                  if (p.vibe != null) ...[
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                      decoration: BoxDecoration(color: c.vibePillBg, borderRadius: BorderRadius.circular(8)),
+                      child: Text('${p.vibe!.emoji} ${p.vibe!.label}', style: VibraType.bodySmall.copyWith(color: c.vibePillText, fontWeight: FontWeight.w800)),
+                    ),
+                  ],
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      for (final (i, (n, key)) in [
+                        (p.counters.followers, 'profile.followers'),
+                        (p.counters.following, 'profile.following'),
+                        (p.counters.posts, 'userProfile.posts'),
+                      ].indexed) ...[
+                        if (i > 0) const SizedBox(width: 10),
+                        Expanded(child: _Stat(value: n, label: context.t(key))),
+                      ],
+                    ],
+                  ),
+                  if (p.commonTagIds.isNotEmpty) ...[
+                    const SizedBox(height: 14),
+                    Container(
+                      key: const Key('user-common'),
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                      decoration: BoxDecoration(color: AppColors.commonCardBg, borderRadius: BorderRadius.circular(22)),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            context.t(p.commonTagIds.length == 1 ? 'userProfile.commonOne' : 'userProfile.commonMany', {'n': '${p.commonTagIds.length}'}),
+                            style: VibraType.bodyStrong.copyWith(color: AppColors.commonCardText, fontWeight: FontWeight.w800),
+                          ),
+                          Text(context.t('userProfile.commonBody'), style: VibraType.bodySmall.copyWith(color: c.muted)),
+                        ],
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 14),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: c.card,
+                      borderRadius: BorderRadius.circular(22),
+                      boxShadow: [BoxShadow(color: c.shadow, blurRadius: 14, offset: const Offset(0, 2))],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(context.t('profile.tags'), style: VibraType.headline.copyWith(color: c.ink)),
+                        const SizedBox(height: 12),
+                        if (catalog != null) TagsSection(catalog: catalog, tagIds: p.tagIds, common: p.commonTagIds.toSet()),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 30),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _back(BuildContext context) => context.canPop() ? context.pop() : context.go('/');
+
+  Future<void> _more(BuildContext context, UserProfile p) => showVibraSheet<void>(
+    context,
+    builder: (sheet) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        VibraSheetOption(
+          key: const Key('user-share'),
+          label: context.t('userProfile.share'),
+          onTap: () async {
+            Navigator.of(sheet).pop();
+            await Clipboard.setData(ClipboardData(text: profileLink(p.handle ?? '')));
+            if (context.mounted) VibraToast.show(context, context.t('userProfile.linkCopied'));
+          },
+        ),
+        const SizedBox(height: 14),
+        VibraButton(label: context.t('userProfile.cancel'), variant: VibraButtonVariant.white, onPressed: () => Navigator.of(sheet).pop()),
+      ],
+    ),
+  );
+}
+
+class _HeroButton extends StatelessWidget {
+  const _HeroButton({super.key, required this.icon, required this.label, required this.onTap});
+  final VIconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: label,
+    child: GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 42,
+        height: 42,
+        decoration: const BoxDecoration(color: AppColors.heroButton, shape: BoxShape.circle),
+        alignment: Alignment.center,
+        child: VIcon(icon, size: 22, color: context.colors.onPrimary),
+      ),
+    ),
+  );
+}
+
+class _GenderSign extends StatelessWidget {
+  const _GenderSign(this.g);
+  final String g;
+
+  @override
+  Widget build(BuildContext context) {
+    final (bg, fg) = AppColors.genderBadge[g]!;
+    return Container(
+      key: Key('gender-$g'),
+      width: 18,
+      height: 18,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(6)),
+      child: Text(const {'f': '♀', 'm': '♂', 'n': '⚧'}[g]!, style: VibraType.micro.copyWith(color: fg, fontWeight: FontWeight.w900)),
+    );
+  }
+}
+
+class _Stat extends StatelessWidget {
+  const _Stat({required this.value, required this.label});
+  final int value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+      decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(18), boxShadow: [BoxShadow(color: c.shadow, blurRadius: 14, offset: const Offset(0, 2))]),
+      child: Column(
+        children: [
+          Text('$value', style: VibraType.stat.copyWith(color: c.ink)),
+          Text(label, style: VibraType.caption.copyWith(color: c.muted, fontWeight: FontWeight.w700)),
+        ],
+      ),
+    );
+  }
+}

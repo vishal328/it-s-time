@@ -137,6 +137,15 @@ show immediately and wait in a Drift outbox that is sent in order when the API a
 server refuses is dropped, the profile reloaded and the reason shown. Edit profile keeps a local
 draft: only Save sends it, Back changes nothing. Countries come from `GET /catalog/countries`.
 
+## Share links and another person's profile (S07)
+
+- S07 opens at `/users/{id}` (from lists) and `/u/{username}` (share links). Share copies `https://vibra.app/u/{username}`.
+- Android: an autoVerify intent filter for `https://vibra.app/u/` plus the `vibra://app` scheme (AndroidManifest). App Links verify only once vibra.app serves `assetlinks.json` (W-03).
+- iOS: `applinks:vibra.app` in Runner.entitlements (Associated Domains needs the capability on the App ID) and the `vibra` URL scheme in Info.plist. Universal Links need `apple-app-site-association` on vibra.app (W-03).
+- Try it on Android: `adb shell am start -a android.intent.action.VIEW -d "vibra://app/u/<username>"`. On the iOS simulator: `xcrun simctl openurl booted "vibra://app/u/<username>"`.
+- A link opened while signed out or during onboarding is remembered and opens once the person reaches Home.
+- Someone who blocked you, or who does not exist, shows "not available" (the API answers 404 for both).
+
 ## Avatars and Avatar Studio (S15)
 
 Avatars are the 7 option names from the API, drawn by `lib/features/avatar/vibra_avatar.dart`

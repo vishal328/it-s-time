@@ -10,5 +10,10 @@
 	<array>
 		<string>Default</string>
 	</array>
+	<!-- Universal Links for share links (vibra.app serves apple-app-site-association, W-03). -->
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:vibra.app</string>
+	</array>
 </dict>
 </plist>
