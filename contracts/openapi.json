@@ -594,6 +594,25 @@
               "voiceMaxSeconds"
             ]
           },
+          "onboarding": {
+            "type": "object",
+            "properties": {
+              "minAge": {
+                "type": "integer"
+              },
+              "minTags": {
+                "type": "integer"
+              },
+              "vibeHours": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "minAge",
+              "minTags",
+              "vibeHours"
+            ]
+          },
           "legal": {
             "type": "object",
             "properties": {
@@ -625,6 +644,7 @@
           "minAppVersion",
           "maintenance",
           "uploads",
+          "onboarding",
           "legal"
         ]
       },
@@ -783,6 +803,33 @@
                 "minimum": 5,
                 "maximum": 600,
                 "default": 60
+              }
+            },
+            "default": {}
+          },
+          "onboarding": {
+            "type": "object",
+            "properties": {
+              "minAge": {
+                "type": "integer",
+                "minimum": 13,
+                "maximum": 30,
+                "default": 18,
+                "description": "Minimum age to use Vibra"
+              },
+              "minTags": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 30,
+                "default": 0,
+                "description": "Tags needed to finish the tags step (0: may skip)"
+              },
+              "vibeHours": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 168,
+                "default": 24,
+                "description": "How long a vibe shows"
               }
             },
             "default": {}
@@ -2997,6 +3044,277 @@
         "required": [
           "values"
         ]
+      },
+      "OnboardingState": {
+        "type": "object",
+        "properties": {
+          "step": {
+            "type": "string",
+            "enum": [
+              "details",
+              "avatar",
+              "tags",
+              "vibe",
+              "done"
+            ],
+            "description": "Where the user is: open this screen."
+          },
+          "details": {
+            "type": "object",
+            "properties": {
+              "displayName": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "dateOfBirth": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "YYYY-MM-DD; private."
+              },
+              "gender": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "woman",
+                  "man",
+                  "non_binary",
+                  "prefer_not_to_say",
+                  null
+                ]
+              },
+              "handle": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Username, made at the details step."
+              }
+            },
+            "required": [
+              "displayName",
+              "dateOfBirth",
+              "gender",
+              "handle"
+            ]
+          },
+          "avatar": {
+            "$ref": "#/components/schemas/Avatar"
+          },
+          "tagIds": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "vibe": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "emoji": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "expiresAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "key",
+              "emoji",
+              "label",
+              "expiresAt"
+            ]
+          },
+          "vibes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "emoji": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "key",
+                "emoji",
+                "label"
+              ]
+            }
+          },
+          "settings": {
+            "type": "object",
+            "properties": {
+              "minAge": {
+                "type": "integer"
+              },
+              "minTags": {
+                "type": "integer"
+              },
+              "vibeHours": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "minAge",
+              "minTags",
+              "vibeHours"
+            ]
+          }
+        },
+        "required": [
+          "step",
+          "details",
+          "avatar",
+          "tagIds",
+          "vibe",
+          "vibes",
+          "settings"
+        ]
+      },
+      "OnboardingDetailsStep": {
+        "type": "object",
+        "properties": {
+          "step": {
+            "type": "string",
+            "enum": [
+              "details"
+            ]
+          },
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "dateOfBirth": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "gender": {
+            "type": "string",
+            "enum": [
+              "woman",
+              "man",
+              "non_binary",
+              "prefer_not_to_say"
+            ],
+            "description": "\"prefer_not_to_say\" writes no Identity tag."
+          }
+        },
+        "required": [
+          "step",
+          "displayName",
+          "dateOfBirth",
+          "gender"
+        ]
+      },
+      "OnboardingAvatarStep": {
+        "type": "object",
+        "properties": {
+          "step": {
+            "type": "string",
+            "enum": [
+              "avatar"
+            ]
+          },
+          "avatar": {
+            "$ref": "#/components/schemas/Avatar"
+          }
+        },
+        "required": [
+          "step",
+          "avatar"
+        ]
+      },
+      "OnboardingTagsStep": {
+        "type": "object",
+        "properties": {
+          "step": {
+            "type": "string",
+            "enum": [
+              "tags"
+            ]
+          },
+          "tagIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "maxItems": 200
+          }
+        },
+        "required": [
+          "step",
+          "tagIds"
+        ]
+      },
+      "OnboardingVibeStep": {
+        "type": "object",
+        "properties": {
+          "step": {
+            "type": "string",
+            "enum": [
+              "vibe"
+            ]
+          },
+          "vibeKey": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 32,
+            "description": "null: no vibe. Finishes onboarding."
+          }
+        },
+        "required": [
+          "step",
+          "vibeKey"
+        ]
+      },
+      "OnboardingPatch": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/OnboardingDetailsStep"
+          },
+          {
+            "$ref": "#/components/schemas/OnboardingAvatarStep"
+          },
+          {
+            "$ref": "#/components/schemas/OnboardingTagsStep"
+          },
+          {
+            "$ref": "#/components/schemas/OnboardingVibeStep"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "step",
+          "mapping": {
+            "details": "#/components/schemas/OnboardingDetailsStep",
+            "avatar": "#/components/schemas/OnboardingAvatarStep",
+            "tags": "#/components/schemas/OnboardingTagsStep",
+            "vibe": "#/components/schemas/OnboardingVibeStep"
+          }
+        }
       }
     },
     "parameters": {}
@@ -7515,6 +7833,145 @@
           },
           "404": {
             "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/onboarding": {
+      "get": {
+        "operationId": "getOnboarding",
+        "tags": [
+          "onboarding"
+        ],
+        "summary": "Where the user is in onboarding and what they saved so far (resume on any phone).",
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "State",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnboardingState"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "saveOnboardingStep",
+        "tags": [
+          "onboarding"
+        ],
+        "summary": "Save one step (details, avatar, tags, vibe) and move on. Earlier steps may be saved again; later ones are locked.",
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OnboardingPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "New state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnboardingState"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_NAME, INVALID_DATE_OF_BIRTH",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "UNDERAGE (marks identity and devices), AGE_LOCKED, PREMIUM_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STEP_LOCKED, ONBOARDING_DONE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "NAME_NOT_ALLOWED, AVATAR_INVALID, AVATAR_PART_HIDDEN, TAG_UNAVAILABLE, TOO_MANY_TAGS, NOT_ENOUGH_TAGS, VIBE_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (RATE_LIMITED)",
             "content": {
               "application/json": {
                 "schema": {

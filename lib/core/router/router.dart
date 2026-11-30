@@ -7,6 +7,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/auth/presentation/welcome_screen.dart';
 import '../../features/avatar/presentation/avatar_studio_screen.dart';
+import '../../features/avatar/vibra_avatar.dart';
+import '../../features/onboarding/presentation/onboarding_page.dart';
 import '../../features/dev/component_gallery.dart';
 import '../../features/dev/media_upload_test_screen.dart';
 import '../../features/dev/push_test_screen.dart';
@@ -33,6 +35,9 @@ abstract final class Routes {
   static const devGallery = '/dev/gallery';
 }
 
+/// The server's onboarding steps, in order.
+const onboardingOrder = ['details', 'avatar', 'tags', 'vibe', 'done'];
+
 /// Where a signed-in user starts: their onboarding step, or Home when it is done.
 String startRoute(StoredUser user) => user.onboarded ? Routes.home : Routes.onboarding(user.onboardingStep);
 
@@ -55,6 +60,17 @@ String? redirectFor({required LaunchStatus launch, required Session session, req
       final user = session.user!;
       const entry = {Routes.launch, Routes.maintenance, Routes.update, Routes.welcome};
       if (entry.contains(location)) return startRoute(user);
+      final onboardingStep = location.startsWith('${Routes.onboardingPrefix}/') ? location.substring(Routes.onboardingPrefix.length + 1) : null;
+      if (onboardingStep != null) {
+        // Done: only the notifications screen that ends onboarding is left (and the vibe screen while it
+        // moves on to it); Home otherwise.
+        if (user.onboarded) return onboardingStep == 'permissions' || onboardingStep == 'vibe' ? null : Routes.home;
+        // Not done: no skipping ahead of the server's step.
+        final at = onboardingOrder.indexOf(user.onboardingStep);
+        final wanted = onboardingOrder.indexOf(onboardingStep);
+        if (wanted < 0 || wanted > at) return startRoute(user);
+        return null;
+      }
       // Onboarding comes first (its Avatar Studio included); developer screens stay reachable in dev builds.
       if (!user.onboarded &&
           !location.startsWith(Routes.onboardingPrefix) &&
@@ -85,14 +101,16 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.maintenance, builder: (_, _) => const MaintenanceScreen()),
       GoRoute(path: Routes.update, builder: (_, _) => const ForceUpdateScreen()),
       GoRoute(path: Routes.welcome, builder: (_, _) => const WelcomeScreen()),
-      GoRoute(path: Routes.avatarStudio, builder: (_, _) => const AvatarStudioScreen()),
-      // Home (S06) and onboarding (S02–S05) arrive in their tickets. Until then dev builds open the
-      // component gallery and a session screen for the onboarding step.
+      // Draft mode when opened with an avatar (onboarding S03's Customize): Save returns it.
+      GoRoute(
+        path: Routes.avatarStudio,
+        builder: (_, state) => AvatarStudioScreen(initial: state.extra is AvatarConfig ? state.extra! as AvatarConfig : null),
+      ),
+      // Home (S06) arrives in its ticket; until then dev builds open the component gallery.
       GoRoute(path: Routes.home, builder: (_, _) => isDev ? const ComponentGallery() : const VibraLoadingScreen()),
       GoRoute(
         path: '${Routes.onboardingPrefix}/:step',
-        builder: (_, state) =>
-            isDev ? SessionTestScreen(step: state.pathParameters['step']) : const VibraLoadingScreen(),
+        builder: (_, state) => OnboardingPage(step: state.pathParameters['step']!),
       ),
       if (isDev) GoRoute(path: Routes.devMedia, builder: (_, _) => const MediaUploadTestScreen()),
       if (isDev) GoRoute(path: Routes.devPush, builder: (_, _) => const PushTestScreen()),

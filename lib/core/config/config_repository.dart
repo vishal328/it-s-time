@@ -27,6 +27,7 @@ final PublicConfig kDefaultConfig = PublicConfig.fromJson(const {
   'minAppVersion': {'ios': '0.0.0', 'android': '0.0.0'},
   'maintenance': {'enabled': false, 'message': ''},
   'uploads': {'imageMaxBytes': 307200, 'imageMaxDimension': 1600, 'imageFormats': ['webp'], 'voiceMaxSeconds': 60},
+  'onboarding': {'minAge': 18, 'minTags': 0, 'vibeHours': 24},
   'legal': {
     'termsUrl': 'https://vibra.app/terms',
     'privacyUrl': 'https://vibra.app/privacy',

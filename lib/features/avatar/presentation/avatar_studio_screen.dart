@@ -25,10 +25,14 @@ import '../data/avatar_providers.dart';
 import '../vibra_avatar.dart';
 
 class AvatarStudioScreen extends ConsumerStatefulWidget {
-  const AvatarStudioScreen({super.key, this.random});
+  const AvatarStudioScreen({super.key, this.random, this.initial});
 
   /// Tests pass a seeded Random.
   final math.Random? random;
+
+  /// Draft mode (onboarding S03's Customize): start from this avatar, and Save returns the edit to the
+  /// caller (context.pop(config)) instead of calling the API.
+  final AvatarConfig? initial;
 
   @override
   ConsumerState<AvatarStudioScreen> createState() => _AvatarStudioScreenState();
@@ -59,6 +63,10 @@ class _AvatarStudioScreenState extends ConsumerState<AvatarStudioScreen> with Si
   Future<void> _save() async {
     final draft = _draft;
     if (draft == null || _saving) return;
+    if (widget.initial != null) {
+      context.pop(draft);
+      return;
+    }
     setState(() => _saving = true);
     try {
       await ref.read(apiProvider).avatar.updateMyAvatar(body: Avatar.fromJson(draft.toJson()));
@@ -90,7 +98,7 @@ class _AvatarStudioScreenState extends ConsumerState<AvatarStudioScreen> with Si
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final mine = ref.watch(myAvatarProvider);
+    final AsyncValue<AvatarConfig> mine = widget.initial != null ? AsyncData(widget.initial!) : ref.watch(myAvatarProvider);
     final parts = ref.watch(avatarPartsProvider);
     final saved = mine.value;
     if (saved != null && _saved == null) {

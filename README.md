@@ -115,6 +115,19 @@ browser.
 Dev builds without onboarding screens yet (A-03+) open a **Session** screen for the onboarding step,
 with Sign out; the component gallery links to it too.
 
+## Onboarding (S02–S05)
+
+`/onboarding/<step>` shows the server's step (`GET /me/onboarding`); every Continue saves that step
+with `PATCH /me/onboarding` and the session follows, so quitting and reopening lands on the same
+step. Earlier steps can be revisited; later ones redirect back.
+
+- S02 details: name, date of birth (empty until picked; private), gender chips.
+- S03 avatar: rolled once on the phone from the shown, free parts and kept in Drift until saved, so
+  Back or a relaunch never re-rolls it; Shuffle; Customize opens Avatar Studio in draft mode.
+- S04 tags: the admin's onboarding categories from `/catalog/tags` (ETag, kept in Drift), the
+  per-category limit, "Continue · N tags" disabled under `onboarding.minTags`; Skip only when that is 0.
+- S05 vibe (optional), then the notifications step, the welcome toast and Home.
+
 ## Avatars and Avatar Studio (S15)
 
 Avatars are the 7 option names from the API, drawn by `lib/features/avatar/vibra_avatar.dart`

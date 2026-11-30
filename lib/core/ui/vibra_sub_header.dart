@@ -9,7 +9,16 @@ import 'vibra_icons.dart';
 import 'vibra_loader.dart';
 
 class VibraSubHeader extends StatelessWidget {
-  const VibraSubHeader({super.key, required this.title, required this.onBack, this.actionLabel, this.onAction, this.busy = false});
+  const VibraSubHeader({
+    super.key,
+    required this.title,
+    required this.onBack,
+    this.actionLabel,
+    this.onAction,
+    this.busy = false,
+    this.trailing,
+    this.bottomPadding = 12,
+  });
 
   final String title;
   final VoidCallback onBack;
@@ -19,11 +28,15 @@ class VibraSubHeader extends StatelessWidget {
   /// Shows VibraDots in place of the action while it runs.
   final bool busy;
 
+  /// Anything else on the right (onboarding's "2/4").
+  final Widget? trailing;
+  final double bottomPadding;
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+      padding: EdgeInsets.fromLTRB(16, 4, 16, bottomPadding),
       child: Row(
         children: [
           Semantics(
@@ -46,6 +59,7 @@ class VibraSubHeader extends StatelessWidget {
           ),
           const SizedBox(width: 12),
           Expanded(child: Text(title, style: VibraType.titleSmall.copyWith(color: c.ink))),
+          ?trailing,
           if (actionLabel != null)
             busy
                 ? Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: VibraDots(dotSize: 6, color: c.primary))

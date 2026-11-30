@@ -13,6 +13,8 @@ abstract final class VibraType {
   static const statLarge = TextStyle(fontFamily: family, fontSize: 34, fontWeight: FontWeight.w800, letterSpacing: -0.8, height: 1.1); // VIP / wallet big numbers
   static const titleLarge = TextStyle(fontFamily: family, fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.6, height: 1.1); // tab screen titles (Discover, Chats)
   static const titleMedium = TextStyle(fontFamily: family, fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -0.4, height: 1.2); // profile name
+  static const onboardingTitle = TextStyle(fontFamily: family, fontSize: 27, fontWeight: FontWeight.w800, letterSpacing: -0.5, height: 1.2); // .ob-title
+  static const fieldLabel = TextStyle(fontFamily: family, fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: 0.5, height: 1.3); // label.lb (uppercase)
   static const lead = TextStyle(fontFamily: family, fontSize: 20, fontWeight: FontWeight.w700, letterSpacing: 0, height: 1.26); // welcome tagline
   static const bodyLarge = TextStyle(fontFamily: family, fontSize: 16, fontWeight: FontWeight.w400, letterSpacing: 0, height: 1.26); // welcome subline
   static const titleSmall = TextStyle(fontFamily: family, fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -0.3, height: 1.25); // sub-page header, sheet title

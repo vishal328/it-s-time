@@ -110,6 +110,15 @@ class SessionController extends Notifier<Session> {
     state = Session.signedOut;
   }
 
+  /// Onboarding moved on (A-04): the saved summary and the router follow.
+  Future<void> setOnboardingStep(String step) async {
+    final user = state.user;
+    if (user == null || user.onboardingStep == step) return;
+    final next = StoredUser(id: user.id, onboardingStep: step, displayName: user.displayName);
+    await _store.writeUser(next);
+    state = Session.signedIn(next);
+  }
+
   /// The API refused the refresh token (signed out elsewhere, reuse, ban): back to Welcome.
   void ended() {
     if (state.status != SessionStatus.signedOut) state = Session.signedOut;

@@ -44,5 +44,15 @@ void main() {
     expect(go('/onboarding/avatar', session: avatar), isNull);
     // Developer screens stay reachable in dev builds.
     expect(go('/dev/session', session: avatar), isNull);
+    // No skipping ahead; earlier steps stay open.
+    expect(go('/onboarding/vibe', session: avatar), '/onboarding/avatar');
+    expect(go('/onboarding/details', session: avatar), isNull);
+    expect(go('/onboarding/permissions', session: avatar), '/onboarding/avatar');
+    expect(go('/me/avatar', session: avatar), isNull);
+  });
+
+  test('onboarding done: the notifications step is open, other steps go Home', () {
+    expect(go('/onboarding/permissions'), isNull);
+    expect(go('/onboarding/details'), Routes.home);
   });
 }

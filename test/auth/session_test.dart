@@ -5,7 +5,9 @@ import 'package:vibra_app/core/auth/session.dart';
 import 'package:vibra_app/core/storage/secure_store.dart';
 import 'package:vibra_app/features/auth/presentation/welcome_screen.dart';
 import 'package:vibra_app/features/dev/component_gallery.dart';
+import 'package:vibra_app/core/router/router.dart';
 import 'package:vibra_app/features/dev/session_test_screen.dart';
+import 'package:vibra_app/features/onboarding/presentation/onboarding_page.dart';
 
 import '../helpers.dart';
 
@@ -43,8 +45,7 @@ void main() {
       signedInAs: saved,
       refresh: () => FakeResponse(200, authSession(const StoredUser(id: 'u2', onboardingStep: 'tags'))),
     );
-    expect(find.byType(SessionTestScreen), findsOneWidget);
-    expect(find.text('tags'), findsOneWidget);
+    expect(find.byWidgetPredicate((w) => w is OnboardingPage && w.step == 'tags'), findsOneWidget);
     expect(app.container.read(sessionProvider).user!.onboardingStep, 'tags');
     expect((await store.readUser())!.onboardingStep, 'tags');
   });
@@ -102,6 +103,9 @@ void main() {
       store: store,
       signedInAs: const StoredUser(id: 'u3', onboardingStep: 'vibe'),
     );
+    expect(find.byWidgetPredicate((w) => w is OnboardingPage && w.step == 'vibe'), findsOneWidget);
+    app.container.read(routerProvider).push('/dev/session');
+    await settle(tester);
     expect(find.byType(SessionTestScreen), findsOneWidget);
     await tester.tap(find.text('Sign out'));
     await settle(tester);

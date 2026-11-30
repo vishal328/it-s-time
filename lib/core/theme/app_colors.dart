@@ -14,13 +14,18 @@ class AppColors extends ThemeExtension<AppColors> {
     // Added in F-08 from the prototype's component CSS (segment, sheet grab, tags, soft chips, shadows).
     required this.onPrimary, required this.segmentBg, required this.grab, required this.tagText,
     required this.tagChipText, required this.softBorder, required this.shadow, required this.scrim,
+    // Added in A-04: onboarding progress track (.progress i).
+    required this.stepTrack,
   });
   final Color primary, primaryDark, primaryText, pink, lav, lav2, ink, muted, subtle, line, bg, card, cardAlt,
       online, gold, danger, chipText, navInactive, bubbleTheirs, toast,
-      onPrimary, segmentBg, grab, tagText, tagChipText, softBorder, shadow, scrim;
+      onPrimary, segmentBg, grab, tagText, tagChipText, softBorder, shadow, scrim, stepTrack;
 
   /// Welcome's floating avatars: 0 10px 30px rgba(40,10,90,.25). Same in both themes.
   static const welcomeAvatarShadow = BoxShadow(color: Color(0x40280A5A), offset: Offset(0, 10), blurRadius: 30);
+
+  /// Onboarding S03 avatar: 0 18px 50px rgba(137,92,246,.3).
+  static const onboardingAvatarShadow = BoxShadow(color: Color(0x4D895CF6), offset: Offset(0, 18), blurRadius: 50);
 
   /// Avatar Studio stage avatar: 0 14px 40px rgba(137,92,246,.25).
   static const studioAvatarShadow = BoxShadow(color: Color(0x40895CF6), offset: Offset(0, 14), blurRadius: 40);
@@ -37,6 +42,7 @@ class AppColors extends ThemeExtension<AppColors> {
     bubbleTheirs: Color(0xFFFFFFFF), toast: Color(0xFF15112A),
     onPrimary: Color(0xFFFFFFFF), segmentBg: Color(0xFFEDE9F8), grab: Color(0xFFE2E0EA), tagText: Color(0xFF5C4BA8),
     tagChipText: Color(0xFF3F3B55), softBorder: Color(0xFFD6C8FF), shadow: Color(0x0D462896), scrim: Color(0x73140A28),
+    stepTrack: Color(0xFFE6E2F2),
   );
 
   static const dark = AppColors(
@@ -47,6 +53,7 @@ class AppColors extends ThemeExtension<AppColors> {
     bubbleTheirs: Color(0xFF241F40), toast: Color(0xFF2E2850),
     onPrimary: Color(0xFFFFFFFF), segmentBg: Color(0xFF241F40), grab: Color(0xFF3A3460), tagText: Color(0xFFC9B8FF),
     tagChipText: Color(0xFFD9D4EE), softBorder: Color(0xFF4A3F80), shadow: Color(0x40000000), scrim: Color(0x99000000),
+    stepTrack: Color(0xFF2E2850),
   );
 
   @override
@@ -63,7 +70,7 @@ class AppColors extends ThemeExtension<AppColors> {
       navInactive: l(navInactive, o.navInactive), bubbleTheirs: l(bubbleTheirs, o.bubbleTheirs), toast: l(toast, o.toast),
       onPrimary: l(onPrimary, o.onPrimary), segmentBg: l(segmentBg, o.segmentBg), grab: l(grab, o.grab),
       tagText: l(tagText, o.tagText), tagChipText: l(tagChipText, o.tagChipText), softBorder: l(softBorder, o.softBorder),
-      shadow: l(shadow, o.shadow), scrim: l(scrim, o.scrim));
+      shadow: l(shadow, o.shadow), scrim: l(scrim, o.scrim), stepTrack: l(stepTrack, o.stepTrack));
   }
 }
 

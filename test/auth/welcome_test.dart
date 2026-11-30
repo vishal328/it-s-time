@@ -10,7 +10,7 @@ import 'package:vibra_app/core/auth/social_sign_in.dart';
 import 'package:vibra_app/core/storage/secure_store.dart';
 import 'package:vibra_app/features/auth/presentation/welcome_screen.dart';
 import 'package:vibra_app/features/dev/component_gallery.dart';
-import 'package:vibra_app/features/dev/session_test_screen.dart';
+import 'package:vibra_app/features/onboarding/presentation/onboarding_page.dart';
 
 import '../core/push_service_test.dart' show FakePushBackend;
 import '../helpers.dart';
@@ -112,8 +112,7 @@ void main() {
     final device = app.adapter.requests.lastWhere((r) => isPath(r, 'devices'));
     expect(body(device)['pushToken'], 'fid-123');
     expect(device.headers['Authorization'], 'Bearer access-2');
-    expect(find.byType(SessionTestScreen), findsOneWidget);
-    expect(find.text('details'), findsOneWidget);
+    expect(find.byWidgetPredicate((w) => w is OnboardingPage && w.step == 'details'), findsOneWidget);
   });
 
   testWidgets('Apple: sends the raw nonce and the first-sign-in name; onboarded users go Home', (tester) async {
@@ -179,7 +178,7 @@ void main() {
     await tester.tap(find.byKey(const Key('dev-email-submit')));
     await settle(tester);
     expect(body(app.adapter.requests.singleWhere((r) => isPath(r, 'auth/dev-login')))['email'], 'tester@example.com');
-    expect(find.byType(SessionTestScreen), findsOneWidget);
+    expect(find.byType(OnboardingPage), findsOneWidget);
   });
 
   testWidgets('Terms, Privacy and Community Guidelines open the config URLs', (tester) async {

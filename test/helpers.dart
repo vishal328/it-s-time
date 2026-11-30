@@ -70,6 +70,7 @@ Map<String, Object?> publicConfig({
   'minAppVersion': {'ios': minIos, 'android': minAndroid},
   'maintenance': {'enabled': maintenance, 'message': message},
   'uploads': {'imageMaxBytes': 307200, 'imageMaxDimension': 1600, 'imageFormats': ['webp'], 'voiceMaxSeconds': 60},
+  'onboarding': {'minAge': 18, 'minTags': 0, 'vibeHours': 24},
   'legal': {
     'termsUrl': 'https://vibra.test/terms',
     'privacyUrl': 'https://vibra.test/privacy',
