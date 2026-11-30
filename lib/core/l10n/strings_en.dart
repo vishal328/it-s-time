@@ -220,6 +220,7 @@ const Map<String, String> stringsEn = {
   'profile.error.generic': "A change didn't save. Please try again.",
 
   // S07 another person's profile.
+  'userProfile.online': 'Online',
   'userProfile.posts': 'Posts',
   'userProfile.more': 'More',
   'userProfile.share': 'Share profile',

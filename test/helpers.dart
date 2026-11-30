@@ -14,11 +14,14 @@ import 'package:vibra_app/core/env.dart';
 import 'package:vibra_app/core/providers.dart';
 import 'package:vibra_app/core/push/push_backend.dart';
 import 'package:vibra_app/core/push/push_providers.dart';
+import 'package:vibra_app/core/realtime/realtime_manager.dart';
 import 'package:vibra_app/core/storage/secure_store.dart';
 import 'package:vibra_app/features/auth/presentation/welcome_screen.dart';
 
-const devEnv = Env(flavor: Flavor.dev, apiBaseUrl: 'https://vibra-dev.ngrok-free.app/api/v1', wsUrl: '', sentryDsn: '');
-const prodEnv = Env(flavor: Flavor.prod, apiBaseUrl: 'https://api.vibra.app/api/v1', wsUrl: '', sentryDsn: '');
+import 'fake_realtime.dart';
+
+const devEnv = Env(flavor: Flavor.dev, apiBaseUrl: 'https://vibra-dev.ngrok-free.app/api/v1', wsUrl: 'wss://vibra-dev.ngrok-free.app', sentryDsn: '');
+const prodEnv = Env(flavor: Flavor.prod, apiBaseUrl: 'https://api.vibra.app/api/v1', wsUrl: 'wss://api.vibra.app', sentryDsn: '');
 
 class FakeResponse {
   const FakeResponse(this.status, [this.body, this.headers = const {}]);
@@ -105,7 +108,7 @@ bool isPath(RequestOptions o, String path) => o.path.endsWith(path);
 AppDatabase memoryDb() => AppDatabase(NativeDatabase.memory());
 
 /// The whole app with a fake API, an in-memory database and a fixed installed version.
-Future<({FakeAdapter adapter, AppDatabase db, ProviderContainer container})> pumpVibraApp(
+Future<({FakeAdapter adapter, AppDatabase db, ProviderContainer container, FakeRealtimeTransport realtime})> pumpVibraApp(
   WidgetTester tester, {
   required FakeResponse Function(RequestOptions) server,
   String installedVersion = '1.0.0',
@@ -118,7 +121,9 @@ Future<({FakeAdapter adapter, AppDatabase db, ProviderContainer container})> pum
   SocialSignIn? social,
   FakeResponse Function()? refresh,
   Future<bool> Function(Uri)? linkOpener,
+  FakeRealtimeTransport? realtime,
 }) async {
+  final socket = realtime ?? FakeRealtimeTransport();
   final secure = store ?? SecureStore(MemorySecureKeyValue());
   if (store == null && signedInAs != null) {
     await secure.writeTokens(const AuthTokens(accessToken: 'access-1', refreshToken: 'refresh-1'));
@@ -143,12 +148,13 @@ Future<({FakeAdapter adapter, AppDatabase db, ProviderContainer container})> pum
       appVersionProvider.overrideWith((_) async => installedVersion),
       platformProvider.overrideWithValue(platform),
       if (pushBackend != null) pushBackendProvider.overrideWithValue(pushBackend),
+      realtimeTransportProvider.overrideWithValue(socket),
     ],
   );
   addTearDown(container.dispose);
   await tester.pumpWidget(UncontrolledProviderScope(container: container, child: const VibraApp()));
   await settle(tester);
-  return (adapter: adapter, db: database, container: container);
+  return (adapter: adapter, db: database, container: container, realtime: socket);
 }
 
 /// Like pumpAndSettle, for screens with looping loaders (they never settle): pumps for a while.

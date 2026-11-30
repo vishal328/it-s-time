@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/l10n/l10n.dart';
 import 'core/providers.dart';
 import 'core/push/push_providers.dart';
+import 'core/realtime/realtime_manager.dart';
 import 'core/router/router.dart';
 import 'core/theme/app_colors.dart';
 import 'core/theme/vibra_typography.dart';
@@ -18,6 +19,8 @@ class VibraApp extends ConsumerWidget {
     final router = ref.watch(routerProvider);
     // Push: Firebase, device registration and tap handling (does nothing without a Firebase app).
     ref.watch(pushStartupProvider);
+    // One Socket.IO connection while signed in and in the foreground (D-01).
+    ref.watch(realtimeProvider);
     final themeMode = ref.watch(themeModeProvider).value ?? ThemeMode.system;
     return MaterialApp.router(
       title: 'Vibra',

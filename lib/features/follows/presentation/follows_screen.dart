@@ -1,7 +1,7 @@
 // S17 · Followers / Following (prototype `follows`): sub header with the tab name, the segment, and a
 // card of rows (avatar, name and flag, one line of bio, Follow / Follow back / Following). Paged: the
 // next page loads when the list nears its end. Empty: the followers-none illustration.
-// The online dot on avatars arrives with presence (D-01).
+// Avatars show the online dot from presence (D-01) while the row is on screen.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/api/generated/vibra_api.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/realtime/realtime_manager.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/vibra_typography.dart';
 import '../../../core/ui/empty_state.dart';
@@ -152,7 +153,7 @@ class _FollowRow extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
         child: Row(
           children: [
-            VibraAvatar(AvatarConfig.fromJson(item.avatar.toJson()), size: 48),
+            VibraAvatar(AvatarConfig.fromJson(item.avatar.toJson()), size: 48, online: !item.isMe && ref.watch(isOnlineProvider(item.id))),
             const SizedBox(width: 13),
             Expanded(
               child: Column(

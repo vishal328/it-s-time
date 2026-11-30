@@ -1,8 +1,8 @@
 // S07 · Another person's profile (prototype `profile`): the hero in their avatar colour, name, flag,
 // age and gender sign, identity and orientation (only when they show them), @handle · city, country,
 // bio, vibe, Follow (E-01), stat cards (Followers and Following open S17), "N tags in common" and their
-// tags with yours highlighted. ⋯ → Share profile.
-// Chat, Gift, the online dot, Report and Block appear with their tickets (C-01, G-02, D-01, S-01).
+// tags with yours highlighted. ⋯ → Share profile. Online: the green dot and "· Online" (D-01 presence).
+// Chat, Gift, Report and Block appear with their tickets (C-01, G-02, S-01).
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -12,6 +12,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/api/generated/vibra_api.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/realtime/realtime_manager.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/vibra_typography.dart';
@@ -95,6 +96,7 @@ class UserProfileScreen extends ConsumerWidget {
     final overrides = ref.watch(followOverridesProvider);
     final following = isFollowingNow(overrides, p.id, p.isFollowing);
     final followers = followersNow(overrides, p.id, loaded: p.counters.followers, loadedFollowing: p.isFollowing);
+    final online = !p.isMe && ref.watch(isOnlineProvider(p.id));
 
     // Identity and orientation lines and the gender sign, only from categories the person shows.
     String labelsOf(String cat) =>
@@ -142,7 +144,7 @@ class UserProfileScreen extends ConsumerWidget {
                 children: [
                   Container(
                     decoration: BoxDecoration(shape: BoxShape.circle, color: c.card, border: Border.all(color: c.bg, width: 5)),
-                    child: VibraAvatar(avatar, size: 116),
+                    child: VibraAvatar(avatar, size: 116, online: online),
                   ),
                   const SizedBox(height: 10),
                   Row(
@@ -164,7 +166,20 @@ class UserProfileScreen extends ConsumerWidget {
                       key: const Key('user-identity'),
                       style: VibraType.bodySmall.copyWith(color: c.muted, fontWeight: FontWeight.w700),
                     ),
-                  Text(place, style: VibraType.bodySmall.copyWith(color: c.muted, fontWeight: FontWeight.w600), textAlign: TextAlign.center),
+                  Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(text: place),
+                        if (online) ...[
+                          const TextSpan(text: ' · '),
+                          TextSpan(text: context.t('userProfile.online'), style: VibraType.bodySmall.copyWith(color: AppColors.onlineText, fontWeight: FontWeight.w600)),
+                        ],
+                      ],
+                    ),
+                    key: const Key('user-place'),
+                    style: VibraType.bodySmall.copyWith(color: c.muted, fontWeight: FontWeight.w600),
+                    textAlign: TextAlign.center,
+                  ),
                   if (p.bio != null) ...[
                     const SizedBox(height: 8),
                     Text(p.bio!, style: VibraType.bodyLarge.copyWith(color: c.ink), textAlign: TextAlign.center),

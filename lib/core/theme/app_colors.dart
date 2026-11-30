@@ -41,6 +41,9 @@ class AppColors extends ThemeExtension<AppColors> {
   static const commonCardBg = Color(0xFFF0FDF4);
   static const commonCardText = Color(0xFF16A34A);
 
+  /// "Online" after the place on S07 (#16A34A).
+  static const onlineText = Color(0xFF16A34A);
+
   /// Profile hero rb on the gradient (.hero .bar .rb): white 22 %.
   static const heroButton = Color(0x38FFFFFF);
 
