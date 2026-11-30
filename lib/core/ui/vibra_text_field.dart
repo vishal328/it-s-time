@@ -106,3 +106,38 @@ class VibraPickerField extends StatelessWidget {
     );
   }
 }
+
+/// Multi-line input (.input textarea, 3 rows) with a character counter.
+class VibraTextArea extends StatelessWidget {
+  const VibraTextArea({super.key, required this.controller, this.maxLength, this.hint});
+  final TextEditingController controller;
+  final int? maxLength;
+  final String? hint;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    OutlineInputBorder border(Color color) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(16),
+      borderSide: BorderSide(color: color, width: 1.5),
+    );
+    return TextField(
+      controller: controller,
+      minLines: 3,
+      maxLines: 6,
+      maxLength: maxLength,
+      style: VibraType.body.copyWith(color: c.ink, fontWeight: FontWeight.w400),
+      cursorColor: c.primary,
+      decoration: InputDecoration(
+        hintText: hint,
+        filled: true,
+        fillColor: c.card,
+        counterStyle: VibraType.caption.copyWith(color: c.muted),
+        contentPadding: const EdgeInsets.all(16),
+        enabledBorder: border(c.line),
+        focusedBorder: border(c.primary),
+        border: border(c.line),
+      ),
+    );
+  }
+}

@@ -70,7 +70,16 @@ Map<String, Object?> publicConfig({
   'minAppVersion': {'ios': minIos, 'android': minAndroid},
   'maintenance': {'enabled': maintenance, 'message': message},
   'uploads': {'imageMaxBytes': 307200, 'imageMaxDimension': 1600, 'imageFormats': ['webp'], 'voiceMaxSeconds': 60},
-  'onboarding': {'minAge': 18, 'minTags': 0, 'vibeHours': 24, 'welcomeText': {'en': 'Welcome to Vibra, {name}! 🎉'}},
+  'onboarding': {
+    'minAge': 18,
+    'minTags': 0,
+    'vibeHours': 24,
+    'welcomeText': {'en': 'Welcome to Vibra, {name}! 🎉'},
+    'vibes': [
+      {'key': 'wanna-chat', 'emoji': '💬', 'label': 'Wanna Chat', 'labelI18n': <String, String>{}},
+      {'key': 'deep-talks', 'emoji': '🌙', 'label': 'Deep Talks', 'labelI18n': <String, String>{}},
+    ],
+  },
   'legal': {
     'termsUrl': 'https://vibra.test/terms',
     'privacyUrl': 'https://vibra.test/privacy',

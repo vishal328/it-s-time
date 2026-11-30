@@ -9,6 +9,9 @@ import '../../features/auth/presentation/welcome_screen.dart';
 import '../../features/avatar/presentation/avatar_studio_screen.dart';
 import '../../features/avatar/vibra_avatar.dart';
 import '../../features/onboarding/presentation/onboarding_page.dart';
+import '../../features/profile/presentation/edit_profile_screen.dart';
+import '../../features/profile/presentation/my_profile_screen.dart';
+import '../../features/profile/presentation/my_tags_screen.dart';
 import '../../features/dev/component_gallery.dart';
 import '../../features/dev/media_upload_test_screen.dart';
 import '../../features/dev/push_test_screen.dart';
@@ -29,6 +32,7 @@ abstract final class Routes {
   static String onboarding(String step) => '$onboardingPrefix/$step';
   /// S15 Avatar Studio (also opened from onboarding S03's Customize).
   static const avatarStudio = '/me/avatar';
+  static const profile = '/profile';
   static const devMedia = '/dev/media';
   static const devPush = '/dev/push';
   static const devSession = '/dev/session';
@@ -106,8 +110,13 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: Routes.avatarStudio,
         builder: (_, state) => AvatarStudioScreen(initial: state.extra is AvatarConfig ? state.extra! as AvatarConfig : null),
       ),
-      // Home (S06) arrives in its ticket; until then dev builds open the component gallery.
-      GoRoute(path: Routes.home, builder: (_, _) => isDev ? const ComponentGallery() : const VibraLoadingScreen()),
+      // Home (S06) arrives with the tab shell (D-04); until then dev builds open the component gallery
+      // and other builds My profile.
+      GoRoute(path: Routes.home, builder: (_, _) => isDev ? const ComponentGallery() : const MyProfileScreen()),
+      GoRoute(path: Routes.profile, builder: (_, _) => const MyProfileScreen()),
+      GoRoute(path: '/profile/edit', builder: (_, _) => const EditProfileScreen()),
+      GoRoute(path: '/profile/tags', builder: (_, _) => const MyTagsScreen()),
+      GoRoute(path: '/profile/tags/:category', builder: (_, state) => CategoryTagsScreen(categoryKey: state.pathParameters['category']!)),
       GoRoute(
         path: '${Routes.onboardingPrefix}/:step',
         builder: (_, state) => OnboardingPage(step: state.pathParameters['step']!),

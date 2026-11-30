@@ -128,6 +128,15 @@ step. Earlier steps can be revisited; later ones redirect back.
   per-category limit, "Continue · N tags" disabled under `onboarding.minTags`; Skip only when that is 0.
 - S05 vibe (optional), then the notifications step, the welcome toast and Home.
 
+## My profile, Edit profile, My tags (S14, S16, S31)
+
+`/profile` (also Home outside dev builds until the tab shell), `/profile/edit`, `/profile/tags` and
+`/profile/tags/<category>`. The profile is offline-first (`features/profile/data/me_controller.dart`):
+`GET /me` is kept in Drift and shown at once; edits (profile, tags, private-tag visibility, vibe)
+show immediately and wait in a Drift outbox that is sent in order when the API answers. An edit the
+server refuses is dropped, the profile reloaded and the reason shown. Edit profile keeps a local
+draft: only Save sends it, Back changes nothing. Countries come from `GET /catalog/countries`.
+
 ## Avatars and Avatar Studio (S15)
 
 Avatars are the 7 option names from the API, drawn by `lib/features/avatar/vibra_avatar.dart`

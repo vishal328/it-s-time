@@ -1,0 +1,290 @@
+// S14 · My profile (prototype `myprofile`): the gradient hero with the edit button, the avatar with
+// its edit badge (Avatar Studio), name, @username · country, bio, the vibe pill (vibe sheet), stat
+// cards and My tags. Settings, the bell, Activity rows, VIP and My posts appear with their tickets.
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../core/api/generated/vibra_api.dart';
+import '../../../core/l10n/l10n.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/vibra_typography.dart';
+import '../../../core/ui/vibra_button.dart';
+import '../../../core/ui/vibra_icons.dart';
+import '../../../core/ui/vibra_loader.dart';
+import '../../../core/ui/vibra_toast.dart';
+import '../../avatar/vibra_avatar.dart';
+import '../../tags/data/tag_catalog_repository.dart';
+import '../data/me_controller.dart';
+import 'tags_section.dart';
+import 'vibe_sheet.dart';
+
+/// Shows a refused edit once (offline edits the server turned down).
+void showRefused(BuildContext context, WidgetRef ref, MeView? v) {
+  if (v?.refused == null) return;
+  final code = v!.refused!;
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!context.mounted) return;
+    VibraToast.show(context, context.t(profileErrorKey(code)));
+    ref.read(meProvider.notifier).clearRefused();
+  });
+}
+
+String profileErrorKey(String code) => switch (code) {
+  'USERNAME_TAKEN' => 'profile.error.usernameTaken',
+  'USERNAME_TOO_SOON' => 'profile.error.usernameSoon',
+  'USERNAME_RESERVED' => 'profile.error.usernameReserved',
+  'INVALID_USERNAME' => 'profile.error.usernameFormat',
+  'NAME_NOT_ALLOWED' => 'onboarding.error.name',
+  'INVALID_NAME' => 'onboarding.error.nameLength',
+  'BIO_NOT_ALLOWED' => 'profile.error.bio',
+  'BIO_TOO_LONG' => 'profile.error.bioLength',
+  'TOO_MANY_TAGS' => 'onboarding.error.maxTags',
+  _ => 'profile.error.generic',
+};
+
+class MyProfileScreen extends ConsumerWidget {
+  const MyProfileScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    final view = ref.watch(meProvider);
+    showRefused(context, ref, view.value);
+    final me = view.value?.me;
+    if (me == null) {
+      return Scaffold(
+        backgroundColor: c.bg,
+        body: Center(
+          child: view.hasError
+              ? VibraButton(label: context.t('common.retry'), variant: VibraButtonVariant.ghost, expand: false, onPressed: () => ref.invalidate(meProvider))
+              : const VibraLoader(),
+        ),
+      );
+    }
+    final catalog = ref.watch(tagCatalogProvider).value;
+    final topInset = MediaQuery.paddingOf(context).top;
+    return Scaffold(
+      backgroundColor: c.bg,
+      body: RefreshIndicator(
+        color: c.primary,
+        onRefresh: () => ref.read(meProvider.notifier).sync(),
+        child: ListView(
+          padding: EdgeInsets.zero,
+          children: [
+            // .hero: gradient, 0 0 34 34 radius, 70 px below the bar for the avatar to overlap.
+            Container(
+              padding: EdgeInsets.fromLTRB(16, topInset + 4, 16, 70),
+              decoration: const BoxDecoration(
+                gradient: AppColors.gradient,
+                borderRadius: BorderRadius.vertical(bottom: Radius.circular(34)),
+              ),
+              child: Row(
+                children: [
+                  _HeroButton(
+                    key: const Key('profile-edit'),
+                    icon: VIcons.pen,
+                    label: context.t('profile.edit.title'),
+                    onTap: () => context.push('/profile/edit'),
+                  ),
+                ],
+              ),
+            ),
+            Transform.translate(
+              offset: const Offset(0, -62),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Column(
+                  children: [
+                    Semantics(
+                      button: true,
+                      label: context.t('profile.changeAvatar'),
+                      child: GestureDetector(
+                        key: const Key('profile-avatar'),
+                        onTap: () => context.push('/me/avatar'),
+                        child: Stack(
+                          children: [
+                            Container(
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: c.card,
+                                border: Border.all(color: c.bg, width: 5),
+                              ),
+                              child: VibraAvatar(AvatarConfig.fromJson(me.avatar.toJson()), size: 116),
+                            ),
+                            Positioned(
+                              right: 4,
+                              bottom: 4,
+                              child: Container(
+                                width: 32,
+                                height: 32,
+                                decoration: BoxDecoration(color: c.primary, shape: BoxShape.circle, border: Border.all(color: c.bg, width: 3)),
+                                alignment: Alignment.center,
+                                child: VIcon(VIcons.pen, size: 14, color: c.onPrimary),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(me.displayName ?? context.t('profile.you'), style: VibraType.titleMedium.copyWith(color: c.ink), textAlign: TextAlign.center),
+                    const SizedBox(height: 2),
+                    Text(
+                      [
+                        '@${me.handle ?? ''}',
+                        if (me.country != null) '${me.country!.name} ${me.country!.flag}',
+                      ].join(' · '),
+                      style: VibraType.bodySmall.copyWith(color: c.muted, fontWeight: FontWeight.w600),
+                      textAlign: TextAlign.center,
+                    ),
+                    if (me.bio != null) ...[
+                      const SizedBox(height: 6),
+                      Text(me.bio!, style: VibraType.bodyLarge.copyWith(color: c.ink), textAlign: TextAlign.center),
+                    ],
+                    const SizedBox(height: 10),
+                    _VibePill(vibe: me.vibe, onTap: () => showVibeSheet(context, ref, current: me.vibe?.key)),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        for (final (i, (n, key)) in [
+                          (me.counters.followers, 'profile.followers'),
+                          (me.counters.following, 'profile.following'),
+                          (me.counters.visitors, 'profile.visitors'),
+                        ].indexed) ...[
+                          if (i > 0) const SizedBox(width: 10),
+                          Expanded(child: _StatCard(value: n, label: context.t(key))),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    _MyTagsCard(me: me, catalog: catalog),
+                    const SizedBox(height: 30),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _HeroButton extends StatelessWidget {
+  const _HeroButton({super.key, required this.icon, required this.label, required this.onTap});
+  final VIconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: label,
+    child: GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 42,
+        height: 42,
+        decoration: const BoxDecoration(color: AppColors.heroButton, shape: BoxShape.circle),
+        alignment: Alignment.center,
+        child: VIcon(icon, size: 20, color: context.colors.onPrimary),
+      ),
+    ),
+  );
+}
+
+class _VibePill extends StatelessWidget {
+  const _VibePill({required this.vibe, required this.onTap});
+  final MeVibe? vibe;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return GestureDetector(
+      key: const Key('profile-vibe'),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+        decoration: BoxDecoration(color: c.vibePillBg, borderRadius: BorderRadius.circular(8)),
+        child: Text(
+          vibe == null ? context.t('profile.vibe.add') : '${vibe!.emoji} ${vibe!.label}',
+          style: VibraType.bodySmall.copyWith(color: c.vibePillText, fontWeight: FontWeight.w800),
+        ),
+      ),
+    );
+  }
+}
+
+class _StatCard extends StatelessWidget {
+  const _StatCard({required this.value, required this.label});
+  final int value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+      decoration: BoxDecoration(
+        color: c.card,
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: [BoxShadow(color: c.shadow, blurRadius: 14, offset: const Offset(0, 2))],
+      ),
+      child: Column(
+        children: [
+          Text('$value', style: VibraType.stat.copyWith(color: c.ink)),
+          Text(label, style: VibraType.caption.copyWith(color: c.muted, fontWeight: FontWeight.w700)),
+        ],
+      ),
+    );
+  }
+}
+
+class _MyTagsCard extends StatelessWidget {
+  const _MyTagsCard({required this.me, required this.catalog});
+  final Me me;
+  final TagCatalogData? catalog;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: c.card,
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: [BoxShadow(color: c.shadow, blurRadius: 14, offset: const Offset(0, 2))],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Text(context.t('profile.myTags'), style: VibraType.headline.copyWith(color: c.ink)),
+              Text(' · ${me.tagIds.length}', style: VibraType.bodySmall.copyWith(color: c.muted, fontWeight: FontWeight.w600)),
+              const Spacer(),
+              GestureDetector(
+                key: const Key('profile-tags-edit'),
+                onTap: () => context.push('/profile/tags'),
+                child: Text(context.t('profile.editTags'), style: VibraType.label.copyWith(color: c.primary, fontWeight: FontWeight.w800)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (me.tagIds.isEmpty)
+            VibraButton(
+              label: context.t('profile.addTags'),
+              variant: VibraButtonVariant.ghost,
+              icon: const VIcon(VIcons.tag, size: 18),
+              onPressed: () => context.push('/profile/tags'),
+            )
+          else if (catalog != null)
+            TagsSection(catalog: catalog!, tagIds: me.tagIds, isMe: true, privateVisible: me.privateTagsVisible),
+        ],
+      ),
+    );
+  }
+}

@@ -97,6 +97,16 @@ class _ComponentGalleryState extends State<ComponentGallery> {
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
               child: VibraButton(
+                key: const Key('gallery-profile'),
+                label: context.t('profile.myProfile'),
+                variant: VibraButtonVariant.ghost,
+                icon: const VIcon(VIcons.user),
+                onPressed: () => context.push('/profile'),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+              child: VibraButton(
                 label: context.t('studio.title'),
                 variant: VibraButtonVariant.ghost,
                 icon: const VIcon(VIcons.smile),

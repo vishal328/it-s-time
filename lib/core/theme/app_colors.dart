@@ -16,13 +16,20 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.tagChipText, required this.softBorder, required this.shadow, required this.scrim,
     // Added in A-04: onboarding progress track (.progress i).
     required this.stepTrack,
+    // Added in P-04: private-tag note (.privnote), "Only you" lock, vibe pill (.vibe-pill), list divider (.mi + .mi).
+    required this.privateNoteBg, required this.privateNoteText, required this.privateLock,
+    required this.vibePillBg, required this.vibePillText, required this.rowDivider,
   });
   final Color primary, primaryDark, primaryText, pink, lav, lav2, ink, muted, subtle, line, bg, card, cardAlt,
       online, gold, danger, chipText, navInactive, bubbleTheirs, toast,
-      onPrimary, segmentBg, grab, tagText, tagChipText, softBorder, shadow, scrim, stepTrack;
+      onPrimary, segmentBg, grab, tagText, tagChipText, softBorder, shadow, scrim, stepTrack,
+      privateNoteBg, privateNoteText, privateLock, vibePillBg, vibePillText, rowDivider;
 
   /// Welcome's floating avatars: 0 10px 30px rgba(40,10,90,.25). Same in both themes.
   static const welcomeAvatarShadow = BoxShadow(color: Color(0x40280A5A), offset: Offset(0, 10), blurRadius: 30);
+
+  /// Profile hero rb on the gradient (.hero .bar .rb): white 22 %.
+  static const heroButton = Color(0x38FFFFFF);
 
   /// Onboarding S03 avatar: 0 18px 50px rgba(137,92,246,.3).
   static const onboardingAvatarShadow = BoxShadow(color: Color(0x4D895CF6), offset: Offset(0, 18), blurRadius: 50);
@@ -43,6 +50,8 @@ class AppColors extends ThemeExtension<AppColors> {
     onPrimary: Color(0xFFFFFFFF), segmentBg: Color(0xFFEDE9F8), grab: Color(0xFFE2E0EA), tagText: Color(0xFF5C4BA8),
     tagChipText: Color(0xFF3F3B55), softBorder: Color(0xFFD6C8FF), shadow: Color(0x0D462896), scrim: Color(0x73140A28),
     stepTrack: Color(0xFFE6E2F2),
+    privateNoteBg: Color(0xFFFFF8E6), privateNoteText: Color(0xFF7A5A00), privateLock: Color(0xFFB45309),
+    vibePillBg: Color(0xFFFFF1F8), vibePillText: Color(0xFFDB2777), rowDivider: Color(0xFFF4F2F9),
   );
 
   static const dark = AppColors(
@@ -54,6 +63,8 @@ class AppColors extends ThemeExtension<AppColors> {
     onPrimary: Color(0xFFFFFFFF), segmentBg: Color(0xFF241F40), grab: Color(0xFF3A3460), tagText: Color(0xFFC9B8FF),
     tagChipText: Color(0xFFD9D4EE), softBorder: Color(0xFF4A3F80), shadow: Color(0x40000000), scrim: Color(0x99000000),
     stepTrack: Color(0xFF2E2850),
+    privateNoteBg: Color(0xFF3A2E12), privateNoteText: Color(0xFFF5D78A), privateLock: Color(0xFFF59E0B),
+    vibePillBg: Color(0xFF3B1730), vibePillText: Color(0xFFF9A8D4), rowDivider: Color(0xFF241F40),
   );
 
   @override
@@ -70,7 +81,10 @@ class AppColors extends ThemeExtension<AppColors> {
       navInactive: l(navInactive, o.navInactive), bubbleTheirs: l(bubbleTheirs, o.bubbleTheirs), toast: l(toast, o.toast),
       onPrimary: l(onPrimary, o.onPrimary), segmentBg: l(segmentBg, o.segmentBg), grab: l(grab, o.grab),
       tagText: l(tagText, o.tagText), tagChipText: l(tagChipText, o.tagChipText), softBorder: l(softBorder, o.softBorder),
-      shadow: l(shadow, o.shadow), scrim: l(scrim, o.scrim), stepTrack: l(stepTrack, o.stepTrack));
+      shadow: l(shadow, o.shadow), scrim: l(scrim, o.scrim), stepTrack: l(stepTrack, o.stepTrack),
+      privateNoteBg: l(privateNoteBg, o.privateNoteBg), privateNoteText: l(privateNoteText, o.privateNoteText),
+      privateLock: l(privateLock, o.privateLock), vibePillBg: l(vibePillBg, o.vibePillBg),
+      vibePillText: l(vibePillText, o.vibePillText), rowDivider: l(rowDivider, o.rowDivider));
   }
 }
 

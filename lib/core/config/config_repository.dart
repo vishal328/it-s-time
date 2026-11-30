@@ -32,6 +32,7 @@ final PublicConfig kDefaultConfig = PublicConfig.fromJson(const {
     'minTags': 3,
     'vibeHours': 24,
     'welcomeText': {'en': 'Welcome to Vibra, {name}! 🎉'},
+    'vibes': <Object?>[],
   },
   'legal': {
     'termsUrl': 'https://vibra.app/terms',
