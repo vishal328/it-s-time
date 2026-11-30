@@ -831,6 +831,88 @@
             },
             "default": {}
           },
+          "rateLimits": {
+            "type": "object",
+            "properties": {
+              "auth": {
+                "type": "object",
+                "properties": {
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100000,
+                    "default": 20
+                  },
+                  "windowSeconds": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 86400,
+                    "default": 60
+                  }
+                },
+                "default": {},
+                "description": "Sign-in and token refresh, per IP"
+              },
+              "user": {
+                "type": "object",
+                "properties": {
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100000,
+                    "default": 120
+                  },
+                  "windowSeconds": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 86400,
+                    "default": 60
+                  }
+                },
+                "default": {},
+                "description": "Any app call, per user"
+              },
+              "write": {
+                "type": "object",
+                "properties": {
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100000,
+                    "default": 30
+                  },
+                  "windowSeconds": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 86400,
+                    "default": 60
+                  }
+                },
+                "default": {},
+                "description": "Creating things (posts, messages, follows), per user"
+              },
+              "search": {
+                "type": "object",
+                "properties": {
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100000,
+                    "default": 60
+                  },
+                  "windowSeconds": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 86400,
+                    "default": 60
+                  }
+                },
+                "default": {},
+                "description": "Search and filter counts, per user"
+              }
+            },
+            "default": {}
+          },
           "discover": {
             "type": "object",
             "properties": {
@@ -1784,6 +1866,1137 @@
         "required": [
           "items"
         ]
+      },
+      "MessageChannel": {
+        "type": "string",
+        "enum": [
+          "push",
+          "in_app",
+          "email"
+        ]
+      },
+      "MessageTemplateText": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "channel": {
+            "$ref": "#/components/schemas/MessageChannel"
+          },
+          "language": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "variables": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "version": {
+            "type": "integer"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "key",
+          "channel",
+          "language",
+          "title",
+          "body",
+          "variables",
+          "version",
+          "active",
+          "updatedAt"
+        ]
+      },
+      "MessageTemplateList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "channels": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MessageChannel"
+                  }
+                },
+                "variables": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "texts": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MessageTemplateText"
+                  }
+                }
+              },
+              "required": [
+                "key",
+                "description",
+                "channels",
+                "variables",
+                "texts"
+              ]
+            }
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "nativeName": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "code",
+                "name",
+                "nativeName"
+              ]
+            }
+          }
+        },
+        "required": [
+          "items",
+          "languages"
+        ]
+      },
+      "MessageTemplateSaveBody": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Push or in-app title, or email subject."
+          },
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10000
+          },
+          "active": {
+            "type": "boolean",
+            "default": true
+          }
+        },
+        "required": [
+          "title",
+          "body"
+        ]
+      },
+      "MessageTemplatePreviewBody": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Push or in-app title, or email subject."
+          },
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10000
+          },
+          "key": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "channel": {
+            "$ref": "#/components/schemas/MessageChannel"
+          },
+          "language": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 8
+          }
+        },
+        "required": [
+          "title",
+          "body",
+          "key",
+          "channel",
+          "language"
+        ]
+      },
+      "RenderedMessage": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "channel": {
+            "$ref": "#/components/schemas/MessageChannel"
+          },
+          "language": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "html": {
+            "type": "string",
+            "description": "Email only: the full email HTML."
+          }
+        },
+        "required": [
+          "key",
+          "channel",
+          "language",
+          "version",
+          "title",
+          "body"
+        ]
+      },
+      "MessageTemplateTestBody": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "language": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 8
+          }
+        },
+        "required": [
+          "key",
+          "language"
+        ]
+      },
+      "MessageTemplateTestResult": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string",
+            "format": "email"
+          }
+        },
+        "required": [
+          "jobId",
+          "to"
+        ]
+      },
+      "JobsOverview": {
+        "type": "object",
+        "properties": {
+          "queues": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "paused": {
+                  "type": "boolean"
+                },
+                "counts": {
+                  "type": "object",
+                  "properties": {
+                    "waiting": {
+                      "type": "integer"
+                    },
+                    "active": {
+                      "type": "integer"
+                    },
+                    "delayed": {
+                      "type": "integer"
+                    },
+                    "failed": {
+                      "type": "integer"
+                    },
+                    "completed": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "waiting",
+                    "active",
+                    "delayed",
+                    "failed",
+                    "completed"
+                  ]
+                }
+              },
+              "required": [
+                "name",
+                "paused",
+                "counts"
+              ]
+            }
+          },
+          "scheduled": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "module": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "cron": {
+                  "type": "string"
+                },
+                "flag": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "timeoutMs": {
+                  "type": "integer"
+                },
+                "enabled": {
+                  "type": "boolean"
+                },
+                "lastRunAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                },
+                "lastStatus": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "ok",
+                    "failed",
+                    "skipped",
+                    null
+                  ]
+                },
+                "lastError": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "lastDurationMs": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "nextRunAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "name",
+                "module",
+                "description",
+                "cron",
+                "flag",
+                "timeoutMs",
+                "enabled",
+                "lastRunAt",
+                "lastStatus",
+                "lastError",
+                "lastDurationMs",
+                "nextRunAt"
+              ]
+            }
+          }
+        },
+        "required": [
+          "queues",
+          "scheduled"
+        ]
+      },
+      "FailedJobsPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "error": {
+                  "type": "string"
+                },
+                "attempts": {
+                  "type": "integer"
+                },
+                "failedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "error",
+                "attempts",
+                "failedAt",
+                "createdAt"
+              ]
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
+      "ScheduledJobSwitchBody": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ]
+      },
+      "TagCatalog": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer"
+          },
+          "language": {
+            "type": "string"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "emoji": {
+                  "type": "string"
+                },
+                "isPrivate": {
+                  "type": "boolean"
+                },
+                "maxPerUser": {
+                  "type": "integer"
+                },
+                "inOnboarding": {
+                  "type": "boolean"
+                },
+                "onboardingOrder": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "tags": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "integer"
+                      },
+                      "key": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "key",
+                      "label"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "key",
+                "name",
+                "emoji",
+                "isPrivate",
+                "maxPerUser",
+                "inOnboarding",
+                "onboardingOrder",
+                "tags"
+              ]
+            }
+          }
+        },
+        "required": [
+          "version",
+          "language",
+          "categories"
+        ]
+      },
+      "AdminTagCategory": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "nameI18n": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "emoji": {
+            "type": "string"
+          },
+          "order": {
+            "type": "integer"
+          },
+          "isPrivate": {
+            "type": "boolean"
+          },
+          "maxPerUser": {
+            "type": "integer"
+          },
+          "inOnboarding": {
+            "type": "boolean"
+          },
+          "onboardingOrder": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "tagCount": {
+            "type": "integer"
+          },
+          "activeTagCount": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "nameI18n",
+          "emoji",
+          "order",
+          "isPrivate",
+          "maxPerUser",
+          "inOnboarding",
+          "onboardingOrder",
+          "active",
+          "tagCount",
+          "activeTagCount"
+        ]
+      },
+      "AdminTag": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "labelI18n": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "order": {
+            "type": "integer"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "mergedIntoId": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "users": {
+            "type": "integer",
+            "description": "How many users have this tag."
+          }
+        },
+        "required": [
+          "id",
+          "key",
+          "label",
+          "labelI18n",
+          "order",
+          "active",
+          "mergedIntoId",
+          "users"
+        ]
+      },
+      "AdminTagCategoryPatch": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "nameI18n": {
+            "type": "object",
+            "properties": {
+              "en": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "hi": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "gu": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "fil": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "es": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "pt": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "ja": {
+                "type": "string",
+                "maxLength": 60
+              }
+            },
+            "description": "Translations by language code; English is the main label."
+          },
+          "emoji": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 16
+          },
+          "isPrivate": {
+            "type": "boolean"
+          },
+          "maxPerUser": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "inOnboarding": {
+            "type": "boolean"
+          },
+          "onboardingOrder": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "active": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AdminTagCreate": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "labelI18n": {
+            "type": "object",
+            "properties": {
+              "en": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "hi": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "gu": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "fil": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "es": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "pt": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "ja": {
+                "type": "string",
+                "maxLength": 60
+              }
+            },
+            "description": "Translations by language code; English is the main label."
+          }
+        },
+        "required": [
+          "label"
+        ]
+      },
+      "AdminTagPatch": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "labelI18n": {
+            "type": "object",
+            "properties": {
+              "en": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "hi": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "gu": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "fil": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "es": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "pt": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "ja": {
+                "type": "string",
+                "maxLength": 60
+              }
+            },
+            "description": "Translations by language code; English is the main label."
+          },
+          "active": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AdminTagCategoryOrder": {
+        "type": "object",
+        "properties": {
+          "keys": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 32
+            },
+            "minItems": 1,
+            "maxItems": 100
+          }
+        },
+        "required": [
+          "keys"
+        ]
+      },
+      "AdminTagOrder": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "minItems": 1,
+            "maxItems": 500
+          }
+        },
+        "required": [
+          "ids"
+        ]
+      },
+      "AdminTagMerge": {
+        "type": "object",
+        "properties": {
+          "intoId": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "intoId"
+        ]
+      },
+      "AdminTagMergeResult": {
+        "type": "object",
+        "properties": {
+          "users": {
+            "type": "integer",
+            "description": "Users who had the merged tag."
+          },
+          "added": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "users",
+          "added"
+        ]
+      },
+      "Avatar": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "string",
+            "maxLength": 16
+          },
+          "color": {
+            "type": "string",
+            "maxLength": 16
+          },
+          "eyes": {
+            "type": "string",
+            "maxLength": 16
+          },
+          "mouth": {
+            "type": "string",
+            "maxLength": 16
+          },
+          "top": {
+            "type": "string",
+            "maxLength": 16
+          },
+          "extra": {
+            "type": "string",
+            "maxLength": 16
+          },
+          "bg": {
+            "type": "string",
+            "maxLength": 16
+          }
+        },
+        "required": [
+          "body",
+          "color",
+          "eyes",
+          "mouth",
+          "top",
+          "extra",
+          "bg"
+        ],
+        "description": "The 7 avatar option names (never an image). Values come from GET /catalog/avatar-parts."
+      },
+      "AvatarPartsCatalog": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer"
+          },
+          "parts": {
+            "type": "object",
+            "properties": {
+              "body": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    },
+                    "premium": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "value",
+                    "premium"
+                  ]
+                }
+              },
+              "color": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    },
+                    "premium": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "value",
+                    "premium"
+                  ]
+                }
+              },
+              "eyes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    },
+                    "premium": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "value",
+                    "premium"
+                  ]
+                }
+              },
+              "mouth": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    },
+                    "premium": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "value",
+                    "premium"
+                  ]
+                }
+              },
+              "top": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    },
+                    "premium": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "value",
+                    "premium"
+                  ]
+                }
+              },
+              "extra": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    },
+                    "premium": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "value",
+                    "premium"
+                  ]
+                }
+              },
+              "bg": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    },
+                    "premium": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "value",
+                    "premium"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "body",
+              "color",
+              "eyes",
+              "mouth",
+              "top",
+              "extra",
+              "bg"
+            ]
+          }
+        },
+        "required": [
+          "version",
+          "parts"
+        ]
+      },
+      "AvatarPartName": {
+        "type": "string",
+        "enum": [
+          "body",
+          "color",
+          "eyes",
+          "mouth",
+          "top",
+          "extra",
+          "bg"
+        ]
+      },
+      "AdminAvatarPart": {
+        "type": "object",
+        "properties": {
+          "part": {
+            "$ref": "#/components/schemas/AvatarPartName"
+          },
+          "value": {
+            "type": "string"
+          },
+          "order": {
+            "type": "integer"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "isPremium": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "part",
+          "value",
+          "order",
+          "active",
+          "isPremium"
+        ]
+      },
+      "AdminAvatarPartPatch": {
+        "type": "object",
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "isPremium": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AdminAvatarPartOrder": {
+        "type": "object",
+        "properties": {
+          "values": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 16
+            },
+            "minItems": 1,
+            "maxItems": 100
+          }
+        },
+        "required": [
+          "values"
+        ]
       }
     },
     "parameters": {}
@@ -2653,7 +3866,7 @@
             "schema": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 100,
+              "maximum": 50,
               "default": 50
             },
             "required": false,
@@ -3005,7 +4218,7 @@
             "schema": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 100,
+              "maximum": 50,
               "default": 25
             },
             "required": false,
@@ -4369,6 +5582,1939 @@
           },
           "429": {
             "description": "Too many requests (RATE_LIMITED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/templates": {
+      "get": {
+        "tags": [
+          "templates"
+        ],
+        "description": "Permission: content.edit",
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "operationId": "adminListTemplates",
+        "summary": "Every template key with its saved texts per channel and language.",
+        "responses": {
+          "200": {
+            "description": "Templates",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageTemplateList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/templates/{key}/{channel}/{language}": {
+      "put": {
+        "tags": [
+          "templates"
+        ],
+        "description": "Permission: content.edit",
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "operationId": "adminSaveTemplate",
+        "summary": "Save one language's text (bumps its version). The next message uses it.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "required": true,
+            "name": "key",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/MessageChannel"
+            },
+            "required": true,
+            "name": "channel",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 8
+            },
+            "required": true,
+            "name": "language",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessageTemplateSaveBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageTemplateText"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "UNKNOWN_VARIABLES, UNKNOWN_LANGUAGE, FALLBACK_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/templates/preview": {
+      "post": {
+        "tags": [
+          "templates"
+        ],
+        "description": "Permission: content.edit",
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "operationId": "adminPreviewTemplate",
+        "summary": "Renders unsaved text with sample values (live preview).",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessageTemplatePreviewBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Rendered",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RenderedMessage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/templates/test": {
+      "post": {
+        "tags": [
+          "templates"
+        ],
+        "description": "Permission: content.edit",
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "operationId": "adminSendTestTemplate",
+        "summary": "Emails the saved template, with sample values, to the signed-in admin.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessageTemplateTestBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Queued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageTemplateTestResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "INTEGRATION_DISABLED: the Email integration is off",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/jobs": {
+      "get": {
+        "tags": [
+          "jobs"
+        ],
+        "description": "Permission: jobs.manage",
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "operationId": "adminJobsOverview",
+        "summary": "Queues with counts, and scheduled jobs with last and next run.",
+        "responses": {
+          "200": {
+            "description": "Overview",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobsOverview"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/jobs/scheduled/{name}": {
+      "put": {
+        "tags": [
+          "jobs"
+        ],
+        "description": "Permission: jobs.manage",
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "operationId": "adminSetScheduledJob",
+        "summary": "Switch a scheduled job on or off (off: it does not run).",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "required": true,
+            "name": "name",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduledJobSwitchBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Saved"
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/jobs/scheduled/{name}/run": {
+      "post": {
+        "tags": [
+          "jobs"
+        ],
+        "description": "Permission: jobs.manage",
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "operationId": "adminRunScheduledJob",
+        "summary": "Queue one run now.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "required": true,
+            "name": "name",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Queued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "jobId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "jobId"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/jobs/queues/{queue}/pause": {
+      "post": {
+        "tags": [
+          "jobs"
+        ],
+        "description": "Permission: jobs.manage",
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "operationId": "adminPauseQueue",
+        "summary": "Pause a queue: workers stop taking its jobs.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 32
+            },
+            "required": true,
+            "name": "queue",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Paused"
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/jobs/queues/{queue}/resume": {
+      "post": {
+        "tags": [
+          "jobs"
+        ],
+        "description": "Permission: jobs.manage",
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "operationId": "adminResumeQueue",
+        "summary": "Resume a paused queue.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 32
+            },
+            "required": true,
+            "name": "queue",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Resumed"
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/jobs/queues/{queue}/failed": {
+      "get": {
+        "tags": [
+          "jobs"
+        ],
+        "description": "Permission: jobs.manage",
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "operationId": "adminFailedJobs",
+        "summary": "Failed jobs of a queue, newest first, with their error.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 32
+            },
+            "required": true,
+            "name": "queue",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FailedJobsPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/jobs/queues/{queue}/failed/{id}/retry": {
+      "post": {
+        "tags": [
+          "jobs"
+        ],
+        "description": "Permission: jobs.manage",
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "operationId": "adminRetryJob",
+        "summary": "Retry a failed job.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 32
+            },
+            "required": true,
+            "name": "queue",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Retried"
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/catalog/tags": {
+      "get": {
+        "operationId": "getTagCatalog",
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Every visible tag category and tag, in one language. Send If-None-Match to get 304.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "hi",
+                "gu",
+                "fil",
+                "es",
+                "pt",
+                "ja"
+              ],
+              "description": "Default: Accept-Language, else en."
+            },
+            "required": false,
+            "description": "Default: Accept-Language, else en.",
+            "name": "lang",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Catalog",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TagCatalog"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not changed since the ETag you sent"
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/tag-categories": {
+      "get": {
+        "tags": [
+          "tags"
+        ],
+        "description": "Permission: content.edit",
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "operationId": "adminListTagCategories",
+        "summary": "All categories, with tag counts.",
+        "responses": {
+          "200": {
+            "description": "Categories",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AdminTagCategory"
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/tag-categories/{key}": {
+      "patch": {
+        "tags": [
+          "tags"
+        ],
+        "description": "Permission: content.edit",
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "operationId": "adminUpdateTagCategory",
+        "summary": "Edit category settings (name, emoji, private, max per user, onboarding, visible).",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 32
+            },
+            "required": true,
+            "name": "key",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminTagCategoryPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminTagCategory"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/tag-categories/order": {
+      "put": {
+        "tags": [
+          "tags"
+        ],
+        "description": "Permission: content.edit",
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "operationId": "adminReorderTagCategories",
+        "summary": "Set the category order (every key once).",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminTagCategoryOrder"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Saved"
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/tag-categories/{key}/tags": {
+      "get": {
+        "tags": [
+          "tags"
+        ],
+        "description": "Permission: content.edit",
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "operationId": "adminListTags",
+        "summary": "All tags of a category, with how many users have each.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 32
+            },
+            "required": true,
+            "name": "key",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Tags",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AdminTag"
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "tags"
+        ],
+        "description": "Permission: content.edit",
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "operationId": "adminCreateTag",
+        "summary": "Add a tag to a category (at the end).",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 32
+            },
+            "required": true,
+            "name": "key",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminTagCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminTag"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "TAG_EXISTS",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/tag-categories/{key}/tags/order": {
+      "put": {
+        "tags": [
+          "tags"
+        ],
+        "description": "Permission: content.edit",
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "operationId": "adminReorderTags",
+        "summary": "Set the tag order of a category (every tag ID once).",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 32
+            },
+            "required": true,
+            "name": "key",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminTagOrder"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Saved"
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/tags/{id}": {
+      "patch": {
+        "tags": [
+          "tags"
+        ],
+        "description": "Permission: content.edit",
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "operationId": "adminUpdateTag",
+        "summary": "Rename, translate, hide or show a tag. Users' saved tags are kept.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminTagPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminTag"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "TAG_MERGED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/tags/{id}/merge": {
+      "post": {
+        "tags": [
+          "tags"
+        ],
+        "description": "Permission: content.edit",
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "operationId": "adminMergeTag",
+        "summary": "Merge this tag into another of the same category: users' tags move to the kept one.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminTagMerge"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Merged",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminTagMergeResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/catalog/avatar-parts": {
+      "get": {
+        "operationId": "getAvatarParts",
+        "tags": [
+          "catalog"
+        ],
+        "summary": "The avatar options the app may offer, in order; premium ones are flagged. ETag/304.",
+        "responses": {
+          "200": {
+            "description": "Parts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvatarPartsCatalog"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not changed"
+          }
+        }
+      }
+    },
+    "/me/avatar": {
+      "get": {
+        "operationId": "getMyAvatar",
+        "tags": [
+          "avatar"
+        ],
+        "summary": "The signed-in user's avatar.",
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Avatar",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Avatar"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateMyAvatar",
+        "tags": [
+          "avatar"
+        ],
+        "summary": "Save the avatar from Avatar Studio.",
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Avatar"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Avatar"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "PREMIUM_REQUIRED: a VIP option",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "AVATAR_INVALID (unknown option) or AVATAR_PART_HIDDEN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (RATE_LIMITED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/avatar-parts": {
+      "get": {
+        "tags": [
+          "avatar"
+        ],
+        "description": "Permission: content.edit",
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "operationId": "adminListAvatarParts",
+        "summary": "Every avatar part value with order, shown and premium.",
+        "responses": {
+          "200": {
+            "description": "Parts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AdminAvatarPart"
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/avatar-parts/{part}/{value}": {
+      "patch": {
+        "tags": [
+          "avatar"
+        ],
+        "description": "Permission: content.edit",
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "operationId": "adminUpdateAvatarPart",
+        "summary": "Show or hide a value, or mark it premium.",
+        "parameters": [
+          {
+            "schema": {
+              "$ref": "#/components/schemas/AvatarPartName"
+            },
+            "required": true,
+            "name": "part",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 16
+            },
+            "required": true,
+            "name": "value",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminAvatarPartPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminAvatarPart"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/avatar-parts/{part}/order": {
+      "put": {
+        "tags": [
+          "avatar"
+        ],
+        "description": "Permission: content.edit",
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "operationId": "adminReorderAvatarParts",
+        "summary": "Set the order of a part (every value once).",
+        "parameters": [
+          {
+            "schema": {
+              "$ref": "#/components/schemas/AvatarPartName"
+            },
+            "required": true,
+            "name": "part",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminAvatarPartOrder"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Saved"
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
             "content": {
               "application/json": {
                 "schema": {

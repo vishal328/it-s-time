@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/auth/presentation/welcome_screen.dart';
+import '../../features/avatar/presentation/avatar_studio_screen.dart';
 import '../../features/dev/component_gallery.dart';
 import '../../features/dev/media_upload_test_screen.dart';
 import '../../features/dev/push_test_screen.dart';
@@ -24,6 +25,8 @@ abstract final class Routes {
   static const home = '/';
   static const onboardingPrefix = '/onboarding';
   static String onboarding(String step) => '$onboardingPrefix/$step';
+  /// S15 Avatar Studio (also opened from onboarding S03's Customize).
+  static const avatarStudio = '/me/avatar';
   static const devMedia = '/dev/media';
   static const devPush = '/dev/push';
   static const devSession = '/dev/session';
@@ -52,8 +55,11 @@ String? redirectFor({required LaunchStatus launch, required Session session, req
       final user = session.user!;
       const entry = {Routes.launch, Routes.maintenance, Routes.update, Routes.welcome};
       if (entry.contains(location)) return startRoute(user);
-      // Onboarding comes first; developer screens stay reachable in dev builds.
-      if (!user.onboarded && !location.startsWith(Routes.onboardingPrefix) && !location.startsWith('/dev/')) {
+      // Onboarding comes first (its Avatar Studio included); developer screens stay reachable in dev builds.
+      if (!user.onboarded &&
+          !location.startsWith(Routes.onboardingPrefix) &&
+          location != Routes.avatarStudio &&
+          !location.startsWith('/dev/')) {
         return startRoute(user);
       }
       return null;
@@ -79,6 +85,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.maintenance, builder: (_, _) => const MaintenanceScreen()),
       GoRoute(path: Routes.update, builder: (_, _) => const ForceUpdateScreen()),
       GoRoute(path: Routes.welcome, builder: (_, _) => const WelcomeScreen()),
+      GoRoute(path: Routes.avatarStudio, builder: (_, _) => const AvatarStudioScreen()),
       // Home (S06) and onboarding (S02–S05) arrive in their tickets. Until then dev builds open the
       // component gallery and a session screen for the onboarding step.
       GoRoute(path: Routes.home, builder: (_, _) => isDev ? const ComponentGallery() : const VibraLoadingScreen()),

@@ -22,6 +22,9 @@ class AppColors extends ThemeExtension<AppColors> {
   /// Welcome's floating avatars: 0 10px 30px rgba(40,10,90,.25). Same in both themes.
   static const welcomeAvatarShadow = BoxShadow(color: Color(0x40280A5A), offset: Offset(0, 10), blurRadius: 30);
 
+  /// Avatar Studio stage avatar: 0 14px 40px rgba(137,92,246,.25).
+  static const studioAvatarShadow = BoxShadow(color: Color(0x40895CF6), offset: Offset(0, 14), blurRadius: 40);
+
   /// Brand gradient (135deg). Same in both themes.
   static const gradient = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
       colors: [Color(0xFF895CF6), Color(0xFFB57BF7), Color(0xFFF472B6)], stops: [0, .55, 1]);

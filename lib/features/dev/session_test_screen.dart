@@ -65,6 +65,13 @@ class _SessionTestScreenState extends ConsumerState<SessionTestScreen> {
           ),
           const SizedBox(height: 20),
           VibraButton(
+            key: const Key('dev-studio'),
+            label: context.t('devSession.studio'),
+            variant: VibraButtonVariant.ghost,
+            onPressed: () => context.push('/me/avatar'),
+          ),
+          const SizedBox(height: 10),
+          VibraButton(
             label: context.t('devSession.gallery'),
             variant: VibraButtonVariant.ghost,
             onPressed: () => context.push('/dev/gallery'),

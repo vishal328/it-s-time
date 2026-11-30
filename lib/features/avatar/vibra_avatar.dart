@@ -42,6 +42,21 @@ class AvatarConfig {
     return AvatarConfig.fromJson(o);
   }
 
+  /// A random avatar from [options] (part → allowed values, e.g. the shown, free parts of the
+  /// catalog), with the prototype's rule: uniform picks, then a 35% chance of no extra.
+  factory AvatarConfig.randomFrom(Map<String, List<String>> options, [Random? rng]) {
+    final r = rng ?? Random();
+    String pick(String part) {
+      final l = options[part];
+      final all = l == null || l.isEmpty ? VibraAvatarKit.options[part]! : l;
+      return all[r.nextInt(all.length)];
+    }
+
+    final extra = pick('extra');
+    return AvatarConfig(body: pick('body'), color: pick('color'), eyes: pick('eyes'), mouth: pick('mouth'), top: pick('top'),
+        extra: r.nextDouble() < .35 && (options['extra'] ?? const ['none']).contains('none') ? 'none' : extra, bg: pick('bg'));
+  }
+
   String get key => '$body|$color|$eyes|$mouth|$top|$extra|$bg';
 }
 
@@ -129,6 +144,10 @@ abstract final class VibraAvatarKit {
 /// Circular avatar with optional online dot (green #22C55E, white ring), as in the prototype.
 class VibraAvatar extends StatelessWidget {
   const VibraAvatar(this.config, {super.key, this.size = 56, this.online = false});
+
+  /// From the API's avatar JSON (the 7 option names).
+  VibraAvatar.json(Map<String, dynamic> json, {super.key, this.size = 56, this.online = false})
+      : config = AvatarConfig.fromJson(json);
   final AvatarConfig config;
   final double size;
   final bool online;

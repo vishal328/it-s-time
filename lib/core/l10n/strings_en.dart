@@ -3,6 +3,7 @@ const Map<String, String> stringsEn = {
   'common.retry': 'Try again',
   'common.loading': 'Loading',
   'common.close': 'Close',
+  'common.back': 'Back',
 
   // Launch: maintenance and force update.
   'maintenance.title': 'Back soon',
@@ -52,7 +53,26 @@ const Map<String, String> stringsEn = {
   'devSession.name': 'Display name',
   'devSession.none': '—',
   'devSession.gallery': 'Open component gallery',
+  'devSession.studio': 'Open Avatar Studio',
   'devSession.signOut': 'Sign out',
+
+  // S15 Avatar Studio.
+  'studio.title': 'Avatar Studio',
+  'studio.save': 'Save',
+  'studio.randomize': 'Randomize',
+  'studio.reset': 'Reset',
+  'studio.saved': 'Avatar saved ✨',
+  'studio.part.body': 'Body',
+  'studio.part.color': 'Color',
+  'studio.part.eyes': 'Eyes',
+  'studio.part.mouth': 'Mouth',
+  'studio.part.top': 'Head',
+  'studio.part.extra': 'Extras',
+  'studio.part.bg': 'Background',
+  'studio.locked': '{option}, locked (VIP)',
+  'studio.error.premium': 'That option is for VIP members.',
+  'studio.error.hidden': 'One of these options is not available any more. Pick another.',
+  'studio.error.generic': "Your avatar wasn't saved. Please try again.",
 
   // Bottom tab bar (prototype nav).
   'tab.home': 'Home',

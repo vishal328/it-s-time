@@ -115,6 +115,19 @@ browser.
 Dev builds without onboarding screens yet (A-03+) open a **Session** screen for the onboarding step,
 with Sign out; the component gallery links to it too.
 
+## Avatars and Avatar Studio (S15)
+
+Avatars are the 7 option names from the API, drawn by `lib/features/avatar/vibra_avatar.dart`
+(the brand kit's engine): `VibraAvatar(config)` or `VibraAvatar.json(apiJson)`.
+`test/avatar/engine_parity_test.dart` checks it draws exactly the SVG the server and admin engine
+draws (fixture from vibra-server `api/scripts/avatar-fixture.ts`; that engine was checked pixel by
+pixel against the prototype).
+
+Avatar Studio (`/me/avatar`): loads `GET /me/avatar` and the parts catalog
+(`GET /catalog/avatar-parts`, ETag, kept in Drift), edits a draft, Randomize picks only shown free
+options, Reset goes back to the saved avatar, Save sends `PATCH /me/avatar`, Back discards. VIP-only
+options show a lock until VIP exists. In dev builds open it from the Session screen or the gallery.
+
 ## Firebase
 
 Firebase config files are per developer and never committed:
