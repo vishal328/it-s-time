@@ -1,4 +1,4 @@
-// Bottom tab bar (.nav): 84 px with a top hairline and soft shadow, 24 px top corners. Each tab: icon
+// Bottom tab bar (.nav): sized to its content plus the bottom inset, with a top hairline and soft shadow, 24 px top corners. Each tab: icon
 // in a 52x32 pill (lavender when on), 11/700 label; inactive grey, active primary; pink count badge.
 import 'package:flutter/material.dart';
 
@@ -25,8 +25,8 @@ class VibraTabBar extends StatelessWidget {
     final c = context.colors;
     final bottom = MediaQuery.paddingOf(context).bottom;
     return Container(
-      height: 84 + (bottom > 0 ? bottom - 20 : 0),
-      padding: const EdgeInsets.fromLTRB(6, 8, 6, 0),
+      // Content plus the system gesture/home area, so the labels never sit on the home indicator.
+      padding: EdgeInsets.fromLTRB(6, 10, 6, (bottom > 0 ? bottom : 0) + 10),
       decoration: BoxDecoration(
         color: c.card,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
@@ -34,7 +34,7 @@ class VibraTabBar extends StatelessWidget {
         boxShadow: [BoxShadow(color: c.shadow.withValues(alpha: c.shadow.a * 1.2), blurRadius: 24, offset: const Offset(0, -6))],
       ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           for (var i = 0; i < tabs.length; i++)
             Expanded(child: _TabButton(tab: tabs[i], selected: i == currentIndex, onTap: () => onTap(i))),
@@ -63,8 +63,9 @@ class _TabButton extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.only(top: 6),
+          padding: const EdgeInsets.symmetric(vertical: 2),
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
               Stack(
                 clipBehavior: Clip.none,
@@ -96,7 +97,7 @@ class _TabButton extends StatelessWidget {
                     ),
                 ],
               ),
-              const SizedBox(height: 3),
+              const SizedBox(height: 4),
               Text(tab.label, style: VibraType.micro.copyWith(color: color)),
             ],
           ),
