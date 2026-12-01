@@ -42,6 +42,7 @@ Map<String, Object?> chatItem(
           'clientId': null,
           'createdAt': at,
           'state': mine ? 'delivered' : null,
+          'media': kind == 'image' ? {'id': 'm$n', 'url': 'https://r2.test/m$n.webp', 'urlExpiresAt': null} : null,
         },
   'unreadCount': unread,
   'pinned': pinned,
@@ -107,8 +108,17 @@ class FakeChats {
           return const FakeResponse(200, {'unreadCount': 0});
         case ('POST', '/messages'):
           final body = (o.data is String ? jsonDecode(o.data as String) : o.data) as Map;
-          if ((body['text'] as String).contains('scamword')) {
+          final text = body['text'] as String?;
+          final mediaId = body['mediaId'] as String?;
+          if (text != null && text.contains('scamword')) {
             return const FakeResponse(422, {'code': 'BLOCKED_WORDS', 'message': 'not allowed'});
+          }
+          if (mediaId == 'blocked-photo') {
+            return const FakeResponse(422, {
+              'code': 'IMAGE_REJECTED',
+              'message': 'breaks the rules',
+              'details': {'reason': 'nudity'},
+            });
           }
           final existing = list.where((m) => m['clientId'] == body['clientId']).firstOrNull;
           final m =
@@ -117,15 +127,16 @@ class FakeChats {
                 'id': '${++_seq}',
                 'chatId': id,
                 'senderId': testUser.id,
-                'kind': 'text',
-                'text': body['text'],
+                'kind': mediaId != null ? 'image' : 'text',
+                'text': text,
                 'clientId': body['clientId'],
                 'createdAt': '2026-12-01T09:00:00.000Z',
                 'state': 'sent',
+                'media': mediaId == null ? null : {'id': mediaId, 'url': 'https://r2.test/$mediaId.webp', 'urlExpiresAt': null},
               };
           if (existing == null) {
             list.add(m);
-            sent.add(body['text'] as String);
+            sent.add(text ?? 'photo:$mediaId');
           }
           if (loseAnswers) throw DioException.connectionError(requestOptions: o, reason: 'lost');
           return FakeResponse(200, m);
@@ -220,6 +231,18 @@ void main() {
     await openChats(tester, server: server, db: db);
     expect(find.text('Cached Leela'), findsOneWidget);
     expect(find.text('from last time'), findsOneWidget);
+  });
+
+  testWidgets('a cached row from an older version (no media field) is skipped, not a crash', (tester) async {
+    final db = memoryDb();
+    final old = chatItem(1, name: 'Old Row');
+    (old['lastMessage']! as Map).remove('media');
+    await db.replaceChats(testUser.id, [
+      CachedChatsCompanion.insert(owner: testUser.id, id: uid(101), json: jsonEncode(old), pinned: false, sortAt: DateTime.utc(2026, 12, 1), unread: 0),
+    ]);
+    await openChats(tester, server: FakeChats(chats: [chatItem(2, name: 'Fresh Row')]), db: db);
+    expect(find.text('Old Row'), findsNothing);
+    expect(find.text('Fresh Row'), findsOneWidget);
   });
 
   testWidgets('a new message updates the list live (message.new)', (tester) async {

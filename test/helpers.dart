@@ -5,6 +5,7 @@ import 'package:drift/native.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vibra_app/app.dart';
 import 'package:vibra_app/core/auth/session.dart';
@@ -136,6 +137,8 @@ Future<({FakeAdapter adapter, AppDatabase db, ProviderContainer container, FakeR
   FakeResponse Function(RequestOptions)? discover,
   /// Answers /chats, /requests and chat calls (C-03); by default no chats and no requests.
   FakeResponse Function(RequestOptions)? chats,
+  /// Any other provider overrides a test needs.
+  List<Override> overrides = const [],
 }) async {
   final socket = realtime ?? FakeRealtimeTransport();
   final secure = store ?? SecureStore(MemorySecureKeyValue());
@@ -174,6 +177,7 @@ Future<({FakeAdapter adapter, AppDatabase db, ProviderContainer container, FakeR
       if (pushBackend != null) pushBackendProvider.overrideWithValue(pushBackend),
       realtimeTransportProvider.overrideWithValue(socket),
       if (location != null) locationSourceProvider.overrideWithValue(location),
+      ...overrides,
     ],
   );
   addTearDown(container.dispose);

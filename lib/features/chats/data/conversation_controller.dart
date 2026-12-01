@@ -6,6 +6,7 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/generated/vibra_api.dart';
@@ -30,7 +31,13 @@ class Bubble {
     this.serverId,
     this.state,
     this.failedCode,
+    this.imageUrl,
+    this.localPath,
   });
+
+  /// A photo: the signed URL once stored, or the picked file while it waits in the outbox.
+  final String? imageUrl;
+  final String? localPath;
 
   /// The server ID, or the client ID while it waits in the outbox.
   final String key;
@@ -46,8 +53,18 @@ class Bubble {
 
   int get seq => int.tryParse(serverId ?? '') ?? 0;
 
-  Bubble withState(BubbleState s) =>
-      Bubble(key: key, serverId: serverId, mine: mine, text: text, createdAt: createdAt, kind: kind, state: s, failedCode: failedCode);
+  Bubble withState(BubbleState s) => Bubble(
+    key: key,
+    serverId: serverId,
+    mine: mine,
+    text: text,
+    createdAt: createdAt,
+    kind: kind,
+    state: s,
+    failedCode: failedCode,
+    imageUrl: imageUrl,
+    localPath: localPath,
+  );
 
   static Bubble fromMessage(ChatMessage m, String me) => Bubble(
     key: m.id,
@@ -56,6 +73,7 @@ class Bubble {
     text: m.text,
     createdAt: m.createdAt,
     kind: m.kind,
+    imageUrl: m.media?.url,
     state: m.senderId != me
         ? null
         : switch (m.state) {
@@ -68,9 +86,10 @@ class Bubble {
   static Bubble fromOutbox(OutboxRow o) => Bubble(
     key: o.clientId,
     mine: true,
-    text: o.body,
+    text: o.localPath != null ? null : o.body,
     createdAt: o.createdAt,
-    kind: ChatMessageKind.text,
+    kind: o.localPath != null ? ChatMessageKind.image : ChatMessageKind.text,
+    localPath: o.localPath,
     state: o.failedCode == null ? BubbleState.pending : BubbleState.failed,
     failedCode: o.failedCode,
   );
@@ -142,13 +161,23 @@ class ConversationController extends AsyncNotifier<ConversationState> {
   Future<ConversationState> _local([ConversationState? base]) async {
     final cached = await _db.readMessages(_me, chatId, limit: conversationPageSize);
     final pending = await _db.outboxFor(_me, chatId);
+    // A row saved by an older app version may not parse: skip it (the server's answer replaces it).
     final stored = [
-      for (final r in cached) Bubble.fromMessage(ChatMessage.fromJson((jsonDecode(r.json) as Map).cast<String, Object?>()), _me),
+      for (final r in cached)
+        if (_parse(r.json) case final m?) Bubble.fromMessage(m, _me),
     ];
     return (base ?? const ConversationState()).copyWith(
       stored: _merge(base?.stored ?? const [], stored),
       pending: [for (final o in pending) Bubble.fromOutbox(o)],
     );
+  }
+
+  static ChatMessage? _parse(String json) {
+    try {
+      return ChatMessage.fromJson((jsonDecode(json) as Map).cast<String, Object?>());
+    } on Object catch (_) {
+      return null;
+    }
   }
 
   Future<void> _reloadLocal() async {
@@ -269,6 +298,13 @@ class ConversationController extends AsyncNotifier<ConversationState> {
     await ref.read(outboxProvider).enqueue(chatId, t);
   }
 
+  /// Picks a photo and puts it in the outbox (uploaded, then sent). Active chats only.
+  Future<void> sendPhoto() async {
+    final path = await ref.read(photoPickerProvider)();
+    if (path == null) return;
+    await ref.read(outboxProvider).enqueuePhoto(chatId, path);
+  }
+
   Future<void> patch(ChatPatch patch) async {
     try {
       await ref.read(apiProvider).chats.updateChat(id: chatId, body: patch);
@@ -283,4 +319,10 @@ class ConversationController extends AsyncNotifier<ConversationState> {
 
 final conversationProvider = AsyncNotifierProvider.autoDispose.family<ConversationController, ConversationState, String>(
   ConversationController.new,
+);
+
+/// Picks one photo from the gallery (its file path), or null when cancelled. Tests replace it.
+final photoPickerProvider = Provider<Future<String?> Function()>(
+  (_) =>
+      () async => (await ImagePicker().pickImage(source: ImageSource.gallery))?.path,
 );

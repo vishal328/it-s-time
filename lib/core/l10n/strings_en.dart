@@ -256,6 +256,10 @@ const Map<String, String> stringsEn = {
   'conversation.failed.BLOCKED_WORDS': 'Not sent: some words are not allowed',
   'conversation.failed.LINKS_NOT_ALLOWED': 'Not sent: links can be shared once they accept',
   'conversation.failed.REQUEST_PENDING': 'Not sent: wait until they accept',
+  'conversation.failed.IMAGE_REJECTED': 'Not sent: this photo breaks our rules',
+  'conversation.failed.PHOTOS_AFTER_ACCEPT': 'Photos can be sent once they accept',
+  'conversation.addPhoto': 'Send a photo',
+  'conversation.closePhoto': 'Close',
   'discover.hi': '👋 Hi',
 
   // S11 Chats and S12 Message requests (C-03).

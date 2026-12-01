@@ -71,6 +71,10 @@ class Outbox extends Table {
   IntColumn get ordinal => integer()();
   TextColumn get failedCode => text().nullable()();
 
+  /// A photo (C-05): the picked file until it is uploaded, then the media ID the server gave it.
+  TextColumn get localPath => text().nullable()();
+  TextColumn get mediaId => text().nullable()();
+
   @override
   Set<Column> get primaryKey => {owner, clientId};
 }
@@ -80,7 +84,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'vibra'));
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -90,6 +94,10 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(cachedMessages);
       }
       if (from < 3) await m.createTable(outbox);
+      if (from == 3) {
+        await m.addColumn(outbox, outbox.localPath);
+        await m.addColumn(outbox, outbox.mediaId);
+      }
     },
   );
 
@@ -159,4 +167,7 @@ class AppDatabase extends _$AppDatabase {
 
   Future<void> setOutboxFailed(String owner, String clientId, String? code) =>
       (update(outbox)..where((o) => o.owner.equals(owner) & o.clientId.equals(clientId))).write(OutboxCompanion(failedCode: Value(code)));
+
+  Future<void> setOutboxMedia(String owner, String clientId, String mediaId) =>
+      (update(outbox)..where((o) => o.owner.equals(owner) & o.clientId.equals(clientId))).write(OutboxCompanion(mediaId: Value(mediaId)));
 }

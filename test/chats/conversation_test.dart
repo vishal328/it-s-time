@@ -23,6 +23,7 @@ Map<String, Object?> msg(String id, String text, {bool mine = false, String? sta
   'clientId': null,
   'createdAt': '2026-12-01T08:00:00.000Z',
   'state': mine ? (state ?? 'sent') : null,
+  'media': null,
 };
 
 Future<({FakeChats server, dynamic app})> openConversation(WidgetTester tester, {FakeChats? server}) async {

@@ -51,6 +51,9 @@ class AppColors extends ThemeExtension<AppColors> {
   static const onboardingAvatarShadow = BoxShadow(color: Color(0x4D895CF6), offset: Offset(0, 18), blurRadius: 50);
 
   /// Avatar Studio stage avatar: 0 14px 40px rgba(137,92,246,.25).
+  /// The full-screen photo viewer's background (C-05). Same in both themes.
+  static const photoViewerBg = Color(0xFF000000);
+
   /// S13 system rows (.sys: #6D5BB5 on lav2) and "You both like" (#ECFDF3, #15803D). Same in both themes.
   static const sysText = Color(0xFF6D5BB5);
   static const sysCommonBg = Color(0xFFECFDF3);

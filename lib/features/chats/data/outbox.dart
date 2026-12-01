@@ -10,11 +10,13 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:dio/dio.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/generated/vibra_api.dart';
 import '../../../core/auth/session.dart';
+import '../../../core/media/image_encoder.dart';
 import '../../../core/db/app_database.dart';
 import '../../../core/providers.dart';
 import '../../../core/realtime/realtime_manager.dart';
@@ -78,6 +80,27 @@ class OutboxSender {
     return id;
   }
 
+  /// Saves the photo at [path] for [chatId]: it shows at once and is uploaded (F-09) then sent.
+  Future<String> enqueuePhoto(String chatId, String path, {DateTime? now}) async {
+    final id = newClientId();
+    final at = (now ?? DateTime.now()).toUtc();
+    _lastOrdinal = max(_lastOrdinal + 1, at.microsecondsSinceEpoch);
+    await _db.addOutbox(
+      OutboxCompanion.insert(
+        owner: _owner,
+        clientId: id,
+        chatId: chatId,
+        body: '',
+        createdAt: at,
+        ordinal: _lastOrdinal,
+        localPath: Value(path),
+      ),
+    );
+    _changed();
+    unawaited(kick());
+    return id;
+  }
+
   /// A failed message goes back in the queue.
   Future<void> retry(String clientId) async {
     await _db.setOutboxFailed(_owner, clientId, null);
@@ -106,12 +129,30 @@ class OutboxSender {
           final next = await _db.nextOutbox(_owner);
           if (next == null) break;
           try {
+            var mediaId = next.mediaId;
+            if (next.localPath != null && mediaId == null) {
+              // A photo: upload it first (once; the media ID is kept for the retries).
+              try {
+                mediaId = (await ref.read(mediaUploaderProvider).uploadFile(next.localPath!)).id;
+              } on MediaUploadException catch (e) {
+                if (_transient.contains(e.code)) {
+                  _scheduleRetry();
+                  return;
+                }
+                await _db.setOutboxFailed(next.owner, next.clientId, e.code);
+                _changed();
+                continue;
+              }
+              await _db.setOutboxMedia(next.owner, next.clientId, mediaId);
+            }
             final res = await ref
                 .read(apiProvider)
                 .chats
                 .sendChatMessage(
                   id: next.chatId,
-                  body: SendMessageBody(text: next.body, clientId: next.clientId),
+                  body: mediaId != null
+                      ? SendMessageBody(mediaId: mediaId, clientId: next.clientId)
+                      : SendMessageBody(text: next.body, clientId: next.clientId),
                 );
             await _db.upsertMessages([cachedMessage(next.owner, res.data!)]);
             await _db.removeOutbox(next.owner, next.clientId);
@@ -132,6 +173,9 @@ class OutboxSender {
       _running = false;
     }
   }
+
+  /// Upload errors that only need another try later.
+  static const _transient = {'OFFLINE', 'NETWORK', 'TIMEOUT', 'SERVER_ERROR', 'UNKNOWN'};
 
   void _scheduleRetry() {
     final seconds = min(30, 1 << min(_attempt, 5));

@@ -4917,6 +4917,34 @@
               null
             ],
             "description": "Your own messages only. \"read\" needs read receipts on for both people; otherwise \"delivered\"."
+          },
+          "media": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "url": {
+                "type": "string"
+              },
+              "urlExpiresAt": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "id",
+              "url",
+              "urlExpiresAt"
+            ],
+            "description": "A photo (C-05): a short-lived URL; load the chat again for a new one."
           }
         },
         "required": [
@@ -4927,7 +4955,8 @@
           "text",
           "clientId",
           "createdAt",
-          "state"
+          "state",
+          "media"
         ]
       },
       "ChatMessagePage": {
@@ -5064,6 +5093,34 @@
                   null
                 ],
                 "description": "Your own messages only. \"read\" needs read receipts on for both people; otherwise \"delivered\"."
+              },
+              "media": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "url": {
+                    "type": "string"
+                  },
+                  "urlExpiresAt": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "id",
+                  "url",
+                  "urlExpiresAt"
+                ],
+                "description": "A photo (C-05): a short-lived URL; load the chat again for a new one."
               }
             },
             "required": [
@@ -5074,7 +5131,8 @@
               "text",
               "clientId",
               "createdAt",
-              "state"
+              "state",
+              "media"
             ]
           },
           "unreadCount": {
@@ -5234,6 +5292,11 @@
             "maxLength": 4000,
             "description": "Up to 2000 characters after cleaning."
           },
+          "mediaId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A photo you uploaded (POST /media); active chats only."
+          },
           "clientId": {
             "type": "string",
             "minLength": 1,
@@ -5242,7 +5305,6 @@
           }
         },
         "required": [
-          "text",
           "clientId"
         ]
       },
@@ -12811,7 +12873,7 @@
             }
           },
           "422": {
-            "description": "BLOCKED_WORDS, LINKS_NOT_ALLOWED (in a request)",
+            "description": "BLOCKED_WORDS, LINKS_NOT_ALLOWED and PHOTOS_AFTER_ACCEPT (in a request), IMAGE_REJECTED (moderation)",
             "content": {
               "application/json": {
                 "schema": {

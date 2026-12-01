@@ -5,6 +5,7 @@
 // Delete chat; Report and Block come with S-01. Photos (C-05), gifts (phase 2) and the SOULMATE bar
 // (E-09) come with their tickets.
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -142,6 +143,25 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
               ),
               child: Row(
                 children: [
+                  // .ib: send a photo (active chats only; requests carry one text).
+                  if (d?.status == ChatDetailStatus.active) ...[
+                    Semantics(
+                      button: true,
+                      label: context.t('conversation.addPhoto'),
+                      child: GestureDetector(
+                        key: const Key('add-photo'),
+                        onTap: () => ref.read(conversationProvider(widget.chatId).notifier).sendPhoto(),
+                        child: Container(
+                          width: 42,
+                          height: 42,
+                          decoration: BoxDecoration(color: c.bg, borderRadius: BorderRadius.circular(14)),
+                          alignment: Alignment.center,
+                          child: VIcon(VIcons.image, size: 21, color: c.muted),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
                   Expanded(
                     child: Container(
                       height: 46,
@@ -430,10 +450,12 @@ class _BubbleView extends ConsumerWidget {
         ],
       ],
     );
+    final photo = b.kind == ChatMessageKind.image;
     final bubble_ = Container(
       constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .75),
       margin: const EdgeInsets.symmetric(vertical: 3),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      // A photo sits in a 4 px frame (.bubble.me with padding:4px).
+      padding: photo ? const EdgeInsets.all(4) : const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
         gradient: b.mine ? AppColors.gradient : null,
         color: b.mine ? null : c.card,
@@ -457,13 +479,23 @@ class _BubbleView extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.end,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Align(
-            alignment: Alignment.centerLeft,
-            widthFactor: 1,
-            child: Text(b.text ?? '', style: VibraType.body.copyWith(color: fg)),
-          ),
-          const SizedBox(height: 2),
-          meta,
+          if (photo)
+            GestureDetector(
+              key: Key('photo-${b.key}'),
+              onTap: () => showPhoto(context, b),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: _Photo(bubble: b, width: 180),
+              ),
+            )
+          else
+            Align(
+              alignment: Alignment.centerLeft,
+              widthFactor: 1,
+              child: Text(b.text ?? '', style: VibraType.body.copyWith(color: fg)),
+            ),
+          SizedBox(height: photo ? 4 : 2),
+          Padding(padding: photo ? const EdgeInsets.only(right: 8, bottom: 4) : EdgeInsets.zero, child: meta),
         ],
       ),
     );
@@ -481,7 +513,11 @@ class _BubbleView extends ConsumerWidget {
                   bubble_,
                   Text(
                     context.t(switch (b.failedCode) {
-                      'BLOCKED_WORDS' || 'LINKS_NOT_ALLOWED' || 'REQUEST_PENDING' => 'conversation.failed.${b.failedCode}',
+                      'BLOCKED_WORDS' ||
+                      'LINKS_NOT_ALLOWED' ||
+                      'REQUEST_PENDING' ||
+                      'IMAGE_REJECTED' ||
+                      'PHOTOS_AFTER_ACCEPT' => 'conversation.failed.${b.failedCode}',
                       _ => 'conversation.notSent',
                     }),
                     style: VibraType.caption.copyWith(color: c.danger, fontWeight: FontWeight.w700),
@@ -577,3 +613,63 @@ class _HiButtonState extends ConsumerState<HiButton> {
     );
   }
 }
+
+/// A photo from the outbox file or the signed URL; a quiet placeholder when it can't load.
+class _Photo extends StatelessWidget {
+  const _Photo({required this.bubble, this.width, this.fit = BoxFit.cover});
+  final Bubble bubble;
+  final double? width;
+  final BoxFit fit;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    Widget broken() => Container(
+      width: width ?? 180,
+      height: width ?? 180,
+      color: c.cardAlt,
+      alignment: Alignment.center,
+      child: VIcon(VIcons.image, size: 28, color: c.subtle),
+    );
+    final path = bubble.localPath;
+    if (path != null) return Image.file(File(path), width: width, fit: fit, errorBuilder: (_, _, _) => broken());
+    final url = bubble.imageUrl;
+    if (url == null) return broken();
+    return Image.network(url, width: width, fit: fit, errorBuilder: (_, _, _) => broken());
+  }
+}
+
+/// Full screen, black, pinch to zoom; a close button (tap to view, C-05).
+Future<void> showPhoto(BuildContext context, Bubble b) => Navigator.of(context).push(
+  MaterialPageRoute<void>(
+    fullscreenDialog: true,
+    builder: (ctx) => Scaffold(
+      key: const Key('photo-viewer'),
+      backgroundColor: AppColors.photoViewerBg,
+      body: SafeArea(
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: InteractiveViewer(
+                maxScale: 4,
+                child: Center(
+                  child: _Photo(bubble: b, fit: BoxFit.contain),
+                ),
+              ),
+            ),
+            Positioned(
+              top: 8,
+              left: 8,
+              child: IconButton(
+                key: const Key('photo-close'),
+                tooltip: ctx.t('conversation.closePhoto'),
+                onPressed: () => Navigator.of(ctx).pop(),
+                icon: VIcon(VIcons.close, size: 24, color: ctx.colors.onPrimary),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  ),
+);

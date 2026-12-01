@@ -68,10 +68,10 @@ class ChatListController extends AsyncNotifier<ChatListState> with _LiveRefresh 
     final cached = await _db.readChats(_owner);
     if (cached.isNotEmpty) {
       unawaited(Future.microtask(() => refresh().catchError((Object _) {})));
-      return ChatListState(
-        items: [for (final r in cached) ChatListItem.fromJson((jsonDecode(r.json) as Map).cast<String, Object?>())],
-        fromCache: true,
-      );
+      final items = [
+        for (final r in cached) ?_parseChat(r.json),
+      ];
+      return ChatListState(items: items, fromCache: true);
     }
     return _first();
   }
@@ -113,6 +113,15 @@ class ChatListController extends AsyncNotifier<ChatListState> with _LiveRefresh 
 }
 
 typedef ChatListPage = ChatList;
+
+/// A cached row; null when saved by an older app version (the server's answer replaces it).
+ChatListItem? _parseChat(String json) {
+  try {
+    return ChatListItem.fromJson((jsonDecode(json) as Map).cast<String, Object?>());
+  } on Object catch (_) {
+    return null;
+  }
+}
 
 final chatListProvider = AsyncNotifierProvider<ChatListController, ChatListState>(ChatListController.new, retry: retryOnlyTransient);
 
