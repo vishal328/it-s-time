@@ -1,6 +1,7 @@
 // .post (prototype postCard): avatar, name and flag, time, Follow (others' posts), ⋯ (Delete on your
 // own), the text with its #hashtags in the primary colour, and the photos (one full width; more
 // swipe, with a counter). Like, comment, save and share come with E-05; Report with S-01.
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -33,7 +34,8 @@ class PostCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
-    final p = post;
+    // A like or save made this session (on any screen) shows everywhere.
+    final p = ref.watch(postOverridesProvider)[post.id] ?? post;
     final a = p.author;
     final following = isFollowingNow(ref.watch(followOverridesProvider), a.id, a.following);
     final card = Padding(
@@ -78,28 +80,25 @@ class PostCard extends ConsumerWidget {
                   ),
                 ),
                 if (!p.mine) ...[_FollowButton(userId: a.id, following: following, loaded: a.following), const SizedBox(width: 4)],
-                if (p.mine)
-                  IconButton(
-                    key: Key('post-more-${p.id}'),
-                    tooltip: context.t('posts.more'),
-                    onPressed: () => _more(context, ref),
-                    icon: VIcon(VIcons.more, size: 20, color: c.muted),
-                  ),
+                IconButton(
+                  key: Key('post-more-${p.id}'),
+                  tooltip: context.t('posts.more'),
+                  onPressed: () => _more(context, ref, p),
+                  icon: VIcon(VIcons.more, size: 20, color: c.muted),
+                ),
               ],
             ),
             if (p.text case final text? when text.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 10),
-                child: Text.rich(
-                  TextSpan(children: hashtagSpans(text, VibraType.bodyStrong.copyWith(color: c.primary))),
-                  style: VibraType.body.copyWith(color: c.ink, height: 1.45),
-                ),
+                child: _PostText(text: text),
               ),
             if (p.media.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 12),
                 child: _Photos(post: p),
               ),
+            _Actions(post: p, openable: openable),
           ],
         ),
       ),
@@ -107,22 +106,48 @@ class PostCard extends ConsumerWidget {
     return card;
   }
 
-  Future<void> _more(BuildContext context, WidgetRef ref) async {
+  Future<void> _more(BuildContext context, WidgetRef ref, Post p) async {
     final choice = await showVibraSheet<String>(
       context,
       builder: (sheet) => Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          VibraSheetOption(
-            key: const Key('post-delete'),
-            label: context.t('posts.delete'),
-            danger: true,
-            onTap: () => Navigator.of(sheet).pop('delete'),
-          ),
+          if (p.mine)
+            VibraSheetOption(
+              key: const Key('post-delete'),
+              label: context.t('posts.delete'),
+              danger: true,
+              onTap: () => Navigator.of(sheet).pop('delete'),
+            )
+          else ...[
+            VibraSheetOption(
+              key: const Key('post-save-option'),
+              label: context.t(p.saved ? 'posts.unsave' : 'posts.save'),
+              onTap: () => Navigator.of(sheet).pop('save'),
+            ),
+            VibraSheetOption(
+              key: const Key('post-not-interested'),
+              label: context.t('posts.notInterested'),
+              onTap: () => Navigator.of(sheet).pop('not_interested'),
+            ),
+            VibraSheetOption(key: const Key('post-hide'), label: context.t('posts.hide'), onTap: () => Navigator.of(sheet).pop('hide')),
+          ],
         ],
       ),
     );
-    if (choice != 'delete' || !context.mounted) return;
+    if (choice == null || !context.mounted) return;
+    if (choice == 'save') return _save(context, ref, p);
+    if (choice == 'hide' || choice == 'not_interested') {
+      try {
+        await ref.read(postActionsProvider).hide(p.id, notInterested: choice == 'not_interested');
+        if (context.mounted) VibraToast.show(context, context.t(choice == 'hide' ? 'posts.hidden' : 'posts.fewerLikeThis'));
+        onDeleted?.call();
+      } on ApiException catch (_) {
+        if (context.mounted) VibraToast.show(context, context.t('posts.actionError'));
+      }
+      return;
+    }
+    if (choice != 'delete') return;
     try {
       await ref.read(postActionsProvider).delete(post.id);
       if (context.mounted) VibraToast.show(context, context.t('posts.deleted'));
@@ -133,13 +158,25 @@ class PostCard extends ConsumerWidget {
   }
 }
 
-/// [text] with each #hashtag in [tagStyle].
-List<InlineSpan> hashtagSpans(String text, TextStyle tagStyle) {
+Future<void> _save(BuildContext context, WidgetRef ref, Post p) async {
+  try {
+    final saving = !p.saved;
+    await ref.read(postOverridesProvider.notifier).save(p);
+    if (context.mounted) VibraToast.show(context, context.t(saving ? 'posts.saved' : 'posts.unsaved'));
+  } on ApiException catch (_) {
+    if (context.mounted) VibraToast.show(context, context.t('posts.actionError'));
+  }
+}
+
+String hashtagRoute(String tag) => '/hashtags/${Uri.encodeComponent(tag.toLowerCase())}';
+
+/// [text] with each #hashtag in [tagStyle]; [onTag] makes them tappable (one recognizer each).
+List<InlineSpan> hashtagSpans(String text, TextStyle tagStyle, {GestureRecognizer Function(String tag)? onTag}) {
   final out = <InlineSpan>[];
   var at = 0;
   for (final m in RegExp(r'#[\p{L}\p{M}\p{N}_]{1,50}', unicode: true).allMatches(text)) {
     if (m.start > at) out.add(TextSpan(text: text.substring(at, m.start)));
-    out.add(TextSpan(text: m.group(0), style: tagStyle));
+    out.add(TextSpan(text: m.group(0), style: tagStyle, recognizer: onTag?.call(m.group(0)!.substring(1))));
     at = m.end;
   }
   if (at < text.length) out.add(TextSpan(text: text.substring(at)));
@@ -222,6 +259,141 @@ class _PhotosState extends State<_Photos> {
                   ),
                 ],
               ),
+      ),
+    );
+  }
+}
+
+/// The post's text; a #hashtag opens its posts (E-05).
+class _PostText extends StatefulWidget {
+  const _PostText({required this.text});
+  final String text;
+
+  @override
+  State<_PostText> createState() => _PostTextState();
+}
+
+class _PostTextState extends State<_PostText> {
+  final _recognizers = <TapGestureRecognizer>[];
+
+  @override
+  void dispose() {
+    for (final r in _recognizers) {
+      r.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    for (final r in _recognizers) {
+      r.dispose();
+    }
+    _recognizers.clear();
+    return Text.rich(
+      TextSpan(
+        children: hashtagSpans(
+          widget.text,
+          VibraType.bodyStrong.copyWith(color: c.primary),
+          onTag: (tag) {
+            final r = TapGestureRecognizer()..onTap = () => context.push(hashtagRoute(tag));
+            _recognizers.add(r);
+            return r;
+          },
+        ),
+      ),
+      style: VibraType.body.copyWith(color: c.ink, height: 1.45),
+    );
+  }
+}
+
+/// .post .acts: like (red when liked) with its count, comments (opens S10), and save.
+class _Actions extends ConsumerWidget {
+  const _Actions({required this.post, required this.openable});
+  final Post post;
+  final bool openable;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    final p = post;
+    Widget button({
+      required Key key,
+      required Widget icon,
+      String? label,
+      Color? fg,
+      Color? bg,
+      VoidCallback? onTap,
+      required String semantics,
+    }) => Semantics(
+      button: true,
+      label: semantics,
+      child: Material(
+        color: bg ?? c.cardAlt,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          key: key,
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: Container(
+            height: 36,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                icon,
+                if (label != null) ...[
+                  const SizedBox(width: 6),
+                  Text(
+                    label,
+                    style: VibraType.bodySmall.copyWith(color: fg ?? c.chipText, fontWeight: FontWeight.w700),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    Future<void> guard(Future<void> Function() f) async {
+      try {
+        await f();
+      } on ApiException catch (_) {
+        if (context.mounted) VibraToast.show(context, context.t('posts.actionError'));
+      }
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Row(
+        children: [
+          button(
+            key: Key('post-like-${p.id}'),
+            semantics: context.t(p.liked ? 'posts.unlike' : 'posts.like'),
+            icon: VIcon(p.liked ? VIcons.heartF : VIcons.heart, size: 18, color: p.liked ? c.danger : c.chipText),
+            label: '${p.likeCount}',
+            fg: p.liked ? c.danger : null,
+            bg: p.liked ? AppColors.likedBg : null,
+            onTap: () => guard(() => ref.read(postOverridesProvider.notifier).like(p)),
+          ),
+          const SizedBox(width: 6),
+          button(
+            key: Key('post-comments-${p.id}'),
+            semantics: context.t('posts.comments'),
+            icon: VIcon(VIcons.comment, size: 18, color: c.chipText),
+            label: '${p.commentCount}',
+            onTap: openable ? () => context.push(postRoute(p.id)) : null,
+          ),
+          const Spacer(),
+          button(
+            key: Key('post-save-${p.id}'),
+            semantics: context.t(p.saved ? 'posts.unsave' : 'posts.save'),
+            icon: VIcon(VIcons.save, size: 18, color: p.saved ? c.primary : c.chipText),
+            bg: p.saved ? c.lav2 : null,
+            onTap: () => _save(context, ref, p),
+          ),
+        ],
       ),
     );
   }

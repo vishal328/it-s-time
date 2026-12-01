@@ -23,9 +23,12 @@ abstract final class EmptyStateIds {
 }
 
 class EmptyState extends StatelessWidget {
-  const EmptyState(this.id, {super.key, this.action, this.onDark = false});
+  const EmptyState(this.id, {super.key, this.action, this.onDark = false, this.textId});
 
   final String id;
+
+  /// Other words under the same picture (`empty.<textId>.title` and `.body`).
+  final String? textId;
 
   /// Optional button under the text (e.g. "Clear filter").
   final Widget? action;
@@ -44,13 +47,13 @@ class EmptyState extends StatelessWidget {
           SvgPicture.asset('assets/empty/empty-$id.svg', width: 160, height: 140, excludeFromSemantics: true),
           const SizedBox(height: 16),
           Text(
-            context.t('empty.$id.title'),
+            context.t('empty.${textId ?? id}.title'),
             textAlign: TextAlign.center,
             style: VibraType.headline.copyWith(color: onDark ? c.onPrimary : c.ink),
           ),
           const SizedBox(height: 6),
           Text(
-            context.t('empty.$id.body'),
+            context.t('empty.${textId ?? id}.body'),
             textAlign: TextAlign.center,
             style: VibraType.bodySmall.copyWith(color: onDark ? c.onPrimary.withValues(alpha: .75) : c.muted),
           ),

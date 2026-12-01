@@ -32,6 +32,10 @@ Map<String, Object?> postJson(
   String audience = 'everyone',
   List<String> photos = const [],
   List<String> hashtags = const [],
+  int likes = 0,
+  int comments = 0,
+  bool liked = false,
+  bool saved = false,
 }) => {
   'id': id,
   'author': {
@@ -50,6 +54,11 @@ Map<String, Object?> postJson(
   'hashtags': hashtags,
   'createdAt': '2026-12-01T09:00:00.000Z',
   'mine': mine,
+  'likeCount': likes,
+  'commentCount': comments,
+  'saveCount': 0,
+  'liked': liked,
+  'saved': saved,
 };
 
 class FakePosts {
@@ -61,6 +70,43 @@ class FakePosts {
   bool offline = false;
   String? refuse;
   int pageSize = 20;
+
+  /// E-05: likes and saves by me, hidden posts, comments per post (oldest first), saved list.
+  final likes = <String>{};
+  final saves = <String>{};
+  final hidden = <String, String>{};
+  final comments = <String, List<Map<String, Object?>>>{};
+  final saved = <Map<String, Object?>>[];
+  final tagged = <String, List<Map<String, Object?>>>{};
+  bool failLikes = false;
+  int _c = 0;
+
+  Map<String, Object?>? _find(String id) => [...feeds.values.expand((x) => x), ...mine, ...saved].where((x) => x['id'] == id).firstOrNull;
+
+  Map<String, Object?> comment(
+    String id,
+    String text, {
+    String? parentId,
+    bool mineToo = false,
+    int replyCount = 0,
+    List<Object?> replies = const [],
+  }) => {
+    'id': id,
+    'postId': 'a',
+    'parentId': parentId,
+    'author': {
+      'id': mineToo ? testUser.id : uid(600),
+      'handle': 'omar',
+      'displayName': mineToo ? 'Me' : 'Omar',
+      'flag': null,
+      'avatar': _avatar,
+    },
+    'text': text,
+    'createdAt': '2026-12-01T09:00:00.000Z',
+    'canDelete': mineToo,
+    'replyCount': replyCount,
+    'replies': replies,
+  };
 
   FakeResponse call(RequestOptions o) {
     if (offline) throw DioException.connectionError(requestOptions: o, reason: 'offline');
@@ -74,6 +120,66 @@ class FakePosts {
       return FakeResponse(200, {'items': items, 'nextCursor': next});
     }
 
+    final act = RegExp(r'^/posts/([^/]+)/(like|save|hide|comments)$').firstMatch(path);
+    if (act != null) {
+      final id = act.group(1)!;
+      final p = _find(id);
+      if (p == null) return const FakeResponse(404, {'code': 'NOT_FOUND', 'message': 'x'});
+      switch (act.group(2)) {
+        case 'like' || 'save':
+          if (failLikes) return const FakeResponse(500, {'code': 'INTERNAL', 'message': 'x'});
+          final set = act.group(2) == 'like' ? likes : saves;
+          final on = o.method == 'PUT';
+          on ? set.add(id) : set.remove(id);
+          return FakeResponse(200, {
+            ...p,
+            'liked': likes.contains(id),
+            'likeCount': (p['likeCount']! as int) + (likes.contains(id) ? 1 : 0),
+            'saved': saves.contains(id),
+            'saveCount': saves.contains(id) ? 1 : 0,
+          });
+        case 'hide':
+          final body = (o.data is String ? jsonDecode(o.data as String) : o.data) as Map;
+          hidden[id] = '${body['reason']}';
+          for (final l in feeds.values) {
+            l.removeWhere((x) => x['id'] == id);
+          }
+          return const FakeResponse(204);
+        default:
+          final list = comments.putIfAbsent(id, () => []);
+          if (o.method == 'POST') {
+            final body = (o.data is String ? jsonDecode(o.data as String) : o.data) as Map;
+            final c = comment('c${++_c}', body['text'] as String, parentId: body['parentId'] as String?, mineToo: true);
+            if (body['parentId'] != null) {
+              final parent = list.firstWhere((x) => x['id'] == body['parentId']);
+              parent['replies'] = [...(parent['replies']! as List), c];
+              parent['replyCount'] = (parent['replyCount']! as int) + 1;
+            } else {
+              list.add(c);
+            }
+            p['commentCount'] = (p['commentCount']! as int) + 1;
+            return FakeResponse(201, c);
+          }
+          return FakeResponse(200, {'items': list, 'nextCursor': null});
+      }
+    }
+    final replies = RegExp(r'^/comments/([^/]+)/replies$').firstMatch(path);
+    if (replies != null) {
+      return FakeResponse(200, {
+        'items': [for (var i = 0; i < 5; i++) comment('r$i', 'reply $i', parentId: replies.group(1))],
+        'nextCursor': null,
+      });
+    }
+    final delComment = RegExp(r'^/comments/([^/]+)$').firstMatch(path);
+    if (delComment != null && o.method == 'DELETE') {
+      for (final l in comments.values) {
+        l.removeWhere((x) => x['id'] == delComment.group(1));
+      }
+      return const FakeResponse(204);
+    }
+    if (path == '/me/saved') return page(saved);
+    final tag = RegExp(r'^/hashtags/([^/]+)/posts$').firstMatch(path);
+    if (tag != null) return page(tagged[Uri.decodeComponent(tag.group(1)!)] ?? const []);
     final feed = RegExp(r'^/feed/(for-you|following|latest)$').firstMatch(path);
     if (feed != null) return page(feeds[feed.group(1)]!);
     if (RegExp(r'^/users/[^/]+/posts$').hasMatch(path)) return page(mine);
@@ -178,6 +284,22 @@ void main() {
     expect(spans.map((s) => (s as TextSpan).text), ['a ', '#b', ' c']);
   });
 
+  test('the photo cache downloads each photo once', () async {
+    var n = 0;
+    final dir = await Directory.systemTemp.createTemp('mic');
+    final cache = MediaImageCache(
+      dir: () async => dir,
+      download: (url, path) async {
+        n++;
+        await File(path).writeAsBytes([1]);
+      },
+    );
+    final a = await cache.fileFor('m1', 'https://x/m1?sig=1');
+    final b = await cache.fileFor('m1', 'https://x/m1?sig=2');
+    expect(a.path, b.path);
+    expect(n, 1);
+  });
+
   testWidgets('S08: the Explore tab, the three feeds and the empty state', (tester) async {
     final posts = FakePosts();
     posts.feeds['for-you'] = [
@@ -214,8 +336,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
     }
     expect(find.text('post 199'), findsOneWidget);
-    // Each photo once, though many scrolled past.
-    expect(images.asked.toSet().length, images.asked.length);
+    // Every photo was shown (a card scrolled back in asks again; the disk cache answers it).
+    expect(images.asked.toSet().length, 40);
     expect(posts.calls.where((c) => c.startsWith('GET /feed/for-you')).toList(), [
       'GET /feed/for-you',
       for (var p = 20; p < 200; p += 20) 'GET /feed/for-you @$p',

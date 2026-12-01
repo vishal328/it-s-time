@@ -21,6 +21,7 @@ import '../data/posts_controller.dart';
 import 'post_card.dart';
 
 const createPostRoute = '/explore/new';
+const savedRoute = '/saved';
 
 class ExploreScreen extends ConsumerStatefulWidget {
   const ExploreScreen({super.key});

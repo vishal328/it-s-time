@@ -5,10 +5,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../l10n/l10n.dart';
 import '../../features/auth/presentation/welcome_screen.dart';
 import '../../features/avatar/presentation/avatar_studio_screen.dart';
 import '../../features/explore/presentation/create_post_screen.dart';
 import '../../features/explore/presentation/explore_screen.dart';
+import '../../features/explore/data/posts_controller.dart';
 import '../../features/explore/presentation/post_detail_screen.dart';
 import '../../features/avatar/vibra_avatar.dart';
 import '../../features/follows/data/follows_controller.dart';
@@ -168,6 +170,18 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/chats/:id', builder: (_, state) => ConversationScreen(chatId: state.pathParameters['id']!)),
       GoRoute(path: createPostRoute, builder: (_, _) => const CreatePostScreen()),
       GoRoute(path: '/posts/:id', builder: (_, state) => PostDetailScreen(postId: state.pathParameters['id']!)),
+      GoRoute(
+        path: '/hashtags/:tag',
+        builder: (context, state) => PostListScreen(
+          source: HashtagSource(state.pathParameters['tag']!),
+          title: '#${state.pathParameters['tag']}',
+          emptyText: 'hashtag-none',
+        ),
+      ),
+      GoRoute(
+        path: savedRoute,
+        builder: (context, _) => PostListScreen(source: const SavedSource(), title: context.t('saved.title'), emptyText: 'saved-none'),
+      ),
       // S07: from lists by ID, from share links (vibra.app/u/{username}) by username.
       GoRoute(path: '/users/:id', builder: (_, state) => UserProfileScreen(userId: state.pathParameters['id'], via: state.uri.queryParameters['via'])),
       GoRoute(path: '/users/:id/followers', builder: (_, state) => FollowsScreen(userId: state.pathParameters['id']!, kind: FollowListKind.followers)),

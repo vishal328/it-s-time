@@ -358,6 +358,12 @@ class _MyPosts extends ConsumerWidget {
                 child: Text(context.t('profile.myPosts').toUpperCase(), style: VibraType.overline.copyWith(color: c.muted)),
               ),
               GestureDetector(
+                key: const Key('my-saved'),
+                onTap: () => context.push(savedRoute),
+                child: Text(context.t('profile.saved'), style: VibraType.bodySmall.copyWith(color: c.primary, fontWeight: FontWeight.w800)),
+              ),
+              const SizedBox(width: 16),
+              GestureDetector(
                 key: const Key('my-posts-new'),
                 onTap: () => context.push(createPostRoute),
                 child: Text(

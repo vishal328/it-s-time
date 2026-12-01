@@ -66,6 +66,9 @@ class AppColors extends ThemeExtension<AppColors> {
   /// E-04: the "1/3" counter on a post's photos (black 45 %). Same in both themes.
   static const photoCounterBg = Color(0x73000000);
 
+  /// E-05: a liked post's like button (.liked: #E11D48 on #FFF1F3). Same in both themes.
+  static const likedBg = Color(0xFFFFF1F3);
+
   /// S13 system rows (.sys: #6D5BB5 on lav2) and "You both like" (#ECFDF3, #15803D). Same in both themes.
   static const sysText = Color(0xFF6D5BB5);
   static const sysCommonBg = Color(0xFFECFDF3);

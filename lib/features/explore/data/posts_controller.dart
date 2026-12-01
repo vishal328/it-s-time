@@ -40,6 +40,25 @@ class UserPostsSource extends PostSource {
   int get hashCode => userId.hashCode;
 }
 
+/// E-05: posts with #[tag].
+class HashtagSource extends PostSource {
+  const HashtagSource(this.tag);
+  final String tag;
+  @override
+  bool operator ==(Object other) => other is HashtagSource && other.tag == tag;
+  @override
+  int get hashCode => tag.hashCode;
+}
+
+/// E-05: your saved posts.
+class SavedSource extends PostSource {
+  const SavedSource();
+  @override
+  bool operator ==(Object other) => other is SavedSource;
+  @override
+  int get hashCode => 0;
+}
+
 class PostListState {
   const PostListState({this.items = const [], this.nextCursor, this.loadingMore = false, this.fromCache = false});
   final List<Post> items;
@@ -77,7 +96,7 @@ class PostListController extends AsyncNotifier<PostListState> {
   /// Only the feeds keep their first page in Drift.
   String? get _cacheKey => switch (source) {
     FeedSource(:final tab) => 'feed.${tab.name}.$_owner',
-    UserPostsSource() => null,
+    UserPostsSource() || HashtagSource() || SavedSource() => null,
   };
 
   @override
@@ -108,6 +127,8 @@ class PostListController extends AsyncNotifier<PostListState> {
         FeedSource(tab: FeedTab.following) => await api.feed.getFollowingFeed(cursor: cursor),
         FeedSource(tab: FeedTab.latest) => await api.feed.getLatestFeed(cursor: cursor),
         UserPostsSource(:final userId) => await api.posts.getUserPosts(id: userId, cursor: cursor),
+        HashtagSource(:final tag) => await api.posts.getHashtagPosts(tag: tag, cursor: cursor),
+        SavedSource() => await api.posts.getSavedPosts(cursor: cursor),
       };
       ref.read(seenHashtagsProvider.notifier).add(res.data!.items);
       return res.data!;
@@ -176,7 +197,26 @@ class PostActions {
   Iterable<PostSource> get _lists => [
     for (final t in FeedTab.values) FeedSource(t),
     if (ref.read(sessionProvider).user?.id case final me?) UserPostsSource(me),
+    const SavedSource(),
   ];
+
+  /// E-05: Hide or Not interested: the post leaves every list now and never comes back.
+  Future<void> hide(String postId, {required bool notInterested}) async {
+    try {
+      await ref
+          .read(apiProvider)
+          .posts
+          .hidePost(
+            id: postId,
+            body: HidePostBody(reason: notInterested ? HidePostBodyReason.notInterested : HidePostBodyReason.hidden),
+          );
+    } on DioException catch (e) {
+      throw ApiException.from(e);
+    }
+    for (final s in _lists) {
+      if (ref.read(postListProvider(s).exists)) await ref.read(postListProvider(s).notifier).drop(postId);
+    }
+  }
 
   /// S09: uploads the photos at [paths] (WebP, F-09), then posts. Throws [ApiException] or
   /// [MediaUploadException].
@@ -223,3 +263,163 @@ class PostActions {
 }
 
 final postActionsProvider = Provider<PostActions>(PostActions.new);
+
+/// E-05: the latest copy of each post you liked or saved this session (shown at once; the server's
+/// answer replaces it). Cards read a post here first, so every list agrees.
+class PostOverrides extends Notifier<Map<String, Post>> {
+  final _busy = <String>{};
+
+  @override
+  Map<String, Post> build() {
+    ref.watch(sessionProvider.select((s) => s.user?.id));
+    return const {};
+  }
+
+  void _put(Post p) => state = {...state, p.id: p};
+
+  static Post _with(Post p, {bool? liked, int? likeCount, bool? saved, int? saveCount, int? commentCount}) => Post(
+    id: p.id,
+    author: p.author,
+    text: p.text,
+    media: p.media,
+    audience: p.audience,
+    hashtags: p.hashtags,
+    createdAt: p.createdAt,
+    mine: p.mine,
+    likeCount: likeCount ?? p.likeCount,
+    commentCount: commentCount ?? p.commentCount,
+    saveCount: saveCount ?? p.saveCount,
+    liked: liked ?? p.liked,
+    saved: saved ?? p.saved,
+  );
+
+  /// Likes or unlikes [p] at once; taps while a request is on its way are ignored.
+  Future<void> like(Post p) => _toggle(p, like: true);
+
+  /// Saves or unsaves [p] at once.
+  Future<void> save(Post p) => _toggle(p, like: false);
+
+  Future<void> _toggle(Post shown, {required bool like}) async {
+    final key = '${like ? 'l' : 's'}${shown.id}';
+    if (!_busy.add(key)) return;
+    final on = like ? !shown.liked : !shown.saved;
+    _put(
+      like
+          ? _with(shown, liked: on, likeCount: shown.likeCount + (on ? 1 : -1))
+          : _with(shown, saved: on, saveCount: shown.saveCount + (on ? 1 : -1)),
+    );
+    try {
+      final api = ref.read(apiProvider).posts;
+      final res = like
+          ? (on ? await api.likePost(id: shown.id) : await api.unlikePost(id: shown.id))
+          : (on ? await api.savePost(id: shown.id) : await api.unsavePost(id: shown.id));
+      _put(res.data!);
+      if (!like && ref.read(postListProvider(const SavedSource()).exists)) {
+        unawaited(ref.read(postListProvider(const SavedSource()).notifier).refresh().catchError((Object _) {}));
+      }
+    } on DioException catch (e) {
+      _put(shown);
+      throw ApiException.from(e);
+    } finally {
+      _busy.remove(key);
+    }
+  }
+
+  /// A comment was added or removed: the count on every card follows.
+  void comments(Post p, int count) => _put(_with(p, commentCount: count));
+}
+
+final postOverridesProvider = NotifierProvider<PostOverrides, Map<String, Post>>(PostOverrides.new);
+
+/// E-05: S10's comments, oldest first, paged; each with its first replies.
+class CommentsState {
+  const CommentsState({this.items = const [], this.nextCursor, this.loadingMore = false, this.moreReplies = const {}});
+  final List<PostComment> items;
+  final String? nextCursor;
+  final bool loadingMore;
+
+  /// Replies loaded with "View more replies", by comment.
+  final Map<String, List<PostCommentReply>> moreReplies;
+}
+
+class CommentsController extends AsyncNotifier<CommentsState> {
+  CommentsController(this.postId);
+  final String postId;
+
+  PostsClient get _api => ref.read(apiProvider).posts;
+
+  @override
+  Future<CommentsState> build() async {
+    try {
+      final p = (await _api.getPostComments(id: postId)).data!;
+      return CommentsState(items: p.items, nextCursor: p.nextCursor);
+    } on DioException catch (e) {
+      throw ApiException.from(e);
+    }
+  }
+
+  Future<void> loadMore() async {
+    final s = state.value;
+    if (s == null || s.nextCursor == null || s.loadingMore) return;
+    state = AsyncData(CommentsState(items: s.items, nextCursor: s.nextCursor, loadingMore: true, moreReplies: s.moreReplies));
+    try {
+      final p = (await _api.getPostComments(id: postId, cursor: s.nextCursor)).data!;
+      state = AsyncData(CommentsState(items: [...s.items, ...p.items], nextCursor: p.nextCursor, moreReplies: s.moreReplies));
+    } on DioException catch (_) {
+      state = AsyncData(CommentsState(items: s.items, nextCursor: s.nextCursor, moreReplies: s.moreReplies));
+    }
+  }
+
+  /// All replies of [commentId].
+  Future<void> loadReplies(String commentId) async {
+    final s = state.value;
+    if (s == null) return;
+    try {
+      final all = <PostCommentReply>[];
+      String? cursor;
+      do {
+        final p = (await _api.getCommentReplies(id: commentId, cursor: cursor)).data!;
+        all.addAll(p.items);
+        cursor = p.nextCursor;
+      } while (cursor != null);
+      state = AsyncData(CommentsState(items: s.items, nextCursor: s.nextCursor, moreReplies: {...s.moreReplies, commentId: all}));
+    } on DioException catch (e) {
+      throw ApiException.from(e);
+    }
+  }
+
+  /// Adds a comment, or a reply to [parentId]; [post] is the post shown (its count goes up).
+  Future<void> add(String text, {String? parentId, Post? post}) async {
+    try {
+      await _api.commentOnPost(
+        id: postId,
+        body: PostCommentBody(text: text, parentId: parentId),
+      );
+    } on DioException catch (e) {
+      throw ApiException.from(e);
+    }
+    if (post != null) ref.read(postOverridesProvider.notifier).comments(post, post.commentCount + 1);
+    ref.invalidateSelf();
+    await future;
+  }
+
+  /// Deletes a comment (and its replies, which leave the count too).
+  Future<void> delete(String commentId, {Post? post, int replies = 0}) async {
+    try {
+      await _api.deleteComment(id: commentId);
+    } on DioException catch (e) {
+      throw ApiException.from(e);
+    }
+    if (post != null) {
+      final n = post.commentCount - 1 - replies;
+      ref.read(postOverridesProvider.notifier).comments(post, n < 0 ? 0 : n);
+    }
+    ref.invalidateSelf();
+    await future;
+  }
+}
+
+final commentsProvider = AsyncNotifierProvider.autoDispose.family<CommentsController, CommentsState, String>(
+  CommentsController.new,
+  retry: retryOnlyTransient,
+);
