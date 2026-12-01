@@ -6170,6 +6170,295 @@
           "audience"
         ]
       },
+      "MyAchievements": {
+        "type": "object",
+        "properties": {
+          "unlocked": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "description": "The badge file: ach-<code>.svg (ach-<code>-locked.svg until earned)."
+                },
+                "name": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "unlocked": {
+                  "type": "boolean"
+                },
+                "unlockedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                },
+                "progress": {
+                  "type": "integer"
+                },
+                "threshold": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "code",
+                "name",
+                "description",
+                "unlocked",
+                "unlockedAt",
+                "progress",
+                "threshold"
+              ]
+            }
+          }
+        },
+        "required": [
+          "unlocked",
+          "total",
+          "items"
+        ]
+      },
+      "Achievement": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "position": {
+            "type": "integer"
+          },
+          "rule": {
+            "type": "string",
+            "enum": [
+              "messages_sent",
+              "posts",
+              "profiles_visited",
+              "followers",
+              "mutual_follows",
+              "gifts_sent",
+              "soulmate_completed"
+            ]
+          },
+          "threshold": {
+            "type": "integer"
+          },
+          "names": {
+            "type": "object",
+            "properties": {
+              "en": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              },
+              "hi": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "gu": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "fil": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "es": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "pt": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "ja": {
+                "type": "string",
+                "maxLength": 40
+              }
+            },
+            "required": [
+              "en"
+            ]
+          },
+          "descriptions": {
+            "type": "object",
+            "properties": {
+              "en": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "hi": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "gu": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "fil": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "es": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "pt": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "ja": {
+                "type": "string",
+                "maxLength": 120
+              }
+            },
+            "required": [
+              "en"
+            ]
+          },
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "code",
+          "position",
+          "rule",
+          "threshold",
+          "names",
+          "descriptions",
+          "active"
+        ]
+      },
+      "Achievements": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Achievement"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "AchievementPatch": {
+        "type": "object",
+        "properties": {
+          "rule": {
+            "type": "string",
+            "enum": [
+              "messages_sent",
+              "posts",
+              "profiles_visited",
+              "followers",
+              "mutual_follows",
+              "gifts_sent",
+              "soulmate_completed"
+            ]
+          },
+          "threshold": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000
+          },
+          "names": {
+            "type": "object",
+            "properties": {
+              "en": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              },
+              "hi": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "gu": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "fil": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "es": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "pt": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "ja": {
+                "type": "string",
+                "maxLength": 40
+              }
+            },
+            "required": [
+              "en"
+            ]
+          },
+          "descriptions": {
+            "type": "object",
+            "properties": {
+              "en": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "hi": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "gu": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "fil": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "es": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "pt": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "ja": {
+                "type": "string",
+                "maxLength": 120
+              }
+            },
+            "required": [
+              "en"
+            ]
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "position": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000
+          }
+        }
+      },
       "ActiveChallenges": {
         "type": "object",
         "properties": {
@@ -16015,6 +16304,196 @@
           },
           "401": {
             "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/achievements": {
+      "get": {
+        "tags": [
+          "achievements"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "operationId": "getMyAchievements",
+        "summary": "Your badges with progress (S20).",
+        "responses": {
+          "200": {
+            "description": "Badges",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyAchievements"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/achievements": {
+      "get": {
+        "tags": [
+          "achievements"
+        ],
+        "description": "Permission: content.edit",
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "operationId": "adminAchievements",
+        "summary": "Every badge with its rule and threshold.",
+        "responses": {
+          "200": {
+            "description": "Badges",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Achievements"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/achievements/{code}": {
+      "patch": {
+        "tags": [
+          "achievements"
+        ],
+        "description": "Permission: content.edit",
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "operationId": "adminUpdateAchievement",
+        "summary": "Change a badge (a new threshold affects new unlocks only).",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{1,40}$"
+            },
+            "required": true,
+            "name": "code",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AchievementPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Achievement"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
             "content": {
               "application/json": {
                 "schema": {

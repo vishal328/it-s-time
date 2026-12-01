@@ -143,6 +143,8 @@ Future<({FakeAdapter adapter, AppDatabase db, ProviderContainer container, FakeR
   FakeResponse Function(RequestOptions)? chats,
   /// Answers /feed/*, /posts and /users/{id}/posts (E-04); by default empty pages.
   FakeResponse Function(RequestOptions)? posts,
+  /// Answers GET /me/achievements (E-08); by default no badges.
+  FakeResponse Function(RequestOptions)? achievements,
   /// Any other provider overrides a test needs.
   List<Override> overrides = const [],
 }) async {
@@ -162,6 +164,9 @@ Future<({FakeAdapter adapter, AppDatabase db, ProviderContainer container, FakeR
     }
     if (RegExp(r'/feed/|/posts(/|$)|/users/[^/]+/posts$|/comments/|/me/saved$|/hashtags/|/challenges$').hasMatch(o.path)) {
       return posts?.call(o) ?? const FakeResponse(200, {'items': [], 'nextCursor': null});
+    }
+    if (o.path.endsWith('/me/achievements')) {
+      return achievements?.call(o) ?? const FakeResponse(200, {'unlocked': 0, 'total': 0, 'items': []});
     }
     if (o.path.contains('/discover')) {
       return discover?.call(o) ??

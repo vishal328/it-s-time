@@ -22,6 +22,7 @@ import '../../tags/data/tag_catalog_repository.dart';
 import '../data/me_controller.dart';
 import 'tags_section.dart';
 import 'vibe_sheet.dart';
+import '../../achievements/achievements_screen.dart';
 import '../../explore/data/posts_controller.dart';
 import '../../explore/presentation/explore_screen.dart';
 import '../../explore/presentation/post_card.dart';
@@ -179,8 +180,11 @@ class MyProfileScreen extends ConsumerWidget {
                 ),
               ),
             ),
-            // E-04: My posts (under the same overlap as the cards above).
-            Transform.translate(offset: const Offset(0, -62), child: _MyPosts(meId: me.id)),
+            // E-08: Activity (Achievements), then E-04: My posts (under the same overlap as above).
+            Transform.translate(
+              offset: const Offset(0, -62),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [const _Activity(), _MyPosts(meId: me.id)]),
+            ),
           ],
         ),
       ),
@@ -392,6 +396,57 @@ class _MyPosts extends ConsumerWidget {
               ),
             ),
         ],
+      ],
+    );
+  }
+}
+
+/// .gt "Activity" and its card: 🏆 Achievements with "N/8" (E-08). Gifts and Wallet join in phase 2.
+class _Activity extends ConsumerWidget {
+  const _Activity();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    final a = ref.watch(achievementsProvider).value;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
+          child: Text(context.t('profile.activity').toUpperCase(), style: VibraType.overline.copyWith(color: c.muted)),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Material(
+            color: c.card,
+            borderRadius: BorderRadius.circular(22),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              key: const Key('profile-achievements'),
+              onTap: () => context.push(achievementsRoute),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 36,
+                      height: 36,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(color: AppColors.achievementTint, borderRadius: BorderRadius.circular(11)),
+                      child: const Text('🏆', style: VibraType.headline),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(child: Text(context.t('achievements.title'), style: VibraType.bodyStrong.copyWith(color: c.ink))),
+                    if (a != null) Text('${a.unlocked}/${a.total}', style: VibraType.label.copyWith(color: c.subtle, fontWeight: FontWeight.w600)),
+                    const SizedBox(width: 6),
+                    VIcon(VIcons.chev, size: 18, color: c.subtle),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
       ],
     );
   }

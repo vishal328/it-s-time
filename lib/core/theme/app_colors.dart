@@ -69,6 +69,11 @@ class AppColors extends ThemeExtension<AppColors> {
   /// E-05: a liked post's like button (.liked: #E11D48 on #FFF1F3). Same in both themes.
   static const likedBg = Color(0xFFFFF1F3);
 
+  /// E-08: S20's progress track on the gradient (white 30 %) and the profile row's 🏆 square (#FEF3C7).
+  /// Same in both themes.
+  static const achievementTrack = Color(0x4DFFFFFF);
+  static const achievementTint = Color(0xFFFEF3C7);
+
   /// S13 system rows (.sys: #6D5BB5 on lav2) and "You both like" (#ECFDF3, #15803D). Same in both themes.
   static const sysText = Color(0xFF6D5BB5);
   static const sysCommonBg = Color(0xFFECFDF3);
