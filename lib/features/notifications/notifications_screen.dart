@@ -1,4 +1,4 @@
-// S19 · Notifications (prototype `notifications`): the sub-header with "Mark all read", the chips
+// S19 · Notifications (prototype `notifications`): the sub-header with the double tick (mark all read), the chips
 // (All, Follows, Likes, Activity, Visitors), then New and Earlier cards. A row shows who (with the
 // type's emoji on the avatar), what happened and when; a tap marks it read and opens its screen.
 // Broadcasts show their title and text. Follows, likes and visitors arrive with E-10.
@@ -76,13 +76,23 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> with 
             VibraSubHeader(
               title: context.t('notifications.title'),
               onBack: () => Navigator.of(context).pop(),
-              actionLabel: fresh.isEmpty ? null : context.t('notifications.markAllRead'),
-              onAction: fresh.isEmpty ? null : () => ref.read(provider.notifier).markRead(),
-              trailing: IconButton(
-                key: const Key('notification-settings'),
-                tooltip: context.t('notifySettings.open'),
-                onPressed: () => context.push(notificationSettingsRoute),
-                icon: VIcon(VIcons.gear, size: 22, color: c.muted),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    key: const Key('notification-settings'),
+                    tooltip: context.t('notifySettings.open'),
+                    onPressed: () => context.push(notificationSettingsRoute),
+                    icon: VIcon(VIcons.gear, size: 22, color: c.muted),
+                  ),
+                  if (fresh.isNotEmpty)
+                    IconButton(
+                      key: const Key('mark-all-read'),
+                      tooltip: context.t('notifications.markAllRead'),
+                      onPressed: () => ref.read(provider.notifier).markRead(),
+                      icon: VIcon(VIcons.checkAll, size: 24, color: c.primary),
+                    ),
+                ],
               ),
             ),
             VibraChipRow(

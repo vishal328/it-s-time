@@ -98,11 +98,11 @@ void main() {
     final app = await open(tester, server);
     app.container.read(routerProvider).push('/notifications');
     await settle(tester);
-    await tester.tap(find.text('Mark all read'));
+    await tester.tap(find.byKey(const Key('mark-all-read')));
     await settle(tester);
     expect(server.calls, contains('POST /notifications/read'));
     expect(find.text('NEW'), findsNothing);
-    expect(find.text('Mark all read'), findsNothing);
+    expect(find.byKey(const Key('mark-all-read')), findsNothing);
     await tapKey(tester, 'notif-chip-likes');
     expect(server.calls, contains('GET /notifications likes'));
     expect(find.byKey(const Key('notifications-empty')), findsOneWidget);
