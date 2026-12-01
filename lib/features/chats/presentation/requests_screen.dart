@@ -14,6 +14,7 @@ import '../../../core/realtime/realtime_manager.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/vibra_typography.dart';
 import '../../../core/ui/empty_state.dart';
+import '../../../core/ui/vibra_scroll_list.dart';
 import '../../../core/ui/vibra_button.dart';
 import '../../../core/ui/vibra_card.dart';
 import '../../../core/ui/vibra_loader.dart';
@@ -49,9 +50,9 @@ class RequestsScreen extends ConsumerWidget {
     } else {
       body = RefreshIndicator(
         onRefresh: () => ref.read(requestsProvider.notifier).refresh(),
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.only(bottom: 30),
+        child: VibraScrollList(
+          bottom: 30,
+          empty: items.isEmpty ? const EmptyState('requests-none') : null,
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
@@ -60,7 +61,7 @@ class RequestsScreen extends ConsumerWidget {
                 style: VibraType.bodySmall.copyWith(color: c.muted, fontWeight: FontWeight.w500),
               ),
             ),
-            if (items.isEmpty) const EmptyState('requests-none') else for (final r in items) _RequestCard(key: ValueKey(r.id), request: r),
+            for (final r in items) _RequestCard(key: ValueKey(r.id), request: r),
           ],
         ),
       );

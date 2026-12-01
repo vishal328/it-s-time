@@ -15,6 +15,7 @@ import '../../notifications/notifications_screen.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/vibra_typography.dart';
 import '../../../core/ui/empty_state.dart';
+import '../../../core/ui/vibra_scroll_list.dart';
 import '../../../core/ui/gender_sign.dart';
 import '../../../core/ui/vibra_button.dart';
 import '../../../core/ui/vibra_chips.dart';
@@ -87,13 +88,11 @@ class DiscoverScreen extends ConsumerWidget {
             if (n.metrics.extentAfter < 600) ref.read(discoverProvider.notifier).loadMore();
             return false;
           },
-          child: ListView(
+          child: VibraScrollList(
             key: const Key('discover-list'),
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.only(bottom: 96),
-            children: [
-              if (s.items.isEmpty)
-                EmptyState(
+            bottom: 96,
+            empty: s.items.isEmpty
+                ? EmptyState(
                   'discover-none',
                   action: VibraButton(
                     key: const Key('discover-clear-filter'),
@@ -103,7 +102,9 @@ class DiscoverScreen extends ConsumerWidget {
                     onPressed: clear,
                   ),
                 )
-              else
+                : null,
+            children: [
+              if (s.items.isNotEmpty)
                 Container(
                   margin: const EdgeInsets.symmetric(horizontal: 16),
                   clipBehavior: Clip.antiAlias,

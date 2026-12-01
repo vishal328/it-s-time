@@ -11,6 +11,7 @@ import '../../../core/l10n/time_ago.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/vibra_typography.dart';
 import '../../../core/ui/empty_state.dart';
+import '../../../core/ui/vibra_scroll_list.dart';
 import '../../../core/ui/vibra_card.dart';
 import '../../../core/ui/vibra_icons.dart';
 import '../../../core/ui/vibra_loader.dart';
@@ -404,10 +405,10 @@ class PostListScreen extends ConsumerWidget {
                     if (n.metrics.extentAfter < 800) ref.read(postListProvider(source).notifier).loadMore();
                     return false;
                   },
-                  child: ListView(
+                  child: VibraScrollList(
                     key: const Key('post-list'),
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.only(bottom: 30),
+                    bottom: 30,
+                    empty: s != null && s.items.isEmpty ? EmptyState('feed-none', textId: emptyText, key: const Key('list-empty')) : null,
                     children: [
                       if (s == null)
                         Padding(
@@ -418,8 +419,6 @@ class PostListScreen extends ConsumerWidget {
                                 : const VibraLoader(),
                           ),
                         )
-                      else if (s.items.isEmpty)
-                        EmptyState('feed-none', textId: emptyText, key: const Key('list-empty'))
                       else ...[
                         for (final p in s.items) PostCard(key: ValueKey('list-${p.id}'), post: p),
                         if (s.loadingMore)

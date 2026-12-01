@@ -13,6 +13,7 @@ import '../../../core/realtime/realtime_manager.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/vibra_typography.dart';
 import '../../../core/ui/empty_state.dart';
+import '../../../core/ui/vibra_scroll_list.dart';
 import '../../../core/ui/vibra_button.dart';
 import '../../../core/ui/vibra_chips.dart';
 import '../../../core/ui/vibra_loader.dart';
@@ -61,7 +62,7 @@ class FollowsScreen extends ConsumerWidget {
     } else if (s.items.isEmpty) {
       body = RefreshIndicator(
         onRefresh: () => ref.refresh(followListProvider(key).future),
-        child: ListView(children: const [SizedBox(height: 40), EmptyState('followers-none')]),
+        child: const VibraScrollList(bottom: 30, empty: EmptyState('followers-none')),
       );
     } else {
       body = RefreshIndicator(

@@ -11,6 +11,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/vibra_typography.dart';
 import '../../../core/ui/empty_state.dart';
+import '../../../core/ui/vibra_scroll_list.dart';
 import '../../../core/ui/vibra_button.dart';
 import '../../../core/ui/vibra_card.dart';
 import '../../../core/ui/vibra_chips.dart';
@@ -45,6 +46,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> with UiStateMixin
     final me = ref.watch(meProvider).value?.me;
 
     final List<Widget> posts;
+    Widget? empty;
     if (s == null) {
       posts = [
         Padding(
@@ -72,7 +74,8 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> with UiStateMixin
         ),
       ];
     } else if (s.items.isEmpty) {
-      posts = [const EmptyState('feed-none', key: Key('feed-empty'))];
+      posts = [];
+      empty = const EmptyState('feed-none', key: Key('feed-empty'));
     } else {
       posts = [
         for (final p in s.items) PostCard(key: ValueKey('card-${p.id}'), post: p),
@@ -100,10 +103,10 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> with UiStateMixin
                   if (n.metrics.extentAfter < 800) ref.read(postListProvider(source).notifier).loadMore();
                   return false;
                 },
-                child: ListView(
+                child: VibraScrollList(
                   key: const Key('explore-list'),
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.only(bottom: 110),
+                  bottom: 110,
+                  empty: empty,
                   children: [
                     // .top (with the bell, S-05)
                     Padding(

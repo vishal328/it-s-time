@@ -12,6 +12,7 @@ import '../../core/l10n/time_ago.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/vibra_typography.dart';
 import '../../core/ui/empty_state.dart';
+import '../../core/ui/vibra_scroll_list.dart';
 import '../../core/ui/vibra_chips.dart';
 import '../../core/ui/vibra_loader.dart';
 import '../../core/ui/vibra_round_button.dart';
@@ -113,11 +114,10 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> with 
                           if (n.metrics.extentAfter < 400) ref.read(provider.notifier).loadMore();
                           return false;
                         },
-                        child: ListView(
-                          physics: const AlwaysScrollableScrollPhysics(),
-                          padding: const EdgeInsets.only(bottom: 30),
+                        child: VibraScrollList(
+                          bottom: 30,
+                          empty: s.items.isEmpty ? const EmptyState('notifications-none', key: Key('notifications-empty')) : null,
                           children: [
-                            if (s.items.isEmpty) const EmptyState('notifications-none', key: Key('notifications-empty')),
                             if (fresh.isNotEmpty) ...[_Group(context.t('notifications.new')), _Card(items: fresh)],
                             if (old.isNotEmpty) ...[_Group(context.t('notifications.earlier')), _Card(items: old)],
                             if (s.loadingMore)

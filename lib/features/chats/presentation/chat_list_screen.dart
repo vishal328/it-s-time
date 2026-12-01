@@ -18,6 +18,7 @@ import '../../../core/realtime/realtime_manager.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/vibra_typography.dart';
 import '../../../core/ui/empty_state.dart';
+import '../../../core/ui/vibra_scroll_list.dart';
 import '../../../core/ui/vibra_button.dart';
 import '../../../core/ui/vibra_chips.dart';
 import '../../../core/ui/vibra_icons.dart';
@@ -68,6 +69,7 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> with UiStateMix
     final s = async.value;
 
     Widget body;
+    Widget? empty;
     if (_q.isNotEmpty) {
       final found = ref.watch(chatSearchProvider(_q));
       body = found.when(
@@ -136,7 +138,8 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> with UiStateMix
                 style: VibraType.body.copyWith(color: c.muted),
               ),
             )
-          : const EmptyState('chats-none');
+          : const SizedBox.shrink();
+      if (items.isEmpty && _filter != 'soul') empty = const EmptyState('chats-none');
     }
 
     return Scaffold(
@@ -153,10 +156,10 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> with UiStateMix
               if (_q.isEmpty && n.metrics.extentAfter < 600) ref.read(chatListProvider.notifier).loadMore();
               return false;
             },
-            child: ListView(
+            child: VibraScrollList(
               key: const Key('chat-list'),
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.only(bottom: 30),
+              bottom: 30,
+              empty: empty,
               children: [
                 // .top
                 Padding(
