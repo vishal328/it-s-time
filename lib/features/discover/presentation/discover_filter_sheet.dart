@@ -26,6 +26,15 @@ import '../data/discover_filters.dart';
 
 const _countDelay = Duration(milliseconds: 300);
 
+/// Another screen asks Discover to open its filter sheet (S32's "Change filters").
+class FilterSheetRequest extends Notifier<int> {
+  @override
+  int build() => 0;
+  void request() => state++;
+}
+
+final filterSheetRequestProvider = NotifierProvider<FilterSheetRequest, int>(FilterSheetRequest.new);
+
 Future<void> showDiscoverFilterSheet(BuildContext context, WidgetRef ref) => showVibraSheet<void>(
   context,
   title: context.t('filter.title'),

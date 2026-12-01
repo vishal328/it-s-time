@@ -51,6 +51,15 @@ class AppColors extends ThemeExtension<AppColors> {
   static const onboardingAvatarShadow = BoxShadow(color: Color(0x4D895CF6), offset: Offset(0, 18), blurRadius: 50);
 
   /// Avatar Studio stage avatar: 0 14px 40px rgba(137,92,246,.25).
+  /// S32 Match background (.match-bg: radial #3B2A7A → #15112A), its glass buttons (white 12–14 %) and the
+  /// radar rings (rgba(181,123,247,.5)). Same in both themes.
+  static const matchBgInner = Color(0xFF3B2A7A);
+  static const matchBgOuter = Color(0xFF15112A);
+  static const matchGlass = Color(0x24FFFFFF);
+  static const matchRing = Color(0x80B57BF7);
+  static const matchGlow = Color(0x80F472B6);
+  static const matchMeRing = Color(0x80895CF6);
+
   /// The full-screen photo viewer's background (C-05). Same in both themes.
   static const photoViewerBg = Color(0xFF000000);
 

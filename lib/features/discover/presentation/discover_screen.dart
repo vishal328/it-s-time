@@ -27,6 +27,7 @@ import '../../profile/data/me_controller.dart';
 import '../../profile/presentation/vibe_sheet.dart';
 import '../data/discover_controller.dart';
 import '../data/discover_filters.dart';
+import '../../match/match_screen.dart';
 import 'discover_filter_sheet.dart';
 
 class DiscoverScreen extends ConsumerWidget {
@@ -40,6 +41,7 @@ class DiscoverScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
+    ref.listen(filterSheetRequestProvider, (_, _) => showDiscoverFilterSheet(context, ref));
     final filters = ref.watch(discoverFiltersProvider).value ?? DiscoverFilters.initial;
     final async = ref.watch(discoverProvider);
     final activeNow = ref.watch(discoverActiveNowProvider).value;
@@ -189,6 +191,33 @@ class DiscoverScreen extends ConsumerWidget {
                     label: context.t('discover.filter'),
                     badge: nf,
                     onTap: () => showDiscoverFilterSheet(context, ref),
+                  ),
+                ],
+              ),
+            ),
+            // G-01: the way into S32 (prototype v4's Vibe Match and Tag Match tiles, lost in v5).
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: VibraButton(
+                      key: const Key('discover-vibe-match'),
+                      label: context.t('match.vibe'),
+                      variant: VibraButtonVariant.gradient,
+                      small: true,
+                      onPressed: () => context.push(matchRoute(MatchMode.vibe)),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: VibraButton(
+                      key: const Key('discover-tag-match'),
+                      label: context.t('match.tags'),
+                      variant: VibraButtonVariant.white,
+                      small: true,
+                      onPressed: () => context.push(matchRoute(MatchMode.tags)),
+                    ),
                   ),
                 ],
               ),

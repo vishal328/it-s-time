@@ -1138,6 +1138,25 @@
             },
             "default": {}
           },
+          "match": {
+            "type": "object",
+            "properties": {
+              "cooldownHours": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 720,
+                "default": 24
+              },
+              "perDay": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 500,
+                "default": 30,
+                "description": "People one person can be shown per day (each Skip shows another)."
+              }
+            },
+            "default": {}
+          },
           "chat": {
             "type": "object",
             "properties": {
@@ -4594,6 +4613,209 @@
         },
         "required": [
           "count"
+        ]
+      },
+      "MatchBody": {
+        "type": "object",
+        "properties": {
+          "nearby": {
+            "type": "boolean"
+          },
+          "countries": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 2
+            },
+            "maxItems": 50
+          },
+          "genders": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "man",
+                "woman",
+                "trans-woman",
+                "trans-man",
+                "non-binary"
+              ]
+            },
+            "maxItems": 10
+          },
+          "orientations": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "maxItems": 20
+          },
+          "minAge": {
+            "type": "integer",
+            "minimum": 18,
+            "maximum": 120
+          },
+          "maxAge": {
+            "type": "integer",
+            "minimum": 18,
+            "maximum": 120
+          }
+        }
+      },
+      "MatchResult": {
+        "type": "object",
+        "properties": {
+          "person": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "handle": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "displayName": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "age": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "gender": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "country": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "flag": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "name",
+                  "flag"
+                ]
+              },
+              "city": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Only with nearby."
+              },
+              "bio": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "vibe": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "key": {
+                    "type": "string"
+                  },
+                  "emoji": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "key",
+                  "emoji",
+                  "label"
+                ]
+              },
+              "avatar": {
+                "$ref": "#/components/schemas/Avatar"
+              },
+              "online": {
+                "type": "boolean"
+              },
+              "commonTagCount": {
+                "type": "integer",
+                "description": "\"N tags in common\" (public tags)."
+              },
+              "isNew": {
+                "type": "boolean"
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "common": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "label",
+                    "common"
+                  ]
+                },
+                "description": "Up to 5 public tags; the ones you share first."
+              }
+            },
+            "required": [
+              "id",
+              "handle",
+              "displayName",
+              "age",
+              "gender",
+              "country",
+              "city",
+              "bio",
+              "vibe",
+              "avatar",
+              "online",
+              "commonTagCount",
+              "isNew",
+              "tags"
+            ],
+            "description": "Null when nobody online fits right now."
+          }
+        },
+        "required": [
+          "person"
         ]
       },
       "ChatSummary": {
@@ -12381,6 +12603,176 @@
           },
           "429": {
             "description": "Too many requests (RATE_LIMITED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/match/vibe": {
+      "post": {
+        "tags": [
+          "discover"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "operationId": "vibeMatch",
+        "summary": "Vibe Match: one person online now, with your vibe if anyone has it.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MatchBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "One person, or null",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "LOCATION_REQUIRED (nearby)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "MATCH_LIMIT: the matches for today are used up",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/match/tags": {
+      "post": {
+        "tags": [
+          "discover"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "operationId": "tagMatch",
+        "summary": "Tag Match: the person online now who shares the most (rarer counts more) tags with you.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MatchBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "One person, or null",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "LOCATION_REQUIRED (nearby)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "MATCH_LIMIT: the matches for today are used up",
             "content": {
               "application/json": {
                 "schema": {
