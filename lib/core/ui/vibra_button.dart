@@ -1,6 +1,6 @@
 // Buttons from the prototype (.btn): 52 px tall, 16 px radius, 800 weight; .sm is 38 px / 12 px radius.
 // Variants: primary, gradient (.grad), ghost (lavender), white (outlined), dark, glass (white 20 % on
-// the gradient, as Welcome's email button). Pressed: scale .98.
+// the gradient, as Welcome's email button), danger (Delete account) and whiteDanger (Log out). Pressed: scale .98.
 // Disabled: 40 % opacity. While loading, VibraDots replace the label.
 import 'package:flutter/material.dart';
 
@@ -9,7 +9,7 @@ import '../theme/vibra_typography.dart';
 import 'vibra_loader.dart';
 import 'ui_state.dart';
 
-enum VibraButtonVariant { primary, gradient, ghost, white, dark, glass }
+enum VibraButtonVariant { primary, gradient, ghost, white, dark, glass, danger, whiteDanger }
 
 class VibraButton extends StatefulWidget {
   const VibraButton({
@@ -51,6 +51,8 @@ class _VibraButtonState extends State<VibraButton> with UiStateMixin {
       VibraButtonVariant.white => (c.card, null, c.ink, Border.all(color: c.line, width: 1.5)),
       VibraButtonVariant.dark => (c.toast, null, c.onPrimary, null),
       VibraButtonVariant.glass => (c.onPrimary.withValues(alpha: .2), null, c.onPrimary, null),
+      VibraButtonVariant.danger => (c.danger, null, c.onPrimary, null),
+      VibraButtonVariant.whiteDanger => (c.card, null, c.danger, Border.all(color: c.line, width: 1.5)),
     };
     final height = widget.small ? 38.0 : 52.0;
     final radius = BorderRadius.circular(widget.small ? 12 : 16);

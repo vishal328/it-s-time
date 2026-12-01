@@ -82,6 +82,11 @@ class AppColors extends ThemeExtension<AppColors> {
   static const settingsPrivacyIcon = Color(0xFF16A34A);
   static const settingsNotifyTint = Color(0xFFFEF3C7);
   static const settingsNotifyIcon = Color(0xFFD97706);
+  /// Block list (#FFE4E6, red icon) and Account (#F3F4F6, grey icon).
+  static const settingsBlockTint = Color(0xFFFFE4E6);
+  static const settingsBlockIcon = Color(0xFFE11D48);
+  static const settingsNeutralTint = Color(0xFFF3F4F6);
+  static const settingsNeutralIcon = Color(0xFF55516B);
 
   /// E-08: S20's progress track on the gradient (white 30 %) and the profile row's 🏆 square (#FEF3C7).
   /// Same in both themes.
