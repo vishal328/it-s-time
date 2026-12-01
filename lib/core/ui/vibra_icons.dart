@@ -20,7 +20,7 @@ abstract final class VIcons {
   static const compass = VIconData('<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>', 2, filled: false);
   static const chat = VIconData('<path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5A8.5 8.5 0 1 1 21 12z"/>', 2, filled: false);
   static const back = VIconData('<path d="M15 18l-6-6 6-6"/>', 2.4, filled: false);
-  static const filter = VIconData('<path d="M4 6h16M7 12h10M10 18h4"/>', 2.2, filled: false);
+  static const filter = VIconData('<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>', 2, filled: false);
   static const bell = VIconData('<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>', 2, filled: false);
   static const search = VIconData('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>', 2.2, filled: false);
   static const heart = VIconData('<path d="M12 20s-7.5-4.6-9.2-9.4C1.6 7.2 4 4 7.2 4c2 0 3.6 1.2 4.8 3 1.2-1.8 2.8-3 4.8-3C20 4 22.4 7.2 21.2 10.6 19.5 15.4 12 20 12 20z"/>', 2, filled: false);
