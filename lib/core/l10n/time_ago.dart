@@ -10,3 +10,14 @@ String timeAgo(L10n l, DateTime then, DateTime now) {
   final local = then.toLocal();
   return l.t('time.date', {'month': l.t('time.month.${local.month}'), 'day': '${local.day}'});
 }
+
+/// The time on a chat row (S11): "14:05" today, "Yesterday", a weekday within the week, else the date.
+String chatTime(L10n l, DateTime then, DateTime now) {
+  final t = then.toLocal(), n = now.toLocal();
+  final day = DateTime(t.year, t.month, t.day), today = DateTime(n.year, n.month, n.day);
+  final days = today.difference(day).inDays;
+  if (days <= 0) return '${t.hour}:${t.minute.toString().padLeft(2, '0')}';
+  if (days == 1) return l.t('time.yesterday');
+  if (days < 7) return l.t('time.weekday.${t.weekday}');
+  return l.t('time.date', {'month': l.t('time.month.${t.month}'), 'day': '${t.day}'});
+}

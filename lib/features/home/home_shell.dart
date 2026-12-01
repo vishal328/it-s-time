@@ -1,5 +1,6 @@
 // The signed-in home (D-04): the bottom tab bar over Discover (S06, first tab) and My profile (S14).
-// Explore and Chat join the bar with their tickets. The Profile tab shows your avatar and the
+// Chat (C-03) shows while the chat feature flag is on, with unread chats plus requests on its badge;
+// Explore joins with its ticket. The Profile tab shows your avatar and the
 // new-visitor count (E-07). Both tabs stay alive, so switching back keeps the scroll position.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,7 +9,10 @@ import '../../core/l10n/l10n.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/ui/vibra_icons.dart';
 import '../../core/ui/vibra_tab_bar.dart';
+import '../../core/providers.dart';
 import '../avatar/vibra_avatar.dart';
+import '../chats/data/chats_controller.dart';
+import '../chats/presentation/chat_list_screen.dart';
 import '../discover/presentation/discover_screen.dart';
 import '../profile/data/me_controller.dart';
 import '../profile/presentation/my_profile_screen.dart';
@@ -28,16 +32,20 @@ class HomeShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
-    final tab = ref.watch(homeTabProvider);
     final me = ref.watch(meProvider).value?.me;
+    final chatOn = ref.watch(configProvider).value?.config.features['chat'] ?? true;
+    final chatBadge = chatOn ? ref.watch(chatBadgeProvider) : 0;
+    final pages = <Widget>[const DiscoverScreen(), if (chatOn) const ChatListScreen(), const MyProfileScreen()];
+    final tab = ref.watch(homeTabProvider).clamp(0, pages.length - 1);
     return Scaffold(
       backgroundColor: c.bg,
-      body: IndexedStack(index: tab, children: const [DiscoverScreen(), MyProfileScreen()]),
+      body: IndexedStack(index: tab, children: pages),
       bottomNavigationBar: VibraTabBar(
         currentIndex: tab,
         onTap: ref.read(homeTabProvider.notifier).select,
         tabs: [
           VibraTab(label: context.t('tab.home'), icon: const VIcon(VIcons.home, size: 23)),
+          if (chatOn) VibraTab(label: context.t('tab.chat'), icon: const VIcon(VIcons.chat, size: 23), badge: chatBadge > 0 ? chatBadge : null),
           VibraTab(
             label: context.t('tab.profile'),
             icon: me == null ? const VIcon(VIcons.user, size: 23) : VibraAvatar(AvatarConfig.fromJson(me.avatar.toJson()), size: 26),

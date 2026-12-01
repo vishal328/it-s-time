@@ -134,6 +134,8 @@ Future<({FakeAdapter adapter, AppDatabase db, ProviderContainer container, FakeR
   LocationSource? location,
   /// Answers GET /discover and /discover/count (D-04); by default an empty list.
   FakeResponse Function(RequestOptions)? discover,
+  /// Answers /chats, /requests and chat calls (C-03); by default no chats and no requests.
+  FakeResponse Function(RequestOptions)? chats,
 }) async {
   final socket = realtime ?? FakeRealtimeTransport();
   final secure = store ?? SecureStore(MemorySecureKeyValue());
@@ -145,6 +147,9 @@ Future<({FakeAdapter adapter, AppDatabase db, ProviderContainer container, FakeR
   final adapter = FakeAdapter((o) {
     if (isPath(o, 'auth/refresh')) {
       return refresh?.call() ?? (signedInAs == null ? const FakeResponse(401) : FakeResponse(200, authSession(signedInAs)));
+    }
+    if (RegExp(r'/(chats|requests)(/|$)').hasMatch(o.path)) {
+      return chats?.call(o) ?? const FakeResponse(200, {'items': [], 'nextCursor': null});
     }
     if (o.path.contains('/discover')) {
       return discover?.call(o) ??

@@ -1,5 +1,7 @@
 // Local database (Drift). config_cache keeps the last /config answer for offline launches;
-// app_settings keeps small local settings (theme mode).
+// app_settings keeps small local settings (theme mode); cached_chats and cached_messages (C-03) keep
+// the chat list and conversations so they open at once, offline too. Rows belong to the signed-in
+// user (owner), so another account on the phone never sees them.
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
@@ -27,12 +29,79 @@ class AppSettings extends Table {
   Set<Column> get primaryKey => {key};
 }
 
-@DriftDatabase(tables: [ConfigCache, AppSettings])
+/// One row of S11 (the API's ChatListItem as JSON) for [owner].
+@DataClassName('CachedChatRow')
+class CachedChats extends Table {
+  TextColumn get owner => text()();
+  TextColumn get id => text()();
+  TextColumn get json => text()();
+  BoolColumn get pinned => boolean()();
+  DateTimeColumn get sortAt => dateTime()();
+  IntColumn get unread => integer()();
+
+  @override
+  Set<Column> get primaryKey => {owner, id};
+}
+
+/// One message of a conversation (the API's ChatMessage as JSON). [seq] is the server's ID (ordering).
+@DataClassName('CachedMessageRow')
+class CachedMessages extends Table {
+  TextColumn get owner => text()();
+  TextColumn get chatId => text()();
+  TextColumn get id => text()();
+  IntColumn get seq => integer()();
+  TextColumn get json => text()();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {owner, chatId, id};
+}
+
+@DriftDatabase(tables: [ConfigCache, AppSettings, CachedChats, CachedMessages])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'vibra'));
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.createTable(cachedChats);
+        await m.createTable(cachedMessages);
+      }
+    },
+  );
+
+  /// [owner]'s cached chat list: pinned first, then the latest.
+  Future<List<CachedChatRow>> readChats(String owner) =>
+      (select(cachedChats)
+            ..where((c) => c.owner.equals(owner))
+            ..orderBy([(c) => OrderingTerm.desc(c.pinned), (c) => OrderingTerm.desc(c.sortAt), (c) => OrderingTerm.desc(c.id)]))
+          .get();
+
+  /// Replaces [owner]'s cached list with [rows] (a full first page from the server).
+  Future<void> replaceChats(String owner, List<CachedChatsCompanion> rows) => transaction(() async {
+    await (delete(cachedChats)..where((c) => c.owner.equals(owner))).go();
+    await batch((b) => b.insertAll(cachedChats, rows));
+  });
+
+  Future<void> upsertChats(List<CachedChatsCompanion> rows) => batch((b) => b.insertAllOnConflictUpdate(cachedChats, rows));
+
+  Future<void> deleteChat(String owner, String id) =>
+      (delete(cachedChats)..where((c) => c.owner.equals(owner) & c.id.equals(id))).go();
+
+  /// The newest [limit] cached messages of [chatId], newest first.
+  Future<List<CachedMessageRow>> readMessages(String owner, String chatId, {int limit = 50}) =>
+      (select(cachedMessages)
+            ..where((m) => m.owner.equals(owner) & m.chatId.equals(chatId))
+            ..orderBy([(m) => OrderingTerm.desc(m.seq), (m) => OrderingTerm.desc(m.createdAt)])
+            ..limit(limit))
+          .get();
+
+  Future<void> upsertMessages(List<CachedMessagesCompanion> rows) =>
+      batch((b) => b.insertAllOnConflictUpdate(cachedMessages, rows));
 
   static const _configKey = 'public';
 

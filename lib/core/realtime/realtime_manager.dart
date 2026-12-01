@@ -15,6 +15,29 @@ import 'realtime_transport.dart';
 
 enum RealtimeStatus { offline, connecting, online }
 
+/// Chat events from the server (C-02): a new message, delivered up to, read up to.
+const chatEventNames = ['message.new', 'message.delivered', 'message.read'];
+
+class RealtimeEvent {
+  const RealtimeEvent(this.name, this.data);
+  final String name;
+  final Map<String, Object?> data;
+}
+
+/// Server events for screens to listen to (chat list, conversation). Lives as long as the app.
+class RealtimeEvents {
+  final _controller = StreamController<RealtimeEvent>.broadcast();
+  Stream<RealtimeEvent> get stream => _controller.stream;
+  void add(RealtimeEvent e) => _controller.add(e);
+  Future<void> close() => _controller.close();
+}
+
+final realtimeEventsProvider = Provider<RealtimeEvents>((ref) {
+  final events = RealtimeEvents();
+  ref.onDispose(events.close);
+  return events;
+});
+
 final realtimeTransportProvider = Provider<RealtimeTransport>((_) => const SocketIoTransport());
 
 /// True while the app is on screen (resumed or briefly inactive); false when backgrounded.
@@ -123,6 +146,12 @@ class RealtimeManager extends Notifier<RealtimeStatus> {
       final id = data['userId'], online = data['online'];
       if (id is String && online is bool) ref.read(presenceProvider.notifier).apply(id, online);
     });
+    for (final name in chatEventNames) {
+      c.on(name, (data) {
+        if (gen != _gen || data is! Map) return;
+        ref.read(realtimeEventsProvider).add(RealtimeEvent(name, data.cast<String, Object?>()));
+      });
+    }
   }
 
   void _drop(RealtimeConnection c) {

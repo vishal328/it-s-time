@@ -22,6 +22,7 @@ import '../../features/dev/location_test_screen.dart';
 import '../../features/dev/media_upload_test_screen.dart';
 import '../../features/dev/push_test_screen.dart';
 import '../../features/dev/session_test_screen.dart';
+import '../../features/chats/presentation/requests_screen.dart';
 import '../../features/home/home_shell.dart';
 import '../../features/launch/launch_screens.dart';
 import '../auth/session.dart';
@@ -154,6 +155,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       // and other builds My profile.
       GoRoute(path: Routes.home, builder: (_, _) => const HomeShell()),
       GoRoute(path: Routes.profile, builder: (_, _) => const MyProfileScreen()),
+      GoRoute(path: '/requests', builder: (_, _) => const RequestsScreen()),
       // S07: from lists by ID, from share links (vibra.app/u/{username}) by username.
       GoRoute(path: '/users/:id', builder: (_, state) => UserProfileScreen(userId: state.pathParameters['id'], via: state.uri.queryParameters['via'])),
       GoRoute(path: '/users/:id/followers', builder: (_, state) => FollowsScreen(userId: state.pathParameters['id']!, kind: FollowListKind.followers)),

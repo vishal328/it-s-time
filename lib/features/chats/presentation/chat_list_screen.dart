@@ -1,0 +1,371 @@
+// S11 · Chats (prototype `chatlist`): "N new" over the title, search (on the server, debounced), the
+// requests banner, All and Unread chips, and one card of chats: avatar with the live online dot,
+// name, flag and 📌, the last message ("You: " for yours, "📷 Photo" for photos; bold when unread),
+// the time and the pink unread count. Pinned first. Opens from Drift at once, offline too, and
+// updates live (message.new). Soulmates (E-09), the support button (S-04) and the ad (phase 2)
+// come with their tickets. A row opens the person's profile until the conversation (C-04).
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../core/api/generated/vibra_api.dart';
+import '../../../core/l10n/l10n.dart';
+import '../../../core/l10n/time_ago.dart';
+import '../../../core/realtime/realtime_manager.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/vibra_typography.dart';
+import '../../../core/ui/empty_state.dart';
+import '../../../core/ui/vibra_button.dart';
+import '../../../core/ui/vibra_chips.dart';
+import '../../../core/ui/vibra_icons.dart';
+import '../../../core/ui/vibra_loader.dart';
+import '../../../core/ui/vibra_search_field.dart';
+import '../../avatar/vibra_avatar.dart';
+import '../data/chats_controller.dart';
+
+/// Where a chat row goes (C-04 changes it to the conversation).
+String chatRowRoute(ChatListItem c) => '/users/${c.other.id}?via=chat';
+
+class ChatListScreen extends ConsumerStatefulWidget {
+  const ChatListScreen({super.key});
+
+  @override
+  ConsumerState<ChatListScreen> createState() => _ChatListScreenState();
+}
+
+class _ChatListScreenState extends ConsumerState<ChatListScreen> {
+  bool _unread = false;
+  String _q = '';
+  Timer? _debounce;
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    super.dispose();
+  }
+
+  void _search(String v) {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 350), () {
+      if (mounted) setState(() => _q = v.trim());
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final async = ref.watch(chatListProvider);
+    final requests = ref.watch(requestsProvider).value ?? const [];
+    final badge = ref.watch(chatBadgeProvider);
+    final s = async.value;
+
+    Widget body;
+    if (_q.isNotEmpty) {
+      final found = ref.watch(chatSearchProvider(_q));
+      body = found.when(
+        data: (items) => items.isEmpty
+            ? Padding(
+                padding: const EdgeInsets.all(32),
+                child: Text(
+                  context.t('chats.noResults', {'q': _q}),
+                  textAlign: TextAlign.center,
+                  style: VibraType.body.copyWith(color: c.muted),
+                ),
+              )
+            : _ChatCard(items: items),
+        loading: () => const Padding(
+          padding: EdgeInsets.all(32),
+          child: Center(child: VibraLoader()),
+        ),
+        error: (_, _) => Padding(
+          padding: const EdgeInsets.all(32),
+          child: Text(
+            context.t('chats.loadError'),
+            textAlign: TextAlign.center,
+            style: VibraType.body.copyWith(color: c.muted),
+          ),
+        ),
+      );
+    } else if (s == null) {
+      body = Padding(
+        padding: const EdgeInsets.all(32),
+        child: Center(
+          child: async.hasError
+              ? Column(
+                  children: [
+                    Text(
+                      context.t('chats.loadError'),
+                      textAlign: TextAlign.center,
+                      style: VibraType.body.copyWith(color: c.muted),
+                    ),
+                    const SizedBox(height: 12),
+                    VibraButton(
+                      label: context.t('common.retry'),
+                      variant: VibraButtonVariant.ghost,
+                      expand: false,
+                      onPressed: () => ref.invalidate(chatListProvider),
+                    ),
+                  ],
+                )
+              : const VibraLoader(),
+        ),
+      );
+    } else {
+      final items = _unread ? s.items.where((x) => x.unreadCount > 0).toList() : s.items;
+      body = items.isEmpty ? const EmptyState('chats-none') : _ChatCard(items: items);
+    }
+
+    return Scaffold(
+      backgroundColor: c.bg,
+      body: SafeArea(
+        bottom: false,
+        child: RefreshIndicator(
+          onRefresh: () async {
+            ref.invalidate(requestsProvider);
+            await ref.read(chatListProvider.notifier).refresh();
+          },
+          child: NotificationListener<ScrollNotification>(
+            onNotification: (n) {
+              if (_q.isEmpty && n.metrics.extentAfter < 600) ref.read(chatListProvider.notifier).loadMore();
+              return false;
+            },
+            child: ListView(
+              key: const Key('chat-list'),
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.only(bottom: 30),
+              children: [
+                // .top
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        context.t('chats.new', {'n': '$badge'}),
+                        key: const Key('chats-new'),
+                        style: VibraType.bodySmall.copyWith(color: c.muted),
+                      ),
+                      Text(context.t('chats.title'), style: VibraType.titleLarge.copyWith(color: c.ink)),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                  child: VibraSearchField(key: const Key('chat-search'), hint: context.t('chats.search'), onChanged: _search),
+                ),
+                if (requests.isNotEmpty && _q.isEmpty) _RequestsBanner(count: requests.length),
+                if (_q.isEmpty)
+                  VibraChipRow(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                    children: [
+                      VibraChip(
+                        key: const Key('chats-all'),
+                        label: context.t('chats.all'),
+                        selected: !_unread,
+                        onTap: () => setState(() => _unread = false),
+                      ),
+                      VibraChip(
+                        key: const Key('chats-unread'),
+                        label: context.t('chats.unread'),
+                        selected: _unread,
+                        onTap: () => setState(() => _unread = true),
+                      ),
+                    ],
+                  ),
+                body,
+                if (s?.loadingMore ?? false)
+                  const Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Center(child: VibraLoader()),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// .req-banner: 📨, "N message requests", "From people you don't follow", chevron.
+class _RequestsBanner extends StatelessWidget {
+  const _RequestsBanner({required this.count});
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      child: Material(
+        color: AppColors.requestBannerBg,
+        borderRadius: BorderRadius.circular(22),
+        child: InkWell(
+          key: const Key('requests-banner'),
+          borderRadius: BorderRadius.circular(22),
+          onTap: () => context.push('/requests'),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            child: Row(
+              children: [
+                const Text('📨', style: VibraType.titleMedium),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        count == 1 ? context.t('chats.requestBannerOne') : context.t('chats.requestBanner', {'n': '$count'}),
+                        style: VibraType.bodyStrong.copyWith(color: AppColors.requestBannerText),
+                      ),
+                      Text(
+                        context.t('chats.requestBannerBody'),
+                        style: VibraType.bodySmall.copyWith(color: AppColors.requestBannerMuted, fontWeight: FontWeight.w500),
+                      ),
+                    ],
+                  ),
+                ),
+                const VIcon(VIcons.chev, size: 20, color: AppColors.requestBannerMuted),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ChatCard extends StatelessWidget {
+  const _ChatCard({required this.items});
+  final List<ChatListItem> items;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: c.card,
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: [BoxShadow(color: c.shadow, blurRadius: 14, offset: const Offset(0, 2))],
+      ),
+      child: Column(
+        children: [
+          for (final (i, chat) in items.indexed) ...[
+            if (i > 0) Divider(height: 1, thickness: 1, color: c.rowDivider),
+            _ChatRow(chat: chat),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ChatRow extends ConsumerWidget {
+  const _ChatRow({required this.chat});
+  final ChatListItem chat;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    final online = ref.watch(isOnlineProvider(chat.other.id));
+    final last = chat.lastMessage;
+    final unread = chat.unreadCount > 0;
+    final mine = last != null && last.state != null;
+    String preview;
+    if (last == null) {
+      preview = chat.status == ChatListItemStatus.request ? context.t('chats.requestSent') : context.t('chats.sayHi');
+    } else {
+      final text = switch (last.kind) {
+        ChatListItemLastMessageKind.image => context.t('chats.photo'),
+        ChatListItemLastMessageKind.voice => context.t('chats.voice'),
+        _ => (last.text ?? '').replaceAll('\n', ' '),
+      };
+      preview = mine ? context.t('chats.you', {'text': text}) : text;
+    }
+    return InkWell(
+      key: Key('chat-row-${chat.id}'),
+      onTap: () => context.push(chatRowRoute(chat)),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        // The time and badge sit at the top (align-self: flex-start); the rest is centred.
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(child: VibraAvatar(AvatarConfig.fromJson(chat.other.avatar.toJson()), size: 54, online: online)),
+              const SizedBox(width: 13),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            chat.other.displayName ?? '',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: VibraType.button.copyWith(color: c.ink),
+                          ),
+                        ),
+                        if (chat.other.flag != null) ...[const SizedBox(width: 6), Text(chat.other.flag!, style: VibraType.bodySmall)],
+                        if (chat.pinned) ...[
+                          const SizedBox(width: 6),
+                          Text(context.t('chats.pinned'), key: const Key('chat-pinned'), style: VibraType.caption),
+                        ],
+                      ],
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text(
+                        preview,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: VibraType.note.copyWith(
+                          color: unread ? c.ink : c.muted,
+                          fontWeight: unread ? FontWeight.w700 : FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    if (last != null)
+                      Text(
+                        chatTime(L10nScope.of(context), last.createdAt, DateTime.now()),
+                        style: VibraType.caption.copyWith(color: c.muted),
+                      ),
+                    if (unread)
+                      Container(
+                        key: Key('chat-unread-${chat.id}'),
+                        margin: const EdgeInsets.only(top: 6),
+                        constraints: const BoxConstraints(minWidth: 20),
+                        height: 20,
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(color: c.pink, borderRadius: BorderRadius.circular(10)),
+                        child: Text(
+                          '${chat.unreadCount}',
+                          style: VibraType.micro.copyWith(color: c.onPrimary, fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
