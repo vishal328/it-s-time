@@ -1240,6 +1240,51 @@
             },
             "default": {}
           },
+          "feed": {
+            "type": "object",
+            "properties": {
+              "gravity": {
+                "type": "number",
+                "minimum": 0.5,
+                "maximum": 3,
+                "default": 1.8,
+                "description": "Engagement is divided by (age in hours + 2) to this power"
+              },
+              "likeWeight": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 20,
+                "default": 1
+              },
+              "commentWeight": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 20,
+                "default": 3
+              },
+              "saveWeight": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 20,
+                "default": 2
+              },
+              "tagBoost": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 2,
+                "default": 0.25,
+                "description": "Extra share of the score per tag the viewer shares with the author (up to 5)"
+              },
+              "candidates": {
+                "type": "integer",
+                "minimum": 100,
+                "maximum": 5000,
+                "default": 1000,
+                "description": "How many top posts For You ranks for each person"
+              }
+            },
+            "default": {}
+          },
           "limits": {
             "type": "object",
             "properties": {
@@ -5967,6 +6012,10 @@
               },
               "avatar": {
                 "$ref": "#/components/schemas/Avatar"
+              },
+              "following": {
+                "type": "boolean",
+                "description": "Whether you follow the author."
               }
             },
             "required": [
@@ -5974,7 +6023,8 @@
               "handle",
               "displayName",
               "flag",
-              "avatar"
+              "avatar",
+              "following"
             ]
           },
           "text": {
@@ -15019,6 +15069,183 @@
           },
           "404": {
             "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/feed/for-you": {
+      "get": {
+        "tags": [
+          "feed"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "operationId": "getForYouFeed",
+        "summary": "For You: popular posts (likes, comments and saves over age) and people who share your tags.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 300,
+              "description": "The previous page's nextCursor."
+            },
+            "required": false,
+            "description": "The previous page's nextCursor.",
+            "name": "cursor",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "20 posts a page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/feed/following": {
+      "get": {
+        "tags": [
+          "feed"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "operationId": "getFollowingFeed",
+        "summary": "Following: newest first from people you follow.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 300,
+              "description": "The previous page's nextCursor."
+            },
+            "required": false,
+            "description": "The previous page's nextCursor.",
+            "name": "cursor",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "20 posts a page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/feed/latest": {
+      "get": {
+        "tags": [
+          "feed"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "operationId": "getLatestFeed",
+        "summary": "Latest: newest Everyone posts first.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 300,
+              "description": "The previous page's nextCursor."
+            },
+            "required": false,
+            "description": "The previous page's nextCursor.",
+            "name": "cursor",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "20 posts a page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
             "content": {
               "application/json": {
                 "schema": {

@@ -170,7 +170,10 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
 
     r.server.offline = false;
-    await tester.drag(find.byType(ListView).first, const Offset(0, 400));
+    // Pull to refresh starts from the very top (opening the editor may have scrolled a little).
+    final list = find.descendant(of: find.byType(MyProfileScreen), matching: find.byType(Scrollable)).first;
+    tester.state<ScrollableState>(list).position.jumpTo(0);
+    await tester.drag(list, const Offset(0, 400));
     await tester.pump();
     await settle(tester, frames: 40);
     expect(r.server.writes, ['PATCH /me']);

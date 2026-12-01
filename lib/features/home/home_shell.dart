@@ -1,6 +1,6 @@
 // The signed-in home (D-04): the bottom tab bar over Discover (S06, first tab) and My profile (S14).
-// Chat (C-03) shows while the chat feature flag is on, with unread chats plus requests on its badge;
-// Explore joins with its ticket. The Profile tab shows your avatar and the
+// Explore (E-04) and Chat (C-03) show while their feature flags are on; Chat's badge counts unread
+// chats plus requests. The Profile tab shows your avatar and the
 // new-visitor count (E-07). Both tabs stay alive, so switching back keeps the scroll position.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,6 +15,7 @@ import '../chats/data/chats_controller.dart';
 import '../chats/data/outbox.dart';
 import '../chats/presentation/chat_list_screen.dart';
 import '../discover/presentation/discover_screen.dart';
+import '../explore/presentation/explore_screen.dart';
 import '../profile/data/me_controller.dart';
 import '../profile/presentation/my_profile_screen.dart';
 
@@ -35,10 +36,16 @@ class HomeShell extends ConsumerWidget {
     final c = context.colors;
     final me = ref.watch(meProvider).value?.me;
     final chatOn = ref.watch(configProvider).value?.config.features['chat'] ?? true;
+    final exploreOn = ref.watch(configProvider).value?.config.features['explore'] ?? true;
     // The outbox sends what waited (also from before the app closed) as soon as Home is up.
     if (chatOn) ref.watch(outboxProvider);
     final chatBadge = chatOn ? ref.watch(chatBadgeProvider) : 0;
-    final pages = <Widget>[const DiscoverScreen(), if (chatOn) const ChatListScreen(), const MyProfileScreen()];
+    final pages = <Widget>[
+      const DiscoverScreen(),
+      if (exploreOn) const ExploreScreen(),
+      if (chatOn) const ChatListScreen(),
+      const MyProfileScreen(),
+    ];
     final tab = ref.watch(homeTabProvider).clamp(0, pages.length - 1);
     return Scaffold(
       backgroundColor: c.bg,
@@ -48,6 +55,7 @@ class HomeShell extends ConsumerWidget {
         onTap: ref.read(homeTabProvider.notifier).select,
         tabs: [
           VibraTab(label: context.t('tab.home'), icon: const VIcon(VIcons.home, size: 23)),
+          if (exploreOn) VibraTab(label: context.t('tab.explore'), icon: const VIcon(VIcons.compass, size: 23)),
           if (chatOn) VibraTab(label: context.t('tab.chat'), icon: const VIcon(VIcons.chat, size: 23), badge: chatBadge > 0 ? chatBadge : null),
           VibraTab(
             label: context.t('tab.profile'),

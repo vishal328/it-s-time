@@ -141,6 +141,8 @@ Future<({FakeAdapter adapter, AppDatabase db, ProviderContainer container, FakeR
   FakeResponse Function(RequestOptions)? discover,
   /// Answers /chats, /requests and chat calls (C-03); by default no chats and no requests.
   FakeResponse Function(RequestOptions)? chats,
+  /// Answers /feed/*, /posts and /users/{id}/posts (E-04); by default empty pages.
+  FakeResponse Function(RequestOptions)? posts,
   /// Any other provider overrides a test needs.
   List<Override> overrides = const [],
 }) async {
@@ -157,6 +159,9 @@ Future<({FakeAdapter adapter, AppDatabase db, ProviderContainer container, FakeR
     }
     if (RegExp(r'/(chats|requests)(/|$)|/me/soulmate$').hasMatch(o.path)) {
       return chats?.call(o) ?? const FakeResponse(200, {'items': [], 'nextCursor': null});
+    }
+    if (RegExp(r'/feed/|/posts(/|$)|/users/[^/]+/posts$').hasMatch(o.path)) {
+      return posts?.call(o) ?? const FakeResponse(200, {'items': [], 'nextCursor': null});
     }
     if (o.path.contains('/discover')) {
       return discover?.call(o) ??

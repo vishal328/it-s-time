@@ -1,6 +1,6 @@
 // S14 · My profile (prototype `myprofile`): the gradient hero with the edit button, the avatar with
 // its edit badge (Avatar Studio), name, @username · country, bio, the vibe pill (vibe sheet), stat
-// cards and My tags. Settings, the bell, Activity rows, VIP and My posts appear with their tickets.
+// cards, My tags and My posts (E-04). Settings, the bell, Activity rows and VIP appear with their tickets.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -22,6 +22,10 @@ import '../../tags/data/tag_catalog_repository.dart';
 import '../data/me_controller.dart';
 import 'tags_section.dart';
 import 'vibe_sheet.dart';
+import '../../explore/data/posts_controller.dart';
+import '../../explore/presentation/explore_screen.dart';
+import '../../explore/presentation/post_card.dart';
+import '../../../core/ui/empty_state.dart';
 
 /// Shows a refused edit once (offline edits the server turned down).
 void showRefused(BuildContext context, WidgetRef ref, MeView? v) {
@@ -171,11 +175,12 @@ class MyProfileScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 14),
                     _MyTagsCard(me: me, catalog: catalog),
-                    const SizedBox(height: 30),
                   ],
                 ),
               ),
             ),
+            // E-04: My posts (under the same overlap as the cards above).
+            Transform.translate(offset: const Offset(0, -62), child: _MyPosts(meId: me.id)),
           ],
         ),
       ),
@@ -328,6 +333,60 @@ class _MyTagsCard extends StatelessWidget {
             TagsSection(catalog: catalog!, tagIds: me.tagIds, isMe: true, privateVisible: me.privateTagsVisible),
         ],
       ),
+    );
+  }
+}
+
+/// .gt "My posts" with "+ New", then your posts (newest first, paged), or the empty state.
+class _MyPosts extends ConsumerWidget {
+  const _MyPosts({required this.meId});
+  final String meId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    final source = UserPostsSource(meId);
+    final s = ref.watch(postListProvider(source)).value;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(context.t('profile.myPosts').toUpperCase(), style: VibraType.overline.copyWith(color: c.muted)),
+              ),
+              GestureDetector(
+                key: const Key('my-posts-new'),
+                onTap: () => context.push(createPostRoute),
+                child: Text(
+                  context.t('profile.newPost'),
+                  style: VibraType.bodySmall.copyWith(color: c.primary, fontWeight: FontWeight.w800),
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (s == null)
+          const Padding(
+            padding: EdgeInsets.all(16),
+            child: Center(child: VibraLoader()),
+          )
+        else if (s.items.isEmpty)
+          const EmptyState('myposts-none', key: Key('myposts-empty'))
+        else ...[
+          for (final p in s.items) PostCard(key: ValueKey('mine-${p.id}'), post: p),
+          if (s.hasMore)
+            Center(
+              child: TextButton(
+                key: const Key('my-posts-more'),
+                onPressed: () => ref.read(postListProvider(source).notifier).loadMore(),
+                child: Text(context.t('profile.morePosts'), style: VibraType.label.copyWith(color: c.primary)),
+              ),
+            ),
+        ],
+      ],
     );
   }
 }
