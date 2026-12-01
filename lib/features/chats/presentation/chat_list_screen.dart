@@ -2,8 +2,9 @@
 // requests banner, All and Unread chips, and one card of chats: avatar with the live online dot,
 // name, flag and 📌, the last message ("You: " for yours, "📷 Photo" for photos; bold when unread),
 // the time and the pink unread count. Pinned first. Opens from Drift at once, offline too, and
-// updates live (message.new). Soulmates (E-09), the support button (S-04) and the ad (phase 2)
-// come with their tickets. A row opens the conversation (S13).
+// updates live (message.new). SOULMATE (E-09): an 8-segment progress under each chat, the badge once
+// complete, and the Soulmates chip (hidden when the feature is off or you hid it). The support button
+// (S-04) and the ad (phase 2) come with their tickets. A row opens the conversation (S13).
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -25,6 +26,7 @@ import '../../../core/ui/vibra_search_field.dart';
 import '../../avatar/vibra_avatar.dart';
 import '../data/chats_controller.dart';
 import 'conversation_screen.dart';
+import 'soulmate_widgets.dart';
 
 /// Where a chat row goes: the conversation (S13).
 String chatRowRoute(ChatListItem c) => chatRoute(c.id);
@@ -37,7 +39,8 @@ class ChatListScreen extends ConsumerStatefulWidget {
 }
 
 class _ChatListScreenState extends ConsumerState<ChatListScreen> {
-  bool _unread = false;
+  /// All, Unread or Soulmates.
+  String _filter = 'all';
   String _q = '';
   Timer? _debounce;
 
@@ -114,8 +117,24 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
         ),
       );
     } else {
-      final items = _unread ? s.items.where((x) => x.unreadCount > 0).toList() : s.items;
-      body = items.isEmpty ? const EmptyState('chats-none') : _ChatCard(items: items);
+      final items = switch (_filter) {
+        'unread' => s.items.where((x) => x.unreadCount > 0).toList(),
+        'soul' => s.items.where((x) => (x.soulmateLetters ?? 0) >= 8).toList(),
+        _ => s.items,
+      };
+      body = items.isNotEmpty
+          ? _ChatCard(items: items)
+          : _filter == 'soul'
+          ? Padding(
+              key: const Key('no-soulmates'),
+              padding: const EdgeInsets.all(32),
+              child: Text(
+                context.t('chats.noSoulmates'),
+                textAlign: TextAlign.center,
+                style: VibraType.body.copyWith(color: c.muted),
+              ),
+            )
+          : const EmptyState('chats-none');
     }
 
     return Scaffold(
@@ -164,15 +183,22 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
                       VibraChip(
                         key: const Key('chats-all'),
                         label: context.t('chats.all'),
-                        selected: !_unread,
-                        onTap: () => setState(() => _unread = false),
+                        selected: _filter == 'all',
+                        onTap: () => setState(() => _filter = 'all'),
                       ),
                       VibraChip(
                         key: const Key('chats-unread'),
                         label: context.t('chats.unread'),
-                        selected: _unread,
-                        onTap: () => setState(() => _unread = true),
+                        selected: _filter == 'unread',
+                        onTap: () => setState(() => _filter = 'unread'),
                       ),
+                      if (s?.items.any((x) => x.soulmateLetters != null) ?? false)
+                        VibraChip(
+                          key: const Key('chats-soulmates'),
+                          label: context.t('chats.soulmates'),
+                          selected: _filter == 'soul',
+                          onTap: () => setState(() => _filter = 'soul'),
+                        ),
                     ],
                   ),
                 body,
@@ -314,6 +340,7 @@ class _ChatRow extends ConsumerWidget {
                           ),
                         ),
                         if (chat.other.flag != null) ...[const SizedBox(width: 6), Text(chat.other.flag!, style: VibraType.bodySmall)],
+                        if ((chat.soulmateLetters ?? 0) >= 8) ...[const SizedBox(width: 6), SoulBadge(key: Key('soul-badge-${chat.id}'))],
                         if (chat.pinned) ...[
                           const SizedBox(width: 6),
                           Text(context.t('chats.pinned'), key: const Key('chat-pinned'), style: VibraType.caption),
@@ -332,6 +359,7 @@ class _ChatRow extends ConsumerWidget {
                         ),
                       ),
                     ),
+                    if (chat.soulmateLetters case final n? when n < 8) SoulSegments(key: Key('soul-bar-${chat.id}'), letters: n),
                   ],
                 ),
               ),

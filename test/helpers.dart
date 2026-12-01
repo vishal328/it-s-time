@@ -154,7 +154,7 @@ Future<({FakeAdapter adapter, AppDatabase db, ProviderContainer container, FakeR
     if (isPath(o, 'auth/refresh')) {
       return refresh?.call() ?? (signedInAs == null ? const FakeResponse(401) : FakeResponse(200, authSession(signedInAs)));
     }
-    if (RegExp(r'/(chats|requests)(/|$)').hasMatch(o.path)) {
+    if (RegExp(r'/(chats|requests)(/|$)|/me/soulmate$').hasMatch(o.path)) {
       return chats?.call(o) ?? const FakeResponse(200, {'items': [], 'nextCursor': null});
     }
     if (o.path.contains('/discover')) {

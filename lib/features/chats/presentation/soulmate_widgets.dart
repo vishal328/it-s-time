@@ -1,0 +1,306 @@
+// E-09 SOULMATE (prototype .soul-letters, .soulbar, .soul-badge and soulSheet): the letter bar on top
+// of S13, the 8-segment progress and the SOULMATE badge on S11, and the journey sheet (each step,
+// a question to ask, the confirm step, Hide SOULMATE).
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/api/api_client.dart';
+import '../../../core/l10n/l10n.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/vibra_typography.dart';
+import '../../../core/ui/vibra_button.dart';
+import '../../../core/ui/vibra_icons.dart';
+import '../../../core/ui/vibra_loader.dart';
+import '../../../core/ui/vibra_sheet.dart';
+import '../../../core/ui/vibra_toast.dart';
+import '../data/conversation_controller.dart';
+import '../data/soulmate.dart';
+
+/// S13: the 8 letters (unlocked ones on the gradient) and the hint under them; opens the sheet.
+class SoulLetterBar extends StatelessWidget {
+  const SoulLetterBar({super.key, required this.letters, required this.onTap});
+  final int letters;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Material(
+      color: AppColors.soulBarBg,
+      child: InkWell(
+        key: const Key('soul-bar'),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          child: Column(
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  for (var i = 0; i < 8; i++) ...[
+                    if (i > 0) const SizedBox(width: 4),
+                    _Letter(soulmateLetters[i], on: i < letters, key: Key('soul-letter-$i')),
+                  ],
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(context.t(letters >= 8 ? 'soulmate.done' : 'soulmate.next'), style: VibraType.micro.copyWith(color: c.muted)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Letter extends StatelessWidget {
+  const _Letter(this.letter, {super.key, required this.on});
+  final String letter;
+  final bool on;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Container(
+      width: 28,
+      height: 30,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: on ? null : c.card,
+        gradient: on ? AppColors.gradient : null,
+        borderRadius: BorderRadius.circular(9),
+        border: Border.all(color: on ? Colors.transparent : c.line, width: 1.5),
+      ),
+      child: Text(
+        letter,
+        style: VibraType.bodySmall.copyWith(color: on ? c.onPrimary : AppColors.soulLetterOff, fontWeight: FontWeight.w800),
+      ),
+    );
+  }
+}
+
+/// S11 (.soulbar): 8 short segments under the last message, unlocked ones on the gradient.
+class SoulSegments extends StatelessWidget {
+  const SoulSegments({super.key, required this.letters});
+  final int letters;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 5),
+      child: Row(
+        children: [
+          for (var i = 0; i < 8; i++)
+            Container(
+              width: 12,
+              height: 4,
+              margin: const EdgeInsets.only(right: 2),
+              decoration: BoxDecoration(
+                color: i < letters ? null : AppColors.soulSegmentOff,
+                gradient: i < letters ? AppColors.gradient : null,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// S11 (.soul-badge): SOULMATE on the gradient after the name.
+class SoulBadge extends StatelessWidget {
+  const SoulBadge({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(gradient: AppColors.gradient, borderRadius: BorderRadius.circular(7)),
+      child: Text(context.t('chats.soulBadge'), style: VibraType.badge.copyWith(color: c.onPrimary, letterSpacing: .4)),
+    );
+  }
+}
+
+/// What a SOULMATE system row says ("soulmate:3" → Letter "U" unlocked; the 8th adds the finale).
+List<String> soulmateSysTexts(BuildContext context, String? text) {
+  final n = soulmateUnlock(text);
+  if (n == null) return const [];
+  return [
+    context.t('soulmate.unlocked', {'letter': soulmateLetter(n)}),
+    if (n == 8) context.t('soulmate.complete'),
+  ];
+}
+
+/// soulSheet: the journey for [chatId].
+Future<void> showSoulmateSheet(BuildContext context, String chatId) =>
+    showVibraSheet<void>(context, builder: (_) => _SoulSheet(chatId: chatId));
+
+class _SoulSheet extends ConsumerStatefulWidget {
+  const _SoulSheet({required this.chatId});
+  final String chatId;
+
+  @override
+  ConsumerState<_SoulSheet> createState() => _SoulSheetState();
+}
+
+class _SoulSheetState extends ConsumerState<_SoulSheet> {
+  int _offset = 0;
+  bool _busy = false;
+
+  Future<void> _run(Future<void> Function() action, {bool close = false}) async {
+    setState(() => _busy = true);
+    try {
+      await action();
+      if (close && mounted) Navigator.of(context).pop();
+    } on ApiException catch (_) {
+      if (mounted) VibraToast.show(context, context.t('soulmate.sendError'));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final key = (chatId: widget.chatId, offset: _offset);
+    final async = ref.watch(soulmateProvider(key));
+    final s = async.value;
+    final actions = ref.read(soulmateActionsProvider);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(context.t('soulmate.title'), style: VibraType.titleSmall.copyWith(color: c.ink)),
+          const SizedBox(height: 4),
+          Text(context.t('soulmate.body'), style: VibraType.note.copyWith(color: c.muted)),
+          const SizedBox(height: 12),
+          if (s == null)
+            Padding(
+              padding: const EdgeInsets.all(24),
+              child: Center(
+                child: async.hasError
+                    ? Text(context.t('soulmate.loadError'), style: VibraType.body.copyWith(color: c.muted))
+                    : const VibraLoader(),
+              ),
+            )
+          else ...[
+            for (final (i, m) in s.milestones.indexed)
+              Padding(
+                key: Key('soul-step-$i'),
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 32,
+                      height: 32,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: m.done ? null : c.bg,
+                        gradient: m.done ? AppColors.gradient : null,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        m.letter,
+                        style: VibraType.body.copyWith(color: m.done ? c.onPrimary : AppColors.soulStepOff, fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        m.label,
+                        style: m.done ? VibraType.bodyStrong.copyWith(color: c.ink) : VibraType.body.copyWith(color: c.muted),
+                      ),
+                    ),
+                    if (m.done) const VIcon(VIcons.check, size: 18, color: AppColors.onlineText),
+                  ],
+                ),
+              ),
+            if (s.prompt case final p?) ...[
+              const SizedBox(height: 10),
+              Container(
+                key: const Key('soul-prompt'),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(color: c.lav, borderRadius: BorderRadius.circular(16)),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(context.t('soulmate.askTitle'), style: VibraType.overline.copyWith(color: c.primary)),
+                    const SizedBox(height: 6),
+                    Text(p.text, style: VibraType.bodyStrong.copyWith(color: c.ink)),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        VibraButton(
+                          key: const Key('soul-ask'),
+                          label: context.t('soulmate.ask'),
+                          small: true,
+                          expand: false,
+                          loading: _busy,
+                          onPressed: _busy ? null : () => _run(() => actions.ask(widget.chatId, p.id), close: true),
+                        ),
+                        VibraButton(
+                          key: const Key('soul-another'),
+                          label: context.t('soulmate.another'),
+                          variant: VibraButtonVariant.ghost,
+                          small: true,
+                          expand: false,
+                          onPressed: _busy ? null : () => setState(() => _offset++),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            if (s.canConfirm) ...[
+              const SizedBox(height: 14),
+              if (s.confirmedByThem)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text(context.t('soulmate.theyConfirmed'), style: VibraType.bodySmall.copyWith(color: c.muted)),
+                ),
+              VibraButton(
+                key: const Key('soul-confirm'),
+                label: context.t('soulmate.confirm'),
+                variant: VibraButtonVariant.gradient,
+                loading: _busy,
+                onPressed: _busy
+                    ? null
+                    : () => _run(() async {
+                        await actions.confirm(widget.chatId);
+                        ref.invalidate(soulmateProvider(key));
+                      }),
+              ),
+            ] else if (s.confirmedByMe && !s.confirmedByThem)
+              Padding(
+                padding: const EdgeInsets.only(top: 14),
+                child: Text(
+                  context.t('soulmate.waiting'),
+                  key: const Key('soul-waiting'),
+                  style: VibraType.bodySmall.copyWith(color: c.muted),
+                ),
+              ),
+          ],
+          const SizedBox(height: 14),
+          VibraButton(
+            key: const Key('soul-hide'),
+            label: context.t('soulmate.hide'),
+            variant: VibraButtonVariant.ghost,
+            onPressed: _busy
+                ? null
+                : () => _run(() async {
+                    await actions.setShown(false);
+                    await ref.read(conversationProvider(widget.chatId).notifier).refresh();
+                    if (context.mounted) VibraToast.show(context, context.t('soulmate.hidden'));
+                  }, close: true),
+          ),
+        ],
+      ),
+    );
+  }
+}

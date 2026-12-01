@@ -26,6 +26,7 @@ Map<String, Object?> chatItem(
   bool pinned = false,
   String status = 'active',
   String at = '2026-12-01T09:00:00.000Z',
+  int? soul,
 }) => {
   'id': uid(100 + n),
   'status': status,
@@ -50,6 +51,7 @@ Map<String, Object?> chatItem(
   'unreadCount': unread,
   'pinned': pinned,
   'mutedUntil': null,
+  'soulmateLetters': soul,
 };
 
 Map<String, Object?> requestItem(int n, {String name = 'Omar', String message = 'Hi! Can we be friends? 😊'}) => {
@@ -78,6 +80,25 @@ class FakeChats {
   /// Sends reach the server but the answer is lost (the app must retry without duplicating).
   bool loseAnswers = false;
 
+  /// E-09: the SOULMATE sheet per chat (GET /chats/{id}/soulmate) and the offsets asked for.
+  final soul = <String, Map<String, Object?>>{};
+  final soulOffsets = <Object?>[];
+
+  static Map<String, Object?> soulState(String chatId, {int letters = 2, bool canConfirm = false, bool show = true}) => {
+    'chatId': chatId,
+    'letters': letters,
+    'show': show,
+    'milestones': [
+      for (final (i, l) in ['Both accept the chat', 'Both reply on separate days', 'Chat continues for 3 days', 'Discover a shared tag',
+        'Send appreciation', 'Answer a connection prompt', 'Both confirm to continue', 'Final milestone 💞'].indexed)
+        {'key': 'k$i', 'letter': 'SOULMATE'[i], 'label': l, 'done': i < letters},
+    ],
+    'prompt': letters < 8 ? {'id': uid(900), 'text': 'What made you smile today?'} : null,
+    'confirmedByMe': false,
+    'confirmedByThem': false,
+    'canConfirm': canConfirm,
+  };
+
   Map<String, Object?> detailOf(String id) =>
       details[id] ??
       {
@@ -90,6 +111,7 @@ class FakeChats {
         'canSend': true,
         'waitingFor': null,
         'commonTagIds': <int>[],
+        'soulmateLetters': null,
       };
 
   FakeResponse call(RequestOptions o) {
@@ -111,6 +133,22 @@ class FakeChats {
       m['reactions'] = mine;
       return FakeResponse(200, {'messageId': reaction.group(2), 'reactions': mine});
     }
+    final soulPath = RegExp(r'/chats/([^/]+)/soulmate(/confirm)?$').firstMatch(o.path);
+    if (soulPath != null) {
+      final id = soulPath.group(1)!;
+      final s = soul[id] ?? soulState(id);
+      if (soulPath.group(2) != null) {
+        s['confirmedByMe'] = true;
+        s['canConfirm'] = false;
+      } else {
+        soulOffsets.add(o.queryParameters['offset']);
+      }
+      return FakeResponse(200, s);
+    }
+    if (o.path.endsWith('/me/soulmate')) {
+      final body = (o.data is String ? jsonDecode(o.data as String) : o.data) as Map;
+      return FakeResponse(200, {'show': body['show']});
+    }
     final hide = RegExp(r'/chats/([^/]+)/messages/(\d+)$').firstMatch(o.path);
     if (hide != null && o.method == 'DELETE') {
       messages[hide.group(1)!]?.removeWhere((x) => x['id'] == hide.group(2));
@@ -131,7 +169,7 @@ class FakeChats {
           return const FakeResponse(200, {'unreadCount': 0});
         case ('POST', '/messages'):
           final body = (o.data is String ? jsonDecode(o.data as String) : o.data) as Map;
-          final text = body['text'] as String?;
+          final text = body['promptId'] != null ? 'What made you smile today?' : body['text'] as String?;
           final mediaId = (body['mediaId'] ?? (body['voice'] as Map?)?['mediaId']) as String?;
           if (text != null && text.contains('scamword')) {
             return const FakeResponse(422, {'code': 'BLOCKED_WORDS', 'message': 'not allowed'});

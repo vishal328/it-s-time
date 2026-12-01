@@ -156,9 +156,21 @@ class ConversationState {
     this.loadingOlder = false,
     this.reachedStart = false,
     this.typingUntil,
+    this.soulLetters,
   });
 
   final ChatDetail? detail;
+
+  /// E-09: letters unlocked since [detail] loaded (soulmate.letter).
+  final int? soulLetters;
+
+  /// SOULMATE letters to show (0 to 8), or null when the feature is off or you hid it.
+  int? get letters {
+    final d = detail?.soulmateLetters;
+    if (d == null) return null;
+    final live = soulLetters ?? 0;
+    return live > d ? live : d;
+  }
 
   /// E-11: the other person typed recently; "typing…" shows until then.
   final DateTime? typingUntil;
@@ -185,6 +197,7 @@ class ConversationState {
     bool? reachedStart,
     DateTime? typingUntil,
     bool clearTyping = false,
+    int? soulLetters,
   }) => ConversationState(
     detail: detail ?? this.detail,
     stored: stored ?? this.stored,
@@ -193,6 +206,7 @@ class ConversationState {
     loadingOlder: loadingOlder ?? this.loadingOlder,
     reachedStart: reachedStart ?? this.reachedStart,
     typingUntil: clearTyping ? null : (typingUntil ?? this.typingUntil),
+    soulLetters: soulLetters ?? this.soulLetters,
   );
 }
 
@@ -348,6 +362,9 @@ class ConversationController extends AsyncNotifier<ConversationState> {
           final now = state.value;
           if (ref.mounted && now != null) state = AsyncData(now.copyWith(clearTyping: true));
         });
+      case 'soulmate.letter':
+        final n = int.tryParse('${e.data['letters']}');
+        if (n != null) state = AsyncData(s.copyWith(soulLetters: n));
       case 'message.reaction':
         _applyReactions('${e.data['messageId']}', e.data['reactions']);
       case 'message.delivered' || 'message.read':

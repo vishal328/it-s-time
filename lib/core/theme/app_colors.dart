@@ -68,6 +68,14 @@ class AppColors extends ThemeExtension<AppColors> {
   static const sysCommonBg = Color(0xFFECFDF3);
   static const sysCommonText = Color(0xFF15803D);
 
+  /// E-09 SOULMATE: the bar behind the letters on S13 (#FBFAFF), a locked letter (#CFCBDB on white),
+  /// a locked step in the sheet (#C8C5D3) and S11's empty progress segment (.soulbar i, #ECE9F5).
+  /// Same in both themes.
+  static const soulBarBg = Color(0xFFFBFAFF);
+  static const soulLetterOff = Color(0xFFCFCBDB);
+  static const soulStepOff = Color(0xFFC8C5D3);
+  static const soulSegmentOff = Color(0xFFECE9F5);
+
   /// S11 requests banner (.req-banner, #FFF6E5) and its text. Same in both themes.
   static const requestBannerBg = Color(0xFFFFF6E5);
   static const requestBannerText = Color(0xFF1E1B2E);

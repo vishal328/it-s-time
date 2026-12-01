@@ -2,8 +2,8 @@
 // name, "Online" or "Last seen recently", ⋯), the "Be kind" and "You both like" rows, bubbles with
 // the time and ticks (clock while it waits to send, ✓ sent, ✓✓ delivered, bold ✓✓ read), the request
 // note, and the composer. Older messages load on scroll. ⋯: Pin, Mute (8 hours, 1 week, always),
-// Delete chat; Report and Block come with S-01. Photos (C-05), gifts (phase 2) and the SOULMATE bar
-// (E-09) come with their tickets.
+// Delete chat; Report and Block come with S-01. Gifts come in phase 2. Under the header, the SOULMATE
+// letters (E-09) open the journey sheet; each unlock shows as a system row.
 import 'dart:async';
 import 'dart:io';
 
@@ -30,6 +30,7 @@ import '../data/chats_controller.dart';
 import '../data/conversation_controller.dart';
 import '../data/outbox.dart';
 import '../data/voice.dart';
+import 'soulmate_widgets.dart';
 
 String chatRoute(String chatId) => '/chats/$chatId';
 
@@ -176,13 +177,17 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
             children: [
               if (iAsked) _Sys(context.t('conversation.requestSent'), key: const Key('request-sent')),
               for (final b in bubbles)
-                _BubbleView(
-                  bubble: b,
-                  chatId: widget.chatId,
-                  otherName: d?.other.displayName ?? '',
-                  canAnswer: d?.status == ChatDetailStatus.active,
-                  onReply: (b) => setState(() => _replyTo = b),
-                ),
+                if (b.kind == ChatMessageKind.system)
+                  // The list is upside down: the finale goes under its letter.
+                  for (final (i, text) in soulmateSysTexts(context, b.text).reversed.indexed) _Sys(text, key: Key('sys-${b.key}-$i'))
+                else
+                  _BubbleView(
+                    bubble: b,
+                    chatId: widget.chatId,
+                    otherName: d?.other.displayName ?? '',
+                    canAnswer: d?.status == ChatDetailStatus.active,
+                    onReply: (b) => setState(() => _replyTo = b),
+                  ),
               if (s.loadingOlder)
                 const Padding(
                   padding: EdgeInsets.all(12),
@@ -214,6 +219,8 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _Header(detail: d, chatId: widget.chatId),
+            if (s?.letters case final n? when d?.status != ChatDetailStatus.closed)
+              SoulLetterBar(letters: n, onTap: () => showSoulmateSheet(context, widget.chatId)),
             Expanded(child: body),
             if (_replyTo != null)
               _ReplyBar(bubble: _replyTo!, otherName: d?.other.displayName ?? '', onClose: () => setState(() => _replyTo = null)),

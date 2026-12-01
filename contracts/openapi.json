@@ -789,6 +789,11 @@
                 "default": true,
                 "description": "S20 Achievements"
               },
+              "soulmate": {
+                "type": "boolean",
+                "default": true,
+                "description": "E-09 SOULMATE journey in chats"
+              },
               "gifts": {
                 "type": "boolean",
                 "default": false,
@@ -5566,6 +5571,15 @@
               "null"
             ],
             "format": "date-time"
+          },
+          "soulmateLetters": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 8,
+            "description": "E-09: SOULMATE letters unlocked; null when the feature is off or you hid it."
           }
         },
         "required": [
@@ -5576,7 +5590,8 @@
           "lastMessage",
           "unreadCount",
           "pinned",
-          "mutedUntil"
+          "mutedUntil",
+          "soulmateLetters"
         ]
       },
       "ChatList": {
@@ -5689,6 +5704,15 @@
               "type": "integer"
             },
             "description": "\"You both like\" (public tags)."
+          },
+          "soulmateLetters": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 8,
+            "description": "E-09: SOULMATE letters unlocked; null when the feature is off or you hid it."
           }
         },
         "required": [
@@ -5700,7 +5724,8 @@
           "mutedUntil",
           "canSend",
           "waitingFor",
-          "commonTagIds"
+          "commonTagIds",
+          "soulmateLetters"
         ]
       },
       "SendMessageBody": {
@@ -5749,6 +5774,11 @@
               "waveform"
             ],
             "description": "G-04: an uploaded m4a voice note with its length and waveform."
+          },
+          "promptId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "E-09: send a SOULMATE question (its text in your language is the message)."
           },
           "clientId": {
             "type": "string",
@@ -5847,6 +5877,473 @@
         "required": [
           "messageId",
           "reactions"
+        ]
+      },
+      "SoulmateMilestone": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "maxLength": 40,
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "rule": {
+            "type": "string",
+            "enum": [
+              "accepted",
+              "messages",
+              "both_days",
+              "shared_tag",
+              "reactions",
+              "prompt_answered",
+              "media",
+              "both_confirm"
+            ]
+          },
+          "params": {
+            "type": "object",
+            "properties": {
+              "count": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 500
+              },
+              "days": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 60
+              }
+            }
+          },
+          "labels": {
+            "type": "object",
+            "properties": {
+              "en": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "hi": {
+                "type": "string",
+                "maxLength": 80
+              },
+              "gu": {
+                "type": "string",
+                "maxLength": 80
+              },
+              "fil": {
+                "type": "string",
+                "maxLength": 80
+              },
+              "es": {
+                "type": "string",
+                "maxLength": 80
+              },
+              "pt": {
+                "type": "string",
+                "maxLength": 80
+              },
+              "ja": {
+                "type": "string",
+                "maxLength": 80
+              }
+            },
+            "required": [
+              "en"
+            ],
+            "description": "English is required (the fallback); the others are optional."
+          },
+          "position": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "rule",
+          "params",
+          "labels",
+          "position"
+        ]
+      },
+      "SoulmateMilestones": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SoulmateMilestone"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "SoulmateMilestonesBody": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "maxLength": 40,
+                  "pattern": "^[a-z][a-z0-9-]*$"
+                },
+                "rule": {
+                  "type": "string",
+                  "enum": [
+                    "accepted",
+                    "messages",
+                    "both_days",
+                    "shared_tag",
+                    "reactions",
+                    "prompt_answered",
+                    "media",
+                    "both_confirm"
+                  ]
+                },
+                "params": {
+                  "type": "object",
+                  "properties": {
+                    "count": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 500
+                    },
+                    "days": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 60
+                    }
+                  }
+                },
+                "labels": {
+                  "type": "object",
+                  "properties": {
+                    "en": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "hi": {
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "gu": {
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "fil": {
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "es": {
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "pt": {
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "ja": {
+                      "type": "string",
+                      "maxLength": 80
+                    }
+                  },
+                  "required": [
+                    "en"
+                  ],
+                  "description": "English is required (the fallback); the others are optional."
+                }
+              },
+              "required": [
+                "key",
+                "rule",
+                "params",
+                "labels"
+              ]
+            },
+            "description": "All 8 in letter order (S, O, U, L, M, A, T, E)."
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "SoulmatePrompt": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "key": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "texts": {
+            "type": "object",
+            "properties": {
+              "en": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "hi": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "gu": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "fil": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "es": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "pt": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "ja": {
+                "type": "string",
+                "maxLength": 200
+              }
+            },
+            "required": [
+              "en"
+            ],
+            "description": "English is required (the fallback); the others are optional."
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "key",
+          "texts",
+          "active",
+          "createdAt"
+        ]
+      },
+      "SoulmatePrompts": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SoulmatePrompt"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "SoulmatePromptCreate": {
+        "type": "object",
+        "properties": {
+          "texts": {
+            "type": "object",
+            "properties": {
+              "en": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "hi": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "gu": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "fil": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "es": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "pt": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "ja": {
+                "type": "string",
+                "maxLength": 200
+              }
+            },
+            "required": [
+              "en"
+            ],
+            "description": "English is required (the fallback); the others are optional."
+          },
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "texts"
+        ]
+      },
+      "SoulmatePromptPatch": {
+        "type": "object",
+        "properties": {
+          "texts": {
+            "type": "object",
+            "properties": {
+              "en": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "hi": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "gu": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "fil": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "es": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "pt": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "ja": {
+                "type": "string",
+                "maxLength": 200
+              }
+            },
+            "required": [
+              "en"
+            ],
+            "description": "English is required (the fallback); the others are optional."
+          },
+          "active": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SoulmateState": {
+        "type": "object",
+        "properties": {
+          "chatId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "letters": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 8,
+            "description": "Letters unlocked, 0 to 8."
+          },
+          "show": {
+            "type": "boolean",
+            "description": "Your \"show SOULMATE\" setting."
+          },
+          "milestones": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "letter": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string",
+                  "description": "In your language."
+                },
+                "done": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "key",
+                "letter",
+                "label",
+                "done"
+              ]
+            }
+          },
+          "prompt": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "text"
+            ],
+            "description": "A question to ask next (send it with promptId)."
+          },
+          "confirmedByMe": {
+            "type": "boolean"
+          },
+          "confirmedByThem": {
+            "type": "boolean"
+          },
+          "canConfirm": {
+            "type": "boolean",
+            "description": "\"Both confirm to continue\" is the next step and you have not yet."
+          }
+        },
+        "required": [
+          "chatId",
+          "letters",
+          "show",
+          "milestones",
+          "prompt",
+          "confirmedByMe",
+          "confirmedByThem",
+          "canConfirm"
+        ]
+      },
+      "SoulmateShowBody": {
+        "type": "object",
+        "properties": {
+          "show": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "show"
         ]
       },
       "DiscoverPreviewUser": {
@@ -13899,6 +14396,669 @@
           },
           "403": {
             "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/soulmate/milestones": {
+      "get": {
+        "tags": [
+          "soulmate"
+        ],
+        "description": "Permission: content.edit",
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "operationId": "adminSoulmateMilestones",
+        "summary": "The 8 SOULMATE milestones in letter order.",
+        "responses": {
+          "200": {
+            "description": "Milestones",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SoulmateMilestones"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "soulmate"
+        ],
+        "description": "Permission: content.edit",
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "operationId": "adminSaveSoulmateMilestones",
+        "summary": "Save all 8 (rules, numbers, order, labels). Applies to letters not yet unlocked.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SoulmateMilestonesBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SoulmateMilestones"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/soulmate/prompts": {
+      "get": {
+        "tags": [
+          "soulmate"
+        ],
+        "description": "Permission: content.edit",
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "operationId": "adminSoulmatePrompts",
+        "summary": "The prompt bank (questions suggested for the next letter).",
+        "responses": {
+          "200": {
+            "description": "Prompts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SoulmatePrompts"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "soulmate"
+        ],
+        "description": "Permission: content.edit",
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "operationId": "adminCreateSoulmatePrompt",
+        "summary": "Add a prompt.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SoulmatePromptCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Added",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SoulmatePrompt"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/soulmate/prompts/{id}": {
+      "patch": {
+        "tags": [
+          "soulmate"
+        ],
+        "description": "Permission: content.edit",
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "operationId": "adminUpdateSoulmatePrompt",
+        "summary": "Edit a prompt or turn it off.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SoulmatePromptPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SoulmatePrompt"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "soulmate"
+        ],
+        "description": "Permission: content.edit",
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "operationId": "adminDeleteSoulmatePrompt",
+        "summary": "Delete a prompt.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/chats/{id}/soulmate": {
+      "get": {
+        "tags": [
+          "chats"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "operationId": "getSoulmate",
+        "summary": "This chat's SOULMATE journey (the sheet). 404 when the feature is off.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 1000,
+              "default": 0,
+              "description": "Another question: 1, 2, … skips that many."
+            },
+            "required": false,
+            "description": "Another question: 1, 2, … skips that many.",
+            "name": "offset",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Progress",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SoulmateState"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/chats/{id}/soulmate/confirm": {
+      "post": {
+        "tags": [
+          "chats"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "operationId": "confirmSoulmate",
+        "summary": "Confirm you want to continue: only when that step is next (else 409 SOULMATE_NOT_YET).",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Progress",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SoulmateState"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict with the current state (e.g. EMAIL_TAKEN, LAST_SUPER_ADMIN)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/soulmate": {
+      "put": {
+        "tags": [
+          "chats"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "operationId": "setSoulmateShown",
+        "summary": "Show or hide SOULMATE letters in your chats.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SoulmateShowBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SoulmateShowBody"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
             "content": {
               "application/json": {
                 "schema": {
