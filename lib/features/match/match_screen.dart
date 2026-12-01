@@ -28,6 +28,7 @@ import '../discover/data/discover_controller.dart';
 import '../discover/data/discover_filters.dart';
 import '../discover/presentation/discover_filter_sheet.dart';
 import '../profile/data/me_controller.dart';
+import '../../core/ui/ui_state.dart';
 
 enum MatchMode { vibe, tags }
 
@@ -46,7 +47,7 @@ class MatchScreen extends ConsumerStatefulWidget {
   ConsumerState<MatchScreen> createState() => _MatchScreenState();
 }
 
-class _MatchScreenState extends ConsumerState<MatchScreen> with TickerProviderStateMixin {
+class _MatchScreenState extends ConsumerState<MatchScreen> with TickerProviderStateMixin, UiStateMixin {
   late final _pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 2400))..repeat();
   late final _spin = AnimationController(vsync: this, duration: const Duration(seconds: 8))..repeat();
   _Phase _phase = _Phase.search;
@@ -68,7 +69,7 @@ class _MatchScreenState extends ConsumerState<MatchScreen> with TickerProviderSt
 
   Future<void> _search() async {
     final run = ++_run;
-    setState(() {
+    ui.update(() {
       _phase = _Phase.search;
       _person = null;
     });
@@ -94,7 +95,7 @@ class _MatchScreenState extends ConsumerState<MatchScreen> with TickerProviderSt
     final wait = matchMinSearch - DateTime.now().difference(started);
     if (wait > Duration.zero) await Future<void>.delayed(wait);
     if (!mounted || run != _run) return;
-    setState(() {
+    ui.update(() {
       _phase = phase;
       _person = person;
     });

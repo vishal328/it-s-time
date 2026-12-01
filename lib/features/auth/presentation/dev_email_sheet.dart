@@ -11,6 +11,7 @@ import '../../../core/ui/vibra_button.dart';
 import '../../../core/ui/vibra_sheet.dart';
 import '../../../core/ui/vibra_toast.dart';
 import 'welcome_screen.dart';
+import '../../../core/ui/ui_state.dart';
 
 Future<void> showDevEmailSheet(BuildContext context) =>
     showVibraSheet<void>(context, title: context.t('devLogin.title'), builder: (_) => const DevEmailForm());
@@ -22,7 +23,7 @@ class DevEmailForm extends ConsumerStatefulWidget {
   ConsumerState<DevEmailForm> createState() => _DevEmailFormState();
 }
 
-class _DevEmailFormState extends ConsumerState<DevEmailForm> {
+class _DevEmailFormState extends ConsumerState<DevEmailForm> with UiStateMixin {
   final _email = TextEditingController();
   String? _error;
   bool _busy = false;
@@ -38,10 +39,10 @@ class _DevEmailFormState extends ConsumerState<DevEmailForm> {
   Future<void> _submit() async {
     final email = _email.text.trim();
     if (!_valid.hasMatch(email)) {
-      setState(() => _error = context.t('devLogin.invalid'));
+      ui.update(() => _error = context.t('devLogin.invalid'));
       return;
     }
-    setState(() {
+    ui.update(() {
       _error = null;
       _busy = true;
     });
@@ -52,7 +53,7 @@ class _DevEmailFormState extends ConsumerState<DevEmailForm> {
     } catch (e) {
       if (mounted) {
         VibraToast.show(context, context.t(signInErrorKey(e)));
-        setState(() => _busy = false);
+        ui.update(() => _busy = false);
       }
     }
   }

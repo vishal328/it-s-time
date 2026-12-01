@@ -20,6 +20,7 @@ import '../../core/ui/vibra_sub_header.dart';
 import '../avatar/vibra_avatar.dart';
 import 'notification_settings_screen.dart';
 import 'notifications_controller.dart';
+import '../../core/ui/ui_state.dart';
 
 const notificationsRoute = '/notifications';
 
@@ -55,7 +56,7 @@ class NotificationsScreen extends ConsumerStatefulWidget {
   ConsumerState<NotificationsScreen> createState() => _NotificationsScreenState();
 }
 
-class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
+class _NotificationsScreenState extends ConsumerState<NotificationsScreen> with UiStateMixin {
   GetNotificationsCategory? _category;
 
   @override
@@ -91,7 +92,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                     key: Key('notif-chip-${cat?.value ?? 'all'}'),
                     label: context.t(key),
                     selected: _category == cat,
-                    onTap: () => setState(() => _category = cat),
+                    onTap: () => ui.update(() => _category = cat),
                   ),
               ],
             ),

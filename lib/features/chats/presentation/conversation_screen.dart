@@ -31,6 +31,7 @@ import '../data/conversation_controller.dart';
 import '../data/outbox.dart';
 import '../data/voice.dart';
 import 'soulmate_widgets.dart';
+import '../../../core/ui/ui_state.dart';
 
 String chatRoute(String chatId) => '/chats/$chatId';
 
@@ -42,7 +43,7 @@ class ConversationScreen extends ConsumerStatefulWidget {
   ConsumerState<ConversationScreen> createState() => _ConversationScreenState();
 }
 
-class _ConversationScreenState extends ConsumerState<ConversationScreen> {
+class _ConversationScreenState extends ConsumerState<ConversationScreen> with UiStateMixin {
   final _text = TextEditingController();
   bool _hasText = false;
 
@@ -74,7 +75,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     _levels.clear();
     _levelSub = recorder.levels().listen(_levels.add);
     final max = Duration(seconds: ref.read(configProvider).value?.config.uploads.voiceMaxSeconds ?? 60);
-    setState(() {
+    ui.update(() {
       _recording = true;
       _slidAway = false;
       _recStart = chatClock();
@@ -83,7 +84,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     _recTick = Timer.periodic(const Duration(milliseconds: 200), (_) {
       if (!mounted || _recStart == null) return;
       final e = chatClock().difference(_recStart!);
-      setState(() => _recElapsed = e);
+      ui.update(() => _recElapsed = e);
       if (e >= max) unawaited(_finishRecording());
     });
   }
@@ -96,7 +97,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     unawaited(_levelSub?.cancel());
     _levelSub = null;
     final elapsed = _recStart == null ? Duration.zero : chatClock().difference(_recStart!);
-    setState(() {
+    ui.update(() {
       _recording = false;
       _recStart = null;
     });
@@ -119,7 +120,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     super.initState();
     _text.addListener(() {
       final has = _text.text.trim().isNotEmpty;
-      if (has != _hasText) setState(() => _hasText = has);
+      if (has != _hasText) ui.update(() => _hasText = has);
     });
   }
 
@@ -136,7 +137,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     if (t.trim().isEmpty) return;
     _text.clear();
     final reply = _replyTo;
-    setState(() => _replyTo = null);
+    ui.update(() => _replyTo = null);
     await ref.read(conversationProvider(widget.chatId).notifier).send(t, replyTo: reply);
   }
 
@@ -186,7 +187,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                     chatId: widget.chatId,
                     otherName: d?.other.displayName ?? '',
                     canAnswer: d?.status == ChatDetailStatus.active,
-                    onReply: (b) => setState(() => _replyTo = b),
+                    onReply: (b) => ui.update(() => _replyTo = b),
                   ),
               if (s.loadingOlder)
                 const Padding(
@@ -223,7 +224,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
               SoulLetterBar(letters: n, onTap: () => showSoulmateSheet(context, widget.chatId)),
             Expanded(child: body),
             if (_replyTo != null)
-              _ReplyBar(bubble: _replyTo!, otherName: d?.other.displayName ?? '', onClose: () => setState(() => _replyTo = null)),
+              _ReplyBar(bubble: _replyTo!, otherName: d?.other.displayName ?? '', onClose: () => ui.update(() => _replyTo = null)),
             // .composer
             Container(
               padding: EdgeInsets.fromLTRB(12, 10, 12, 10 + MediaQuery.paddingOf(context).bottom),
@@ -324,7 +325,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                         onLongPressStart: (_) => _startRecording(),
                         onLongPressMoveUpdate: (m) {
                           final away = m.offsetFromOrigin.dx < -_cancelDistance;
-                          if (away != _slidAway) setState(() => _slidAway = away);
+                          if (away != _slidAway) ui.update(() => _slidAway = away);
                         },
                         onLongPressEnd: (_) => _finishRecording(),
                         onLongPressCancel: () => _finishRecording(cancel: true),
@@ -855,7 +856,7 @@ class HiButton extends ConsumerStatefulWidget {
   ConsumerState<HiButton> createState() => _HiButtonState();
 }
 
-class _HiButtonState extends ConsumerState<HiButton> {
+class _HiButtonState extends ConsumerState<HiButton> with UiStateMixin {
   bool _busy = false;
 
   @override
@@ -868,9 +869,9 @@ class _HiButtonState extends ConsumerState<HiButton> {
         onTap: _busy
             ? null
             : () async {
-                setState(() => _busy = true);
+                ui.update(() => _busy = true);
                 await openChatWith(context, ref, widget.userId);
-                if (mounted) setState(() => _busy = false);
+                if (mounted) ui.update(() => _busy = false);
               },
         child: Container(
           height: 36,
@@ -1101,19 +1102,19 @@ class _SwipeToReply extends StatefulWidget {
   State<_SwipeToReply> createState() => _SwipeToReplyState();
 }
 
-class _SwipeToReplyState extends State<_SwipeToReply> {
+class _SwipeToReplyState extends State<_SwipeToReply> with UiStateMixin {
   double _dx = 0;
 
   @override
   Widget build(BuildContext context) {
     if (!widget.enabled) return widget.child;
     return GestureDetector(
-      onHorizontalDragUpdate: (d) => setState(() => _dx = (_dx + d.delta.dx).clamp(0, 72)),
+      onHorizontalDragUpdate: (d) => ui.update(() => _dx = (_dx + d.delta.dx).clamp(0, 72)),
       onHorizontalDragEnd: (_) {
         if (_dx >= 56) widget.onReply();
-        setState(() => _dx = 0);
+        ui.update(() => _dx = 0);
       },
-      onHorizontalDragCancel: () => setState(() => _dx = 0),
+      onHorizontalDragCancel: () => ui.update(() => _dx = 0),
       child: Transform.translate(offset: Offset(_dx, 0), child: widget.child),
     );
   }
@@ -1129,7 +1130,7 @@ class _VoiceBubble extends ConsumerStatefulWidget {
   ConsumerState<_VoiceBubble> createState() => _VoiceBubbleState();
 }
 
-class _VoiceBubbleState extends ConsumerState<_VoiceBubble> {
+class _VoiceBubbleState extends ConsumerState<_VoiceBubble> with UiStateMixin {
   VoiceEngine? _engine;
   bool _loading = false;
   bool _playing = false;
@@ -1159,14 +1160,14 @@ class _VoiceBubbleState extends ConsumerState<_VoiceBubble> {
     await e.load(path);
     await e.setSpeed(_speed);
     _subs
-      ..add(e.position.listen((p) => mounted ? setState(() => _position = p) : null))
+      ..add(e.position.listen((p) => mounted ? ui.update(() => _position = p) : null))
       ..add(
         e.completed.listen((done) async {
           if (!done || !mounted) return;
           await e.pause();
           await e.seek(Duration.zero);
           if (mounted) {
-            setState(() {
+            ui.update(() {
               _playing = false;
               _position = Duration.zero;
             });
@@ -1179,7 +1180,7 @@ class _VoiceBubbleState extends ConsumerState<_VoiceBubble> {
   Future<void> _toggle() async {
     if (_loading) return;
     final failed = context.t('conversation.error');
-    setState(() => _loading = true);
+    ui.update(() => _loading = true);
     try {
       final e = await _ready();
       if (e == null) return;
@@ -1188,11 +1189,11 @@ class _VoiceBubbleState extends ConsumerState<_VoiceBubble> {
       } else {
         await e.play();
       }
-      if (mounted) setState(() => _playing = !_playing);
+      if (mounted) ui.update(() => _playing = !_playing);
     } on Object catch (_) {
       if (mounted) VibraToast.show(context, failed);
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted) ui.update(() => _loading = false);
     }
   }
 
@@ -1201,7 +1202,7 @@ class _VoiceBubbleState extends ConsumerState<_VoiceBubble> {
     if (e == null) return;
     final to = _length * fraction.clamp(0.0, 1.0);
     await e.seek(to);
-    if (mounted) setState(() => _position = to);
+    if (mounted) ui.update(() => _position = to);
   }
 
   Future<void> _nextSpeed() async {
@@ -1210,7 +1211,7 @@ class _VoiceBubbleState extends ConsumerState<_VoiceBubble> {
       1.5 => 2.0,
       _ => 1.0,
     };
-    setState(() => _speed = s);
+    ui.update(() => _speed = s);
     await _engine?.setSpeed(s);
   }
 

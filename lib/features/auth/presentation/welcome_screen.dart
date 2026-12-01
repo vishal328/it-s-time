@@ -20,6 +20,7 @@ import '../../../core/ui/vibra_icons.dart';
 import '../../../core/ui/vibra_toast.dart';
 import '../../avatar/vibra_avatar.dart';
 import 'dev_email_sheet.dart';
+import '../../../core/ui/ui_state.dart';
 
 enum SignInMethod { apple, google, email }
 
@@ -51,7 +52,7 @@ class WelcomeScreen extends ConsumerStatefulWidget {
   ConsumerState<WelcomeScreen> createState() => _WelcomeScreenState();
 }
 
-class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
+class _WelcomeScreenState extends ConsumerState<WelcomeScreen> with UiStateMixin {
   SignInMethod? _busy;
 
   Future<void> _signIn(SignInMethod method) async {
@@ -61,7 +62,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
       if (kDevBuild) await showDevEmailSheet(context);
       return;
     }
-    setState(() => _busy = method);
+    ui.update(() => _busy = method);
     try {
       // Success changes the session; the router then opens onboarding or Home.
       await (method == SignInMethod.google ? session.signInWithGoogle() : session.signInWithApple());
@@ -70,7 +71,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
       debugPrint('Sign-in with ${method.name} failed: $e');
       if (mounted) VibraToast.show(context, context.t(signInErrorKey(e)));
     } finally {
-      if (mounted) setState(() => _busy = null);
+      if (mounted) ui.update(() => _busy = null);
     }
   }
 
@@ -185,7 +186,7 @@ class FloatingAvatars extends StatefulWidget {
   State<FloatingAvatars> createState() => _FloatingAvatarsState();
 }
 
-class _FloatingAvatarsState extends State<FloatingAvatars> with SingleTickerProviderStateMixin {
+class _FloatingAvatarsState extends State<FloatingAvatars> with SingleTickerProviderStateMixin, UiStateMixin {
   late final _bounce = AnimationController(vsync: this, duration: const Duration(seconds: 3));
   final _avatars = [for (var i = 0; i < FloatingAvatars.spots.length; i++) AvatarConfig.prototypeSeeded(i + 40)];
 
@@ -247,7 +248,7 @@ class _LegalLine extends ConsumerStatefulWidget {
   ConsumerState<_LegalLine> createState() => _LegalLineState();
 }
 
-class _LegalLineState extends ConsumerState<_LegalLine> {
+class _LegalLineState extends ConsumerState<_LegalLine> with UiStateMixin {
   final _taps = List.generate(3, (_) => TapGestureRecognizer());
 
   @override

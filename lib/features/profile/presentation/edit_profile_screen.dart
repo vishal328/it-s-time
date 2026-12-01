@@ -18,6 +18,7 @@ import '../../../core/ui/vibra_toast.dart';
 import '../../avatar/vibra_avatar.dart';
 import '../data/countries_repository.dart';
 import '../data/me_controller.dart';
+import '../../../core/ui/ui_state.dart';
 
 class EditProfileScreen extends ConsumerStatefulWidget {
   const EditProfileScreen({super.key});
@@ -26,7 +27,7 @@ class EditProfileScreen extends ConsumerStatefulWidget {
   ConsumerState<EditProfileScreen> createState() => _EditProfileScreenState();
 }
 
-class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
+class _EditProfileScreenState extends ConsumerState<EditProfileScreen> with UiStateMixin {
   Me? _base;
   late final TextEditingController _name = TextEditingController();
   late final TextEditingController _handle = TextEditingController();
@@ -83,7 +84,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       builder: (_) => const _CountryPicker(),
     );
     if (picked != null) {
-      setState(() {
+      ui.update(() {
         _country = picked;
         _countryChanged = true;
       });
@@ -221,7 +222,7 @@ class _CountryPicker extends ConsumerStatefulWidget {
   ConsumerState<_CountryPicker> createState() => _CountryPickerState();
 }
 
-class _CountryPickerState extends ConsumerState<_CountryPicker> {
+class _CountryPickerState extends ConsumerState<_CountryPicker> with UiStateMixin {
   String _q = '';
 
   @override
@@ -236,7 +237,7 @@ class _CountryPickerState extends ConsumerState<_CountryPicker> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: 8),
-        VibraTextField(key: const Key('country-search'), hint: context.t('profile.countrySearch'), onChanged: (v) => setState(() => _q = v.trim())),
+        VibraTextField(key: const Key('country-search'), hint: context.t('profile.countrySearch'), onChanged: (v) => ui.update(() => _q = v.trim())),
         const SizedBox(height: 8),
         SizedBox(
           height: MediaQuery.sizeOf(context).height * .5,

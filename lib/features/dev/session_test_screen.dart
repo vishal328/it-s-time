@@ -10,6 +10,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/vibra_typography.dart';
 import '../../core/ui/vibra_button.dart';
 import '../../core/ui/vibra_card.dart';
+import '../../core/ui/ui_state.dart';
 
 class SessionTestScreen extends ConsumerStatefulWidget {
   const SessionTestScreen({super.key, this.step});
@@ -21,7 +22,7 @@ class SessionTestScreen extends ConsumerStatefulWidget {
   ConsumerState<SessionTestScreen> createState() => _SessionTestScreenState();
 }
 
-class _SessionTestScreenState extends ConsumerState<SessionTestScreen> {
+class _SessionTestScreenState extends ConsumerState<SessionTestScreen> with UiStateMixin {
   bool _busy = false;
 
   Widget _row(String label, String value) {
@@ -83,7 +84,7 @@ class _SessionTestScreenState extends ConsumerState<SessionTestScreen> {
             variant: VibraButtonVariant.white,
             loading: _busy,
             onPressed: () async {
-              setState(() => _busy = true);
+              ui.update(() => _busy = true);
               await ref.read(sessionProvider.notifier).signOut();
             },
           ),

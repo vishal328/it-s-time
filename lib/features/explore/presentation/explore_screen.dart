@@ -21,6 +21,7 @@ import '../../profile/data/me_controller.dart';
 import '../data/posts_controller.dart';
 import '../../notifications/notifications_screen.dart';
 import 'post_card.dart';
+import '../../../core/ui/ui_state.dart';
 
 const createPostRoute = '/explore/new';
 const savedRoute = '/saved';
@@ -32,7 +33,7 @@ class ExploreScreen extends ConsumerStatefulWidget {
   ConsumerState<ExploreScreen> createState() => _ExploreScreenState();
 }
 
-class _ExploreScreenState extends ConsumerState<ExploreScreen> {
+class _ExploreScreenState extends ConsumerState<ExploreScreen> with UiStateMixin {
   FeedTab _tab = FeedTab.forYou;
 
   @override
@@ -133,7 +134,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                           (FeedTab.latest, context.t('explore.latest')),
                         ],
                         selected: _tab,
-                        onChanged: (t) => setState(() => _tab = t),
+                        onChanged: (t) => ui.update(() => _tab = t),
                       ),
                     ),
                     const SizedBox(height: 12),

@@ -15,6 +15,7 @@ import '../../../core/ui/vibra_sheet.dart';
 import '../../../core/ui/vibra_toast.dart';
 import '../data/conversation_controller.dart';
 import '../data/soulmate.dart';
+import '../../../core/ui/ui_state.dart';
 
 /// S13: the 8 letters (unlocked ones on the gradient) and the hint under them; opens the sheet.
 class SoulLetterBar extends StatelessWidget {
@@ -144,19 +145,19 @@ class _SoulSheet extends ConsumerStatefulWidget {
   ConsumerState<_SoulSheet> createState() => _SoulSheetState();
 }
 
-class _SoulSheetState extends ConsumerState<_SoulSheet> {
+class _SoulSheetState extends ConsumerState<_SoulSheet> with UiStateMixin {
   int _offset = 0;
   bool _busy = false;
 
   Future<void> _run(Future<void> Function() action, {bool close = false}) async {
-    setState(() => _busy = true);
+    ui.update(() => _busy = true);
     try {
       await action();
       if (close && mounted) Navigator.of(context).pop();
     } on ApiException catch (_) {
       if (mounted) VibraToast.show(context, context.t('soulmate.sendError'));
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) ui.update(() => _busy = false);
     }
   }
 
@@ -249,7 +250,7 @@ class _SoulSheetState extends ConsumerState<_SoulSheet> {
                           variant: VibraButtonVariant.ghost,
                           small: true,
                           expand: false,
-                          onPressed: _busy ? null : () => setState(() => _offset++),
+                          onPressed: _busy ? null : () => ui.update(() => _offset++),
                         ),
                       ],
                     ),

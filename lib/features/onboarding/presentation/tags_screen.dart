@@ -16,6 +16,7 @@ import '../../../core/ui/vibra_toast.dart';
 import '../../tags/data/tag_catalog_repository.dart';
 import '../data/onboarding_controller.dart';
 import 'onboarding_shell.dart';
+import '../../../core/ui/ui_state.dart';
 
 class TagsStepScreen extends ConsumerStatefulWidget {
   const TagsStepScreen({super.key, required this.state});
@@ -25,7 +26,7 @@ class TagsStepScreen extends ConsumerStatefulWidget {
   ConsumerState<TagsStepScreen> createState() => _TagsStepScreenState();
 }
 
-class _TagsStepScreenState extends ConsumerState<TagsStepScreen> {
+class _TagsStepScreenState extends ConsumerState<TagsStepScreen> with UiStateMixin {
   Set<int>? _picked;
   String? _category;
   bool _busy = false;
@@ -33,7 +34,7 @@ class _TagsStepScreenState extends ConsumerState<TagsStepScreen> {
   void _toggle(CatalogCategory cat, CatalogTag tag) {
     final picked = _picked!;
     if (picked.contains(tag.id)) {
-      setState(() => picked.remove(tag.id));
+      ui.update(() => picked.remove(tag.id));
       return;
     }
     final inCat = cat.tags.where((t) => picked.contains(t.id)).length;
@@ -41,18 +42,18 @@ class _TagsStepScreenState extends ConsumerState<TagsStepScreen> {
       VibraToast.show(context, context.t('onboarding.tags.max', {'max': '${cat.maxPerUser}'}));
       return;
     }
-    setState(() => picked.add(tag.id));
+    ui.update(() => picked.add(tag.id));
   }
 
   Future<void> _save() async {
-    setState(() => _busy = true);
+    ui.update(() => _busy = true);
     try {
       await ref.read(onboardingProvider.notifier).saveTags(_picked!.toList()..sort());
       if (mounted) context.go('/onboarding/vibe');
     } catch (e) {
       if (!mounted) return;
       VibraToast.show(context, context.t(onboardingErrorKey(e), {'min': '${widget.state.settings.minTags}'}));
-      setState(() => _busy = false);
+      ui.update(() => _busy = false);
     }
   }
 
@@ -119,7 +120,7 @@ class _TagsStepScreenState extends ConsumerState<TagsStepScreen> {
                           label: '${cat.emoji} ${cat.shortName}',
                           selected: cat.key == current?.key,
                           count: _countIn(cat, picked),
-                          onTap: () => setState(() => _category = cat.key),
+                          onTap: () => ui.update(() => _category = cat.key),
                         ),
                     ],
                   ),

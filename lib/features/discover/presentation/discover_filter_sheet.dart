@@ -23,6 +23,7 @@ import '../../profile/data/countries_repository.dart';
 import '../../tags/data/tag_catalog_repository.dart';
 import '../data/discover_controller.dart';
 import '../data/discover_filters.dart';
+import '../../../core/ui/ui_state.dart';
 
 const _countDelay = Duration(milliseconds: 300);
 
@@ -89,7 +90,7 @@ class DiscoverFilterSheet extends ConsumerStatefulWidget {
   ConsumerState<DiscoverFilterSheet> createState() => _DiscoverFilterSheetState();
 }
 
-class _DiscoverFilterSheetState extends ConsumerState<DiscoverFilterSheet> {
+class _DiscoverFilterSheetState extends ConsumerState<DiscoverFilterSheet> with UiStateMixin {
   late DiscoverFilters _draft = widget.initial;
   int? _count;
   bool _counting = true;
@@ -110,7 +111,7 @@ class _DiscoverFilterSheetState extends ConsumerState<DiscoverFilterSheet> {
   }
 
   void _set(DiscoverFilters f) {
-    setState(() {
+    ui.update(() {
       _draft = f;
       _counting = true;
     });
@@ -124,14 +125,14 @@ class _DiscoverFilterSheetState extends ConsumerState<DiscoverFilterSheet> {
     try {
       final n = await ref.read(discoverApiProvider).count(f);
       if (!mounted || id != _request) return;
-      setState(() {
+      ui.update(() {
         _count = n;
         _counting = false;
         _countFailed = false;
       });
     } on ApiException catch (_) {
       if (!mounted || id != _request) return;
-      setState(() {
+      ui.update(() {
         _counting = false;
         _countFailed = true;
       });
@@ -355,7 +356,7 @@ class _CountryPicker extends ConsumerStatefulWidget {
   ConsumerState<_CountryPicker> createState() => _CountryPickerState();
 }
 
-class _CountryPickerState extends ConsumerState<_CountryPicker> {
+class _CountryPickerState extends ConsumerState<_CountryPicker> with UiStateMixin {
   late final Set<String> _on = {...widget.selected};
   String _q = '';
 
@@ -379,7 +380,7 @@ class _CountryPickerState extends ConsumerState<_CountryPicker> {
         VibraTextField(
           key: const Key('filter-country-search'),
           hint: context.t('profile.countrySearch'),
-          onChanged: (v) => setState(() => _q = v.trim()),
+          onChanged: (v) => ui.update(() => _q = v.trim()),
         ),
         const SizedBox(height: 8),
         SizedBox(
@@ -393,7 +394,7 @@ class _CountryPickerState extends ConsumerState<_CountryPicker> {
                 key: Key('pick-country-${x.code}'),
                 label: '${x.flag}  ${x.name}',
                 trailing: on ? VIcon(VIcons.check, size: 20, color: c.primary) : null,
-                onTap: () => setState(() => on ? _on.remove(x.code) : _on.add(x.code)),
+                onTap: () => ui.update(() => on ? _on.remove(x.code) : _on.add(x.code)),
               );
             },
           ),

@@ -18,6 +18,7 @@ import '../../core/ui/vibra_icons.dart';
 import '../../core/ui/vibra_loader.dart';
 import '../../core/ui/vibra_progress_bar.dart';
 import '../../core/ui/vibra_sheet.dart';
+import '../../core/ui/ui_state.dart';
 
 /// Picks an image file; replaced in tests.
 typedef PickImage = Future<String?> Function(ImageSource source);
@@ -34,7 +35,7 @@ class MediaUploadTestScreen extends ConsumerStatefulWidget {
   ConsumerState<MediaUploadTestScreen> createState() => _MediaUploadTestScreenState();
 }
 
-class _MediaUploadTestScreenState extends ConsumerState<MediaUploadTestScreen> {
+class _MediaUploadTestScreenState extends ConsumerState<MediaUploadTestScreen> with UiStateMixin {
   bool _busy = false;
 
   /// null while the photo is being prepared; 0..1 while uploading.
@@ -50,18 +51,18 @@ class _MediaUploadTestScreenState extends ConsumerState<MediaUploadTestScreen> {
   }
 
   Future<void> _run(Future<Media> Function() upload) async {
-    setState(() {
+    ui.update(() {
       _error = null;
       _media = null;
     });
     try {
       final media = await upload();
-      setState(() => _media = media);
+      ui.update(() => _media = media);
     } on MediaUploadException catch (e) {
-      setState(() => _error = _errorText(e));
+      ui.update(() => _error = _errorText(e));
     } finally {
       if (mounted) {
-        setState(() {
+        ui.update(() {
           _busy = false;
           _progress = null;
         });
@@ -92,15 +93,15 @@ class _MediaUploadTestScreenState extends ConsumerState<MediaUploadTestScreen> {
     final path = await ref.read(pickImageProvider)(source);
     if (path == null || !mounted) return;
     final uploader = ref.read(mediaUploaderProvider);
-    setState(() => _busy = true);
+    ui.update(() => _busy = true);
     await _run(() async {
       final image = await uploader.encoder.toWebp(path, maxSide: 1080, maxBytes: uploader.maxBytes);
-      if (mounted) setState(() => _dims = (image.width, image.height));
+      if (mounted) ui.update(() => _dims = (image.width, image.height));
       return uploader.uploadBytes(
         image.bytes,
         contentType: 'image/webp',
         onProgress: (p) {
-          if (mounted) setState(() => _progress = p);
+          if (mounted) ui.update(() => _progress = p);
         },
       );
     });
@@ -109,7 +110,7 @@ class _MediaUploadTestScreenState extends ConsumerState<MediaUploadTestScreen> {
   /// Asks the server for an upload it must refuse.
   Future<void> _tryRefused({required bool oversized}) async {
     final uploader = ref.read(mediaUploaderProvider);
-    setState(() {
+    ui.update(() {
       _busy = true;
       _progress = 0;
     });

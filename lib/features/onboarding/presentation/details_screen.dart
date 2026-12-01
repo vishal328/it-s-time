@@ -14,6 +14,7 @@ import '../../../core/ui/vibra_text_field.dart';
 import '../../../core/ui/vibra_toast.dart';
 import '../data/onboarding_controller.dart';
 import 'onboarding_shell.dart';
+import '../../../core/ui/ui_state.dart';
 
 const _genders = [
   (OnboardingDetailsStepGender.woman, 'onboarding.gender.woman'),
@@ -30,7 +31,7 @@ class DetailsScreen extends ConsumerStatefulWidget {
   ConsumerState<DetailsScreen> createState() => _DetailsScreenState();
 }
 
-class _DetailsScreenState extends ConsumerState<DetailsScreen> {
+class _DetailsScreenState extends ConsumerState<DetailsScreen> with UiStateMixin {
   late final _name = TextEditingController(text: widget.state.details.displayName ?? '');
   late DateTime? _dob = widget.state.details.dateOfBirth == null ? null : DateTime.parse(widget.state.details.dateOfBirth!);
   late OnboardingDetailsStepGender? _gender = widget.state.details.gender == null
@@ -55,7 +56,7 @@ class _DetailsScreenState extends ConsumerState<DetailsScreen> {
       initialDatePickerMode: DatePickerMode.year,
       helpText: context.t('onboarding.dob'),
     );
-    if (picked != null) setState(() => _dob = picked);
+    if (picked != null) ui.update(() => _dob = picked);
   }
 
   String _iso(DateTime d) =>
@@ -75,7 +76,7 @@ class _DetailsScreenState extends ConsumerState<DetailsScreen> {
       VibraToast.show(context, context.t(problem));
       return;
     }
-    setState(() => _busy = true);
+    ui.update(() => _busy = true);
     try {
       await ref.read(onboardingProvider.notifier).saveDetails(displayName: name, dateOfBirth: _iso(_dob!), gender: _gender!);
       if (mounted) context.go('/onboarding/avatar');
@@ -83,7 +84,7 @@ class _DetailsScreenState extends ConsumerState<DetailsScreen> {
       if (!mounted) return;
       final minAge = widget.state.settings.minAge;
       VibraToast.show(context, context.t(onboardingErrorKey(e), {'age': '$minAge'}));
-      setState(() => _busy = false);
+      ui.update(() => _busy = false);
     }
   }
 
@@ -127,7 +128,7 @@ class _DetailsScreenState extends ConsumerState<DetailsScreen> {
                 label: context.t(key),
                 soft: true,
                 selected: _gender == g,
-                onTap: () => setState(() => _gender = g),
+                onTap: () => ui.update(() => _gender = g),
               ),
           ],
         ),

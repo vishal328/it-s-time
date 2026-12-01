@@ -18,6 +18,7 @@ import '../../../core/ui/vibra_sub_header.dart';
 import '../../../core/ui/vibra_toast.dart';
 import '../../tags/data/tag_catalog_repository.dart';
 import '../data/me_controller.dart';
+import '../../../core/ui/ui_state.dart';
 
 class MyTagsScreen extends ConsumerWidget {
   const MyTagsScreen({super.key});
@@ -140,7 +141,7 @@ class CategoryTagsScreen extends ConsumerStatefulWidget {
   ConsumerState<CategoryTagsScreen> createState() => _CategoryTagsScreenState();
 }
 
-class _CategoryTagsScreenState extends ConsumerState<CategoryTagsScreen> {
+class _CategoryTagsScreenState extends ConsumerState<CategoryTagsScreen> with UiStateMixin {
   Set<int>? _picked;
   Set<int> _start = {};
 
@@ -158,11 +159,11 @@ class _CategoryTagsScreenState extends ConsumerState<CategoryTagsScreen> {
   void _toggle(CatalogCategory cat, int id) {
     final p = _picked!;
     if (p.contains(id)) {
-      setState(() => p.remove(id));
+      ui.update(() => p.remove(id));
     } else if (p.length >= cat.maxPerUser) {
       VibraToast.show(context, context.t('onboarding.tags.max', {'max': '${cat.maxPerUser}'}));
     } else {
-      setState(() => p.add(id));
+      ui.update(() => p.add(id));
     }
   }
 

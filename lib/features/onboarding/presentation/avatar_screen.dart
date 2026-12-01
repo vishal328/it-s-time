@@ -18,6 +18,7 @@ import '../../avatar/data/avatar_providers.dart';
 import '../../avatar/vibra_avatar.dart';
 import '../data/onboarding_controller.dart';
 import 'onboarding_shell.dart';
+import '../../../core/ui/ui_state.dart';
 
 class AvatarStepScreen extends ConsumerStatefulWidget {
   const AvatarStepScreen({super.key, required this.state, this.random});
@@ -28,7 +29,7 @@ class AvatarStepScreen extends ConsumerStatefulWidget {
   ConsumerState<AvatarStepScreen> createState() => _AvatarStepScreenState();
 }
 
-class _AvatarStepScreenState extends ConsumerState<AvatarStepScreen> with SingleTickerProviderStateMixin {
+class _AvatarStepScreenState extends ConsumerState<AvatarStepScreen> with SingleTickerProviderStateMixin, UiStateMixin {
   AvatarConfig? _avatar;
   bool _busy = false;
   late final _shuffle = AnimationController(vsync: this, duration: const Duration(milliseconds: 350));
@@ -44,7 +45,7 @@ class _AvatarStepScreenState extends ConsumerState<AvatarStepScreen> with Single
     // Already saved (came back from a later step): the saved avatar. Else this phone's draft.
     final saved = onboardingSteps.indexOf(widget.state.step.toJson()) > onboardingSteps.indexOf('avatar');
     final avatar = saved ? AvatarConfig.fromJson(widget.state.avatar.toJson()) : await controller.avatarDraft();
-    if (mounted) setState(() => _avatar = avatar);
+    if (mounted) ui.update(() => _avatar = avatar);
   }
 
   @override
@@ -57,7 +58,7 @@ class _AvatarStepScreenState extends ConsumerState<AvatarStepScreen> with Single
     final parts = await ref.read(avatarPartsProvider.future);
     final next = AvatarConfig.randomFrom(parts.free, widget.random);
     await ref.read(onboardingProvider.notifier).setAvatarDraft(next);
-    setState(() => _avatar = next);
+    ui.update(() => _avatar = next);
     _shuffle.forward(from: 0);
   }
 
@@ -65,20 +66,20 @@ class _AvatarStepScreenState extends ConsumerState<AvatarStepScreen> with Single
     final edited = await context.push<AvatarConfig>('/me/avatar', extra: _avatar);
     if (edited == null || !mounted) return;
     await ref.read(onboardingProvider.notifier).setAvatarDraft(edited);
-    setState(() => _avatar = edited);
+    ui.update(() => _avatar = edited);
   }
 
   Future<void> _save() async {
     final avatar = _avatar;
     if (avatar == null) return;
-    setState(() => _busy = true);
+    ui.update(() => _busy = true);
     try {
       await ref.read(onboardingProvider.notifier).saveAvatar(avatar);
       if (mounted) context.go('/onboarding/tags');
     } catch (e) {
       if (!mounted) return;
       VibraToast.show(context, context.t(onboardingErrorKey(e)));
-      setState(() => _busy = false);
+      ui.update(() => _busy = false);
     }
   }
 

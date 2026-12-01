@@ -20,6 +20,7 @@ import '../../../core/ui/vibra_toast.dart';
 import '../../avatar/vibra_avatar.dart';
 import '../data/posts_controller.dart';
 import 'post_card.dart';
+import '../../../core/ui/ui_state.dart';
 
 class PostDetailScreen extends ConsumerStatefulWidget {
   const PostDetailScreen({super.key, required this.postId});
@@ -29,7 +30,7 @@ class PostDetailScreen extends ConsumerStatefulWidget {
   ConsumerState<PostDetailScreen> createState() => _PostDetailScreenState();
 }
 
-class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
+class _PostDetailScreenState extends ConsumerState<PostDetailScreen> with UiStateMixin {
   final _text = TextEditingController();
   ({String id, String name})? _replyTo;
   bool _sending = false;
@@ -43,17 +44,17 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
   Future<void> _send(Post post) async {
     final t = _text.text.trim();
     if (t.isEmpty || _sending) return;
-    setState(() => _sending = true);
+    ui.update(() => _sending = true);
     try {
       await ref.read(commentsProvider(widget.postId).notifier).add(t, parentId: _replyTo?.id, post: post);
       _text.clear();
-      setState(() => _replyTo = null);
+      ui.update(() => _replyTo = null);
     } on ApiException catch (e) {
       if (mounted) {
         VibraToast.show(context, context.t(e.code == 'BLOCKED_WORDS' ? 'comments.blockedWords' : 'comments.sendError'));
       }
     } finally {
-      if (mounted) setState(() => _sending = false);
+      if (mounted) ui.update(() => _sending = false);
     }
   }
 
@@ -82,7 +83,7 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
                     padding: const EdgeInsets.only(bottom: 20),
                     children: [
                       PostCard(post: post, openable: false, onDeleted: () => Navigator.of(context).maybePop()),
-                      _Comments(post: post, onReply: (id, name) => setState(() => _replyTo = (id: id, name: name))),
+                      _Comments(post: post, onReply: (id, name) => ui.update(() => _replyTo = (id: id, name: name))),
                     ],
                   ),
                 ),
@@ -114,7 +115,7 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
                       ),
                       IconButton(
                         tooltip: context.t('common.close'),
-                        onPressed: () => setState(() => _replyTo = null),
+                        onPressed: () => ui.update(() => _replyTo = null),
                         icon: VIcon(VIcons.close, size: 16, color: c.muted),
                       ),
                     ],

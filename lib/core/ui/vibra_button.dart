@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/vibra_typography.dart';
 import 'vibra_loader.dart';
+import 'ui_state.dart';
 
 enum VibraButtonVariant { primary, gradient, ghost, white, dark, glass }
 
@@ -36,7 +37,7 @@ class VibraButton extends StatefulWidget {
   State<VibraButton> createState() => _VibraButtonState();
 }
 
-class _VibraButtonState extends State<VibraButton> {
+class _VibraButtonState extends State<VibraButton> with UiStateMixin {
   bool _pressed = false;
 
   @override
@@ -78,9 +79,9 @@ class _VibraButtonState extends State<VibraButton> {
           scale: _pressed ? .98 : 1,
           duration: const Duration(milliseconds: 150),
           child: GestureDetector(
-            onTapDown: enabled ? (_) => setState(() => _pressed = true) : null,
-            onTapUp: enabled ? (_) => setState(() => _pressed = false) : null,
-            onTapCancel: enabled ? () => setState(() => _pressed = false) : null,
+            onTapDown: enabled ? (_) => ui.update(() => _pressed = true) : null,
+            onTapUp: enabled ? (_) => ui.update(() => _pressed = false) : null,
+            onTapCancel: enabled ? () => ui.update(() => _pressed = false) : null,
             onTap: enabled ? widget.onPressed : null,
             child: Container(
               height: height,

@@ -14,6 +14,7 @@ import '../../core/ui/vibra_loader.dart';
 import '../../core/ui/vibra_sheet.dart';
 import '../../core/ui/vibra_tab_bar.dart';
 import '../../core/ui/vibra_toast.dart';
+import '../../core/ui/ui_state.dart';
 
 class ComponentGallery extends StatefulWidget {
   const ComponentGallery({super.key});
@@ -22,7 +23,7 @@ class ComponentGallery extends StatefulWidget {
   State<ComponentGallery> createState() => _ComponentGalleryState();
 }
 
-class _ComponentGalleryState extends State<ComponentGallery> {
+class _ComponentGalleryState extends State<ComponentGallery> with UiStateMixin {
   int _tab = 0;
   int _chip = 0;
   String _segment = 'forYou';
@@ -49,7 +50,7 @@ class _ComponentGalleryState extends State<ComponentGallery> {
       backgroundColor: c.bg,
       bottomNavigationBar: VibraTabBar(
         currentIndex: _tab,
-        onTap: (i) => setState(() => _tab = i),
+        onTap: (i) => ui.update(() => _tab = i),
         tabs: [
           VibraTab(label: context.t('tab.home'), icon: const VIcon(VIcons.home, size: 23)),
           VibraTab(label: context.t('tab.explore'), icon: const VIcon(VIcons.compass, size: 23)),
@@ -155,7 +156,7 @@ class _ComponentGalleryState extends State<ComponentGallery> {
                         label: context.t('gallery.sample.$k'),
                         selected: _chip == i,
                         count: i == 1 ? 12 : null,
-                        onTap: () => setState(() => _chip = i),
+                        onTap: () => ui.update(() => _chip = i),
                       ),
                     VibraChip(label: context.t('gallery.sample.music'), selected: true, soft: true, onTap: () {}),
                   ]),
@@ -182,7 +183,7 @@ class _ComponentGalleryState extends State<ComponentGallery> {
                   ('latest', context.t('gallery.sample.latest')),
                 ],
                 selected: _segment,
-                onChanged: (v) => setState(() => _segment = v),
+                onChanged: (v) => ui.update(() => _segment = v),
               ),
             ),
             _section(

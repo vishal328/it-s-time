@@ -20,6 +20,7 @@ This repo is the Flutter app only. The API and admin live in vibra-server, next 
 - Stay lite: no new SDK without asking; images WebP under 300 KB; one Socket.IO connection, foreground only; no polling; no background work beyond FCM.
 - No duplicate API calls: cache with Riverpod and Drift, cursor paging for every list, refresh only on pull, on a socket event or when a screen opens.
 - HTTPS and WSS only: Android cleartext traffic off, iOS App Transport Security on; only the dev flavor may allow localhost.
+- No setState: app and screen state live in Riverpod providers (Notifier / AsyncNotifier); a widget's own UI values (busy flag, picked chip, drag offset) refresh through `UiState` (a ChangeNotifier, `with UiStateMixin`, `ui.update(() => ...)`). test/no_setstate_test.dart guards it.
 - Tokens and device ID only in flutter_secure_storage.
 - Every visible string uses a translation key.
 - Use the committed design assets (see "Design assets" in the tickets doc): VibraAvatar for avatars, VibraLoader for loading, the EmptyState widget for empty lists, badges and brand files from assets/. Never redraw or download an asset that exists there.

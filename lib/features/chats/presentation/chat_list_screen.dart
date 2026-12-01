@@ -27,6 +27,7 @@ import '../../avatar/vibra_avatar.dart';
 import '../data/chats_controller.dart';
 import 'conversation_screen.dart';
 import 'soulmate_widgets.dart';
+import '../../../core/ui/ui_state.dart';
 
 /// Where a chat row goes: the conversation (S13).
 String chatRowRoute(ChatListItem c) => chatRoute(c.id);
@@ -38,7 +39,7 @@ class ChatListScreen extends ConsumerStatefulWidget {
   ConsumerState<ChatListScreen> createState() => _ChatListScreenState();
 }
 
-class _ChatListScreenState extends ConsumerState<ChatListScreen> {
+class _ChatListScreenState extends ConsumerState<ChatListScreen> with UiStateMixin {
   /// All, Unread or Soulmates.
   String _filter = 'all';
   String _q = '';
@@ -53,7 +54,7 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
   void _search(String v) {
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 350), () {
-      if (mounted) setState(() => _q = v.trim());
+      if (mounted) ui.update(() => _q = v.trim());
     });
   }
 
@@ -184,20 +185,20 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
                         key: const Key('chats-all'),
                         label: context.t('chats.all'),
                         selected: _filter == 'all',
-                        onTap: () => setState(() => _filter = 'all'),
+                        onTap: () => ui.update(() => _filter = 'all'),
                       ),
                       VibraChip(
                         key: const Key('chats-unread'),
                         label: context.t('chats.unread'),
                         selected: _filter == 'unread',
-                        onTap: () => setState(() => _filter = 'unread'),
+                        onTap: () => ui.update(() => _filter = 'unread'),
                       ),
                       if (s?.items.any((x) => x.soulmateLetters != null) ?? false)
                         VibraChip(
                           key: const Key('chats-soulmates'),
                           label: context.t('chats.soulmates'),
                           selected: _filter == 'soul',
-                          onTap: () => setState(() => _filter = 'soul'),
+                          onTap: () => ui.update(() => _filter = 'soul'),
                         ),
                     ],
                   ),

@@ -26,6 +26,7 @@ import '../../../core/ui/vibra_toast.dart';
 import '../../avatar/vibra_avatar.dart';
 import '../../profile/data/me_controller.dart';
 import '../data/posts_controller.dart';
+import '../../../core/ui/ui_state.dart';
 
 /// Picks up to [max] photos from the gallery (their paths). Tests replace it.
 final postPhotoPickerProvider = Provider<Future<List<String>> Function(int max)>(
@@ -54,7 +55,7 @@ class CreatePostScreen extends ConsumerStatefulWidget {
   ConsumerState<CreatePostScreen> createState() => _CreatePostScreenState();
 }
 
-class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
+class _CreatePostScreenState extends ConsumerState<CreatePostScreen> with UiStateMixin {
   final _text = TextEditingController();
   final _photos = <String>[];
   PostAudience _audience = PostAudience.everyone;
@@ -63,7 +64,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
   @override
   void initState() {
     super.initState();
-    _text.addListener(() => setState(() {}));
+    _text.addListener(() => ui.update(() {}));
   }
 
   @override
@@ -87,7 +88,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
     }
     final picked = await ref.read(postPhotoPickerProvider)(left);
     if (picked.isEmpty || !mounted) return;
-    setState(() => _photos.addAll(picked.take(left)));
+    ui.update(() => _photos.addAll(picked.take(left)));
   }
 
   Future<void> _audienceSheet() async {
@@ -107,7 +108,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
         ],
       ),
     );
-    if (picked != null) setState(() => _audience = picked);
+    if (picked != null) ui.update(() => _audience = picked);
   }
 
   Future<void> _tagSheet() async {
@@ -142,7 +143,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
       VibraToast.show(context, context.t('posts.error.TOO_MANY_HASHTAGS', {'n': '${_limits.maxHashtags}'}));
       return;
     }
-    setState(() => _busy = true);
+    ui.update(() => _busy = true);
     try {
       await ref.read(postActionsProvider).publish(text: _text.text, paths: List.of(_photos), audience: _audience);
       if (!mounted) return;
@@ -153,7 +154,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
     } on MediaUploadException catch (e) {
       if (mounted) VibraToast.show(context, _errorText(e.code == 'OFFLINE' ? 'OFFLINE' : 'UPLOAD_FAILED'));
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) ui.update(() => _busy = false);
     }
   }
 
@@ -262,7 +263,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
                                 _Thumb(
                                   key: Key('compose-photo-$i'),
                                   path: path,
-                                  onRemove: _busy ? null : () => setState(() => _photos.removeAt(i)),
+                                  onRemove: _busy ? null : () => ui.update(() => _photos.removeAt(i)),
                                 ),
                             ],
                           ),

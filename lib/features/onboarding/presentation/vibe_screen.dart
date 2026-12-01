@@ -12,6 +12,7 @@ import '../../../core/ui/vibra_button.dart';
 import '../../../core/ui/vibra_toast.dart';
 import '../data/onboarding_controller.dart';
 import 'onboarding_shell.dart';
+import '../../../core/ui/ui_state.dart';
 
 class VibeStepScreen extends ConsumerStatefulWidget {
   const VibeStepScreen({super.key, required this.state});
@@ -21,19 +22,19 @@ class VibeStepScreen extends ConsumerStatefulWidget {
   ConsumerState<VibeStepScreen> createState() => _VibeStepScreenState();
 }
 
-class _VibeStepScreenState extends ConsumerState<VibeStepScreen> {
+class _VibeStepScreenState extends ConsumerState<VibeStepScreen> with UiStateMixin {
   late String? _vibe = widget.state.vibe?.key;
   bool _busy = false;
 
   Future<void> _finish() async {
-    setState(() => _busy = true);
+    ui.update(() => _busy = true);
     try {
       await ref.read(onboardingProvider.notifier).saveVibe(_vibe);
       if (mounted) context.go('/onboarding/permissions');
     } catch (e) {
       if (!mounted) return;
       VibraToast.show(context, context.t(onboardingErrorKey(e)));
-      setState(() => _busy = false);
+      ui.update(() => _busy = false);
     }
   }
 
@@ -45,7 +46,7 @@ class _VibeStepScreenState extends ConsumerState<VibeStepScreen> {
       selected: on,
       child: GestureDetector(
         key: Key('ob-vibe-${v.key}'),
-        onTap: () => setState(() => _vibe = on ? null : v.key),
+        onTap: () => ui.update(() => _vibe = on ? null : v.key),
         child: Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(

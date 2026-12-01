@@ -22,6 +22,7 @@ import '../../../core/ui/vibra_toast.dart';
 import '../../avatar/vibra_avatar.dart';
 import '../data/chats_controller.dart';
 import 'conversation_screen.dart';
+import '../../../core/ui/ui_state.dart';
 
 class RequestsScreen extends ConsumerWidget {
   const RequestsScreen({super.key});
@@ -88,11 +89,11 @@ class _RequestCard extends ConsumerStatefulWidget {
   ConsumerState<_RequestCard> createState() => _RequestCardState();
 }
 
-class _RequestCardState extends ConsumerState<_RequestCard> {
+class _RequestCardState extends ConsumerState<_RequestCard> with UiStateMixin {
   bool _busy = false;
 
   Future<void> _answer(bool accept) async {
-    setState(() => _busy = true);
+    ui.update(() => _busy = true);
     final ok = context.t('requests.accepted');
     final failed = context.t('requests.error');
     try {
@@ -106,7 +107,7 @@ class _RequestCardState extends ConsumerState<_RequestCard> {
     } on ApiException catch (_) {
       if (mounted) {
         VibraToast.show(context, failed);
-        setState(() => _busy = false);
+        ui.update(() => _busy = false);
       }
     }
   }

@@ -12,6 +12,7 @@ import '../../core/theme/vibra_typography.dart';
 import '../../core/ui/vibra_button.dart';
 import '../../core/ui/vibra_card.dart';
 import '../../core/ui/vibra_icons.dart';
+import '../../core/ui/ui_state.dart';
 
 class PushTestScreen extends ConsumerStatefulWidget {
   const PushTestScreen({super.key});
@@ -20,7 +21,7 @@ class PushTestScreen extends ConsumerStatefulWidget {
   ConsumerState<PushTestScreen> createState() => _PushTestScreenState();
 }
 
-class _PushTestScreenState extends ConsumerState<PushTestScreen> {
+class _PushTestScreenState extends ConsumerState<PushTestScreen> with UiStateMixin {
   bool? _permission;
   String? _deviceId;
   bool _busy = false;
@@ -36,7 +37,7 @@ class _PushTestScreenState extends ConsumerState<PushTestScreen> {
     final permission = backend.available ? await backend.hasPermission() : false;
     final id = await ref.read(secureStoreProvider).deviceId();
     if (mounted) {
-      setState(() {
+      ui.update(() {
         _permission = permission;
         _deviceId = id;
       });
@@ -44,11 +45,11 @@ class _PushTestScreenState extends ConsumerState<PushTestScreen> {
   }
 
   Future<void> _allow() async {
-    setState(() => _busy = true);
+    ui.update(() => _busy = true);
     final ok = await ref.read(pushBackendProvider).requestPermission();
     await ref.read(pushServiceProvider).register();
     if (mounted) {
-      setState(() {
+      ui.update(() {
         _permission = ok;
         _busy = false;
       });
@@ -56,9 +57,9 @@ class _PushTestScreenState extends ConsumerState<PushTestScreen> {
   }
 
   Future<void> _registerAgain() async {
-    setState(() => _busy = true);
+    ui.update(() => _busy = true);
     await ref.read(pushServiceProvider).register();
-    if (mounted) setState(() => _busy = false);
+    if (mounted) ui.update(() => _busy = false);
   }
 
   Widget _row(String label, String value, {bool good = false}) {

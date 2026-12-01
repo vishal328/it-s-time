@@ -14,6 +14,7 @@ import '../../../core/ui/vibra_icons.dart';
 import '../../../core/ui/vibra_toast.dart';
 import '../data/onboarding_controller.dart';
 import 'onboarding_shell.dart';
+import '../../../core/ui/ui_state.dart';
 
 class PermissionsScreen extends ConsumerStatefulWidget {
   const PermissionsScreen({super.key});
@@ -22,11 +23,11 @@ class PermissionsScreen extends ConsumerStatefulWidget {
   ConsumerState<PermissionsScreen> createState() => _PermissionsScreenState();
 }
 
-class _PermissionsScreenState extends ConsumerState<PermissionsScreen> {
+class _PermissionsScreenState extends ConsumerState<PermissionsScreen> with UiStateMixin {
   bool _busy = false;
 
   Future<void> _allow() async {
-    setState(() => _busy = true);
+    ui.update(() => _busy = true);
     final backend = ref.read(pushBackendProvider);
     if (backend.available) {
       await backend.requestPermission();

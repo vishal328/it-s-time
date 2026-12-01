@@ -28,6 +28,7 @@ import '../../follows/data/follows_controller.dart';
 import '../../follows/presentation/follows_screen.dart';
 import '../../tags/data/tag_catalog_repository.dart';
 import 'tags_section.dart';
+import '../../../core/ui/ui_state.dart';
 
 /// The public share link for a username.
 String profileLink(String handle) => 'https://vibra.app/u/$handle';
@@ -421,7 +422,7 @@ class _ChatButton extends ConsumerStatefulWidget {
   ConsumerState<_ChatButton> createState() => _ChatButtonState();
 }
 
-class _ChatButtonState extends ConsumerState<_ChatButton> {
+class _ChatButtonState extends ConsumerState<_ChatButton> with UiStateMixin {
   bool _busy = false;
 
   @override
@@ -434,9 +435,9 @@ class _ChatButtonState extends ConsumerState<_ChatButton> {
     onPressed: _busy
         ? null
         : () async {
-            setState(() => _busy = true);
+            ui.update(() => _busy = true);
             await openChatWith(context, ref, widget.userId);
-            if (mounted) setState(() => _busy = false);
+            if (mounted) ui.update(() => _busy = false);
           },
   );
 }

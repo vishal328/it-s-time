@@ -13,6 +13,7 @@ import '../../core/ui/vibra_toast.dart';
 import '../location/data/nearby_location.dart';
 import '../location/presentation/nearby_permission.dart';
 import '../profile/data/me_controller.dart';
+import '../../core/ui/ui_state.dart';
 
 class LocationTestScreen extends ConsumerStatefulWidget {
   const LocationTestScreen({super.key});
@@ -21,13 +22,13 @@ class LocationTestScreen extends ConsumerStatefulWidget {
   ConsumerState<LocationTestScreen> createState() => _LocationTestScreenState();
 }
 
-class _LocationTestScreenState extends ConsumerState<LocationTestScreen> {
+class _LocationTestScreenState extends ConsumerState<LocationTestScreen> with UiStateMixin {
   bool _busy = false;
 
   Future<void> _run(Future<void> Function() action) async {
-    setState(() => _busy = true);
+    ui.update(() => _busy = true);
     await action();
-    if (mounted) setState(() => _busy = false);
+    if (mounted) ui.update(() => _busy = false);
   }
 
   Widget _row(String label, String value) {

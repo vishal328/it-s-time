@@ -20,6 +20,7 @@ import '../../../core/ui/vibra_toast.dart';
 import '../../avatar/vibra_avatar.dart';
 import '../../follows/data/follows_controller.dart';
 import '../data/posts_controller.dart';
+import '../../../core/ui/ui_state.dart';
 
 String postRoute(String id) => '/posts/$id';
 
@@ -228,7 +229,7 @@ class _Photos extends StatefulWidget {
   State<_Photos> createState() => _PhotosState();
 }
 
-class _PhotosState extends State<_Photos> {
+class _PhotosState extends State<_Photos> with UiStateMixin {
   int _page = 0;
 
   @override
@@ -245,7 +246,7 @@ class _PhotosState extends State<_Photos> {
                 children: [
                   PageView(
                     key: Key('post-photos-${widget.post.id}'),
-                    onPageChanged: (i) => setState(() => _page = i),
+                    onPageChanged: (i) => ui.update(() => _page = i),
                     children: [for (final m in media) MediaImage(key: Key('post-photo-${m.id}'), mediaId: m.id, url: m.url)],
                   ),
                   Positioned(
@@ -273,7 +274,7 @@ class _PostText extends StatefulWidget {
   State<_PostText> createState() => _PostTextState();
 }
 
-class _PostTextState extends State<_PostText> {
+class _PostTextState extends State<_PostText> with UiStateMixin {
   final _recognizers = <TapGestureRecognizer>[];
 
   @override

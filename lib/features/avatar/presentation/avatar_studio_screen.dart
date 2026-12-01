@@ -23,6 +23,7 @@ import '../../../core/ui/vibra_toast.dart';
 import '../data/avatar_parts_repository.dart';
 import '../data/avatar_providers.dart';
 import '../vibra_avatar.dart';
+import '../../../core/ui/ui_state.dart';
 
 class AvatarStudioScreen extends ConsumerStatefulWidget {
   const AvatarStudioScreen({super.key, this.random, this.initial});
@@ -38,7 +39,7 @@ class AvatarStudioScreen extends ConsumerStatefulWidget {
   ConsumerState<AvatarStudioScreen> createState() => _AvatarStudioScreenState();
 }
 
-class _AvatarStudioScreenState extends ConsumerState<AvatarStudioScreen> with SingleTickerProviderStateMixin {
+class _AvatarStudioScreenState extends ConsumerState<AvatarStudioScreen> with SingleTickerProviderStateMixin, UiStateMixin {
   AvatarConfig? _saved;
   AvatarConfig? _draft;
   String _part = 'body';
@@ -67,7 +68,7 @@ class _AvatarStudioScreenState extends ConsumerState<AvatarStudioScreen> with Si
       context.pop(draft);
       return;
     }
-    setState(() => _saving = true);
+    ui.update(() => _saving = true);
     try {
       await ref.read(apiProvider).avatar.updateMyAvatar(body: Avatar.fromJson(draft.toJson()));
       ref.invalidate(myAvatarProvider);
@@ -86,12 +87,12 @@ class _AvatarStudioScreenState extends ConsumerState<AvatarStudioScreen> with Si
           _ => 'studio.error.generic',
         }),
       );
-      setState(() => _saving = false);
+      ui.update(() => _saving = false);
     }
   }
 
   void _randomize(AvatarParts parts) {
-    setState(() => _draft = AvatarConfig.randomFrom(parts.free, widget.random));
+    ui.update(() => _draft = AvatarConfig.randomFrom(parts.free, widget.random));
     _shuffle.forward(from: 0);
   }
 
@@ -142,7 +143,7 @@ class _AvatarStudioScreenState extends ConsumerState<AvatarStudioScreen> with Si
                 draft: _draft!,
                 shuffle: _shuffle,
                 onRandomize: () => _randomize(parts.value!),
-                onReset: () => setState(() => _draft = _saved),
+                onReset: () => ui.update(() => _draft = _saved),
               ),
               VibraChipRow(
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
@@ -152,7 +153,7 @@ class _AvatarStudioScreenState extends ConsumerState<AvatarStudioScreen> with Si
                       key: Key('studio-tab-$p'),
                       label: context.t('studio.part.$p'),
                       selected: _part == p,
-                      onTap: () => setState(() => _part = p),
+                      onTap: () => ui.update(() => _part = p),
                     ),
                 ],
               ),
@@ -161,7 +162,7 @@ class _AvatarStudioScreenState extends ConsumerState<AvatarStudioScreen> with Si
                   part: _part,
                   draft: _draft!,
                   options: parts.value!.parts[_part]!,
-                  onPick: (v) => setState(() => _draft = _draft!.copyWith(_part, v)),
+                  onPick: (v) => ui.update(() => _draft = _draft!.copyWith(_part, v)),
                 ),
               ),
             ],
