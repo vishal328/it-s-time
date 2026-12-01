@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vibra_app/core/analytics/analytics.dart';
 import 'package:vibra_app/app.dart';
 import 'package:vibra_app/core/auth/session.dart';
 import 'package:vibra_app/core/auth/social_sign_in.dart';
@@ -96,6 +97,9 @@ Map<String, Object?> publicConfig({
     'reactions': ['❤️', '😂', '😮', '😢', '🙏', '👍'],
   },
   'posts': {'maxImages': 4, 'maxLength': 1000, 'maxHashtags': 10},
+  'analytics': {
+    'clientEvents': ['app.open', 'screen.view', 'push.opened', 'banner.seen', 'banner.tapped'],
+  },
   'discover': {
     'genderOptions': discoverGenders,
     'orientationOptions': ['straight', 'gay', 'lesbian', 'bisexual', 'pansexual', 'asexual', 'queer'],
@@ -189,6 +193,9 @@ Future<({FakeAdapter adapter, AppDatabase db, ProviderContainer container, FakeR
     retry: (_, _) => null,
     overrides: [
       envProvider.overrideWithValue(env),
+      // H-05: no 60 s batch timer in widget tests (they flush by hand).
+      analyticsIntervalProvider.overrideWithValue(null),
+      analyticsRunnerProvider.overrideWith((ref) {}),
       databaseProvider.overrideWithValue(database),
       secureStoreProvider.overrideWithValue(secure),
       httpAdapterProvider.overrideWithValue(adapter),

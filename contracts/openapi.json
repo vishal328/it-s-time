@@ -687,6 +687,20 @@
               "reactions"
             ]
           },
+          "analytics": {
+            "type": "object",
+            "properties": {
+              "clientEvents": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "clientEvents"
+            ]
+          },
           "posts": {
             "type": "object",
             "properties": {
@@ -754,6 +768,7 @@
           "onboarding",
           "legal",
           "chat",
+          "analytics",
           "posts",
           "discover"
         ]
@@ -1236,6 +1251,34 @@
                 "maximum": 1000,
                 "default": 20,
                 "description": "Posts per person per 24 hours (0: nobody can post)"
+              }
+            },
+            "default": {}
+          },
+          "analytics": {
+            "type": "object",
+            "properties": {
+              "clientEvents": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_.]{1,59}$"
+                },
+                "maxItems": 50,
+                "default": [
+                  "app.open",
+                  "screen.view",
+                  "push.opened",
+                  "banner.seen",
+                  "banner.tapped"
+                ]
+              },
+              "retentionDays": {
+                "type": "integer",
+                "minimum": 7,
+                "maximum": 730,
+                "default": 90,
+                "description": "Raw events older than this are deleted nightly"
               }
             },
             "default": {}
@@ -6227,6 +6270,110 @@
         },
         "required": [
           "audience"
+        ]
+      },
+      "AnalyticsBatch": {
+        "type": "object",
+        "properties": {
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "maxLength": 60
+                },
+                "props": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 200
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "name"
+              ]
+            },
+            "maxItems": 50
+          }
+        },
+        "required": [
+          "events"
+        ]
+      },
+      "AnalyticsBatchResult": {
+        "type": "object",
+        "properties": {
+          "accepted": {
+            "type": "integer"
+          },
+          "share": {
+            "type": "boolean",
+            "description": "False: \"Share usage data\" is off; stop sending."
+          }
+        },
+        "required": [
+          "accepted",
+          "share"
+        ]
+      },
+      "AnalyticsConsent": {
+        "type": "object",
+        "properties": {
+          "share": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "share"
+        ]
+      },
+      "DailyMetrics": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "day": {
+                  "type": "string"
+                },
+                "values": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "number"
+                  }
+                }
+              },
+              "required": [
+                "day",
+                "values"
+              ]
+            }
+          }
+        },
+        "required": [
+          "items"
         ]
       },
       "MyAchievements": {
@@ -16803,6 +16950,182 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PostPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/analytics/batch": {
+      "post": {
+        "tags": [
+          "analytics"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "operationId": "sendAnalytics",
+        "summary": "The app's events in one batch (names outside the admin allow-list are dropped).",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnalyticsBatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Kept",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsBatchResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/analytics/consent": {
+      "put": {
+        "tags": [
+          "analytics"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "operationId": "setAnalyticsConsent",
+        "summary": "Share usage data on or off.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnalyticsConsent"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsConsent"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/metrics": {
+      "get": {
+        "tags": [
+          "analytics"
+        ],
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "operationId": "adminMetrics",
+        "summary": "Daily numbers (from the nightly rollup) between two dates.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "required": true,
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "required": true,
+            "name": "to",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Days",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyMetrics"
                 }
               }
             }

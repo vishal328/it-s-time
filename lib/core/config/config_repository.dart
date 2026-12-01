@@ -44,6 +44,9 @@ final PublicConfig kDefaultConfig = PublicConfig.fromJson(const {
     'reactions': ['❤️', '😂', '😮', '😢', '🙏', '👍'],
   },
   'posts': {'maxImages': 4, 'maxLength': 1000, 'maxHashtags': 10},
+  'analytics': {
+    'clientEvents': ['app.open', 'screen.view', 'push.opened', 'banner.seen', 'banner.tapped'],
+  },
   'discover': {
     'genderOptions': ['man', 'woman', 'trans-woman', 'trans-man', 'non-binary'],
     'orientationOptions': ['straight', 'gay', 'lesbian', 'bisexual', 'pansexual', 'asexual', 'queer'],

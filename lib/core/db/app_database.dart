@@ -89,12 +89,21 @@ class Outbox extends Table {
   Set<Column> get primaryKey => {owner, clientId};
 }
 
-@DriftDatabase(tables: [ConfigCache, AppSettings, CachedChats, CachedMessages, Outbox])
+/// H-05: the app's analytics events waiting for the next batch (sent at most every 60 seconds).
+@DataClassName('QueuedEvent')
+class AnalyticsQueue extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text()();
+  TextColumn get propsJson => text()();
+  DateTimeColumn get at => dateTime()();
+}
+
+@DriftDatabase(tables: [ConfigCache, AppSettings, CachedChats, CachedMessages, Outbox, AnalyticsQueue])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'vibra'));
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -116,6 +125,7 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(outbox, outbox.voiceDurationMs);
         await m.addColumn(outbox, outbox.waveformJson);
       }
+      if (from < 7) await m.createTable(analyticsQueue);
     },
   );
 

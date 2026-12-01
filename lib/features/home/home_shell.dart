@@ -5,6 +5,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/analytics/analytics.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/ui/vibra_icons.dart';
@@ -39,6 +40,8 @@ class HomeShell extends ConsumerWidget {
     final exploreOn = ref.watch(configProvider).value?.config.features['explore'] ?? true;
     // The outbox sends what waited (also from before the app closed) as soon as Home is up.
     if (chatOn) ref.watch(outboxProvider);
+    // H-05: the analytics batches run while Home is up.
+    ref.watch(analyticsRunnerProvider);
     final chatBadge = chatOn ? ref.watch(chatBadgeProvider) : 0;
     final pages = <Widget>[
       const DiscoverScreen(),
@@ -52,7 +55,12 @@ class HomeShell extends ConsumerWidget {
       body: IndexedStack(index: tab, children: pages),
       bottomNavigationBar: VibraTabBar(
         currentIndex: tab,
-        onTap: ref.read(homeTabProvider.notifier).select,
+        onTap: (i) {
+          ref.read(homeTabProvider.notifier).select(i);
+          // H-05: a key screen view (the tab's name).
+          final names = ['home', if (exploreOn) 'explore', if (chatOn) 'chat', 'profile'];
+          ref.read(analyticsProvider).track('screen.view', {'screen': names[i.clamp(0, names.length - 1)]});
+        },
         tabs: [
           VibraTab(label: context.t('tab.home'), icon: const VIcon(VIcons.home, size: 23)),
           if (exploreOn) VibraTab(label: context.t('tab.explore'), icon: const VIcon(VIcons.compass, size: 23)),
