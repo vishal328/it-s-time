@@ -45,6 +45,7 @@ Map<String, Object?> chatItem(
           'media': kind == 'image' ? {'id': 'm$n', 'url': 'https://r2.test/m$n.webp', 'urlExpiresAt': null} : null,
           'replyTo': null,
           'reactions': <Object?>[],
+          'voice': null,
         },
   'unreadCount': unread,
   'pinned': pinned,
@@ -131,7 +132,7 @@ class FakeChats {
         case ('POST', '/messages'):
           final body = (o.data is String ? jsonDecode(o.data as String) : o.data) as Map;
           final text = body['text'] as String?;
-          final mediaId = body['mediaId'] as String?;
+          final mediaId = (body['mediaId'] ?? (body['voice'] as Map?)?['mediaId']) as String?;
           if (text != null && text.contains('scamword')) {
             return const FakeResponse(422, {'code': 'BLOCKED_WORDS', 'message': 'not allowed'});
           }
@@ -149,7 +150,11 @@ class FakeChats {
                 'id': '${++_seq}',
                 'chatId': id,
                 'senderId': testUser.id,
-                'kind': mediaId != null ? 'image' : 'text',
+                'kind': body['voice'] != null
+                    ? 'voice'
+                    : mediaId != null
+                    ? 'image'
+                    : 'text',
                 'text': text,
                 'clientId': body['clientId'],
                 'createdAt': '2026-12-01T09:00:00.000Z',
@@ -159,10 +164,13 @@ class FakeChats {
                     ? null
                     : {'id': body['replyToId'], 'senderId': uid(201), 'text': 'quoted', 'kind': 'text'},
                 'reactions': <Object?>[],
+                'voice': body['voice'] == null
+                    ? null
+                    : {'durationMs': (body['voice'] as Map)['durationMs'], 'waveform': (body['voice'] as Map)['waveform']},
               };
           if (existing == null) {
             list.add(m);
-            sent.add(text ?? 'photo:$mediaId');
+            sent.add(text ?? (body['voice'] != null ? 'voice:$mediaId' : 'photo:$mediaId'));
           }
           if (loseAnswers) throw DioException.connectionError(requestOptions: o, reason: 'lost');
           return FakeResponse(200, m);

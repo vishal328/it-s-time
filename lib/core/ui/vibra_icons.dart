@@ -36,6 +36,9 @@ abstract final class VIcons {
   /// drawn in the same 24 px stroke style).
   static const clock = VIconData('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', 2, filled: false);
   static const alert = VIconData('<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/>', 2.2, filled: false);
+  /// G-04: the voice bubble's play and pause (not in the brand kit's set; same 24 px grid, filled).
+  static const play = VIconData('<path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/>', 0, filled: true);
+  static const pause = VIconData('<rect x="6.5" y="5" width="4" height="14" rx="1.2"/><rect x="13.5" y="5" width="4" height="14" rx="1.2"/>', 0, filled: true);
   static const send = VIconData('<path d="M4 12 20 4l-6 16-3-7z"/>', 2.1, filled: false);
   static const image = VIconData('<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>', 2, filled: false);
   static const gift = VIconData('<rect x="3" y="8" width="18" height="5" rx="1"/><path d="M5 13v8h14v-8M12 8v13M12 8S10.5 3 8 3.5 7 8 12 8zm0 0s1.5-5 4-4.5S17 8 12 8z"/>', 2, filled: false);

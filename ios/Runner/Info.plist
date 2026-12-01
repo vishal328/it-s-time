@@ -10,6 +10,8 @@
 	<string>Vibra uses your city to show people nearby. Your exact location is never shown.</string>
 	<key>NSLocationDefaultAccuracyReduced</key>
 	<true/>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Vibra uses the microphone when you hold the mic button to record a voice message.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Vibra uses the camera when you take a photo to share.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

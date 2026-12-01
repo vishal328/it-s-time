@@ -5038,6 +5038,28 @@
               ]
             },
             "description": "E-11: one per person."
+          },
+          "voice": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "durationMs": {
+                "type": "integer"
+              },
+              "waveform": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              }
+            },
+            "required": [
+              "durationMs",
+              "waveform"
+            ],
+            "description": "G-04: a voice note (its audio is media.url)."
           }
         },
         "required": [
@@ -5051,7 +5073,8 @@
           "state",
           "media",
           "replyTo",
-          "reactions"
+          "reactions",
+          "voice"
         ]
       },
       "ChatMessagePage": {
@@ -5270,6 +5293,28 @@
                   ]
                 },
                 "description": "E-11: one per person."
+              },
+              "voice": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "durationMs": {
+                    "type": "integer"
+                  },
+                  "waveform": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer"
+                    }
+                  }
+                },
+                "required": [
+                  "durationMs",
+                  "waveform"
+                ],
+                "description": "G-04: a voice note (its audio is media.url)."
               }
             },
             "required": [
@@ -5283,7 +5328,8 @@
               "state",
               "media",
               "replyTo",
-              "reactions"
+              "reactions",
+              "voice"
             ]
           },
           "unreadCount": {
@@ -5453,6 +5499,34 @@
             "maxLength": 20,
             "pattern": "^\\d+$",
             "description": "E-11: the message this answers (in the same chat)."
+          },
+          "voice": {
+            "type": "object",
+            "properties": {
+              "mediaId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "durationMs": {
+                "type": "integer",
+                "minimum": 300,
+                "maximum": 600000
+              },
+              "waveform": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100
+                }
+              }
+            },
+            "required": [
+              "mediaId",
+              "durationMs",
+              "waveform"
+            ],
+            "description": "G-04: an uploaded m4a voice note with its length and waveform."
           },
           "clientId": {
             "type": "string",
@@ -13075,7 +13149,7 @@
             }
           },
           "422": {
-            "description": "BLOCKED_WORDS, LINKS_NOT_ALLOWED and PHOTOS_AFTER_ACCEPT (in a request), IMAGE_REJECTED (moderation)",
+            "description": "BLOCKED_WORDS, LINKS_NOT_ALLOWED, PHOTOS_AFTER_ACCEPT and VOICE_AFTER_ACCEPT (in a request), IMAGE_REJECTED (moderation), VOICE_TOO_LONG",
             "content": {
               "application/json": {
                 "schema": {

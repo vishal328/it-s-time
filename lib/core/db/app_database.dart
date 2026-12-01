@@ -81,6 +81,10 @@ class Outbox extends Table {
   TextColumn get replyToId => text().nullable()();
   TextColumn get replyJson => text().nullable()();
 
+  /// A voice note (G-04): its length and 40-value waveform; [localPath] is the recorded m4a.
+  IntColumn get voiceDurationMs => integer().nullable()();
+  TextColumn get waveformJson => text().nullable()();
+
   @override
   Set<Column> get primaryKey => {owner, clientId};
 }
@@ -90,7 +94,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'vibra'));
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -107,6 +111,10 @@ class AppDatabase extends _$AppDatabase {
       if (from >= 3 && from < 5) {
         await m.addColumn(outbox, outbox.replyToId);
         await m.addColumn(outbox, outbox.replyJson);
+      }
+      if (from >= 3 && from < 6) {
+        await m.addColumn(outbox, outbox.voiceDurationMs);
+        await m.addColumn(outbox, outbox.waveformJson);
       }
     },
   );

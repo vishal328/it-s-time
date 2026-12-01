@@ -5,7 +5,6 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -52,7 +51,17 @@ class Bubble {
     this.localPath,
     this.reply,
     this.reactions = const [],
+    this.voiceMs,
+    this.waveform = const [],
+    this.mediaId,
   });
+
+  /// G-04: a voice note's length and waveform; its audio is [imageUrl]'s sibling [audioUrl] (stored)
+  /// or [localPath] (still in the outbox). [mediaId] keys the disk cache.
+  final int? voiceMs;
+  final List<int> waveform;
+  final String? mediaId;
+  String? get audioUrl => kind == ChatMessageKind.voice ? imageUrl : null;
 
   /// E-11: what this replies to, and the reactions on it (one per person).
   final Quote? reply;
@@ -92,6 +101,9 @@ class Bubble {
     localPath: localPath,
     reply: reply,
     reactions: reactions ?? this.reactions,
+    voiceMs: voiceMs,
+    waveform: waveform,
+    mediaId: mediaId,
   );
 
   static Bubble fromMessage(ChatMessage m, String me) => Bubble(
@@ -102,6 +114,9 @@ class Bubble {
     createdAt: m.createdAt,
     kind: m.kind,
     imageUrl: m.media?.url,
+    mediaId: m.media?.id,
+    voiceMs: m.voice?.durationMs,
+    waveform: m.voice?.waveform ?? const [],
     reply: m.replyTo == null ? null : Quote(id: m.replyTo!.id, senderId: m.replyTo!.senderId, text: m.replyTo!.text, kind: m.replyTo!.kind),
     reactions: [for (final r in m.reactions) (emoji: r.emoji, userId: r.userId)],
     state: m.senderId != me
@@ -118,8 +133,14 @@ class Bubble {
     mine: true,
     text: o.localPath != null ? null : o.body,
     createdAt: o.createdAt,
-    kind: o.localPath != null ? ChatMessageKind.image : ChatMessageKind.text,
+    kind: o.voiceDurationMs != null
+        ? ChatMessageKind.voice
+        : o.localPath != null
+        ? ChatMessageKind.image
+        : ChatMessageKind.text,
     localPath: o.localPath,
+    voiceMs: o.voiceDurationMs,
+    waveform: o.waveformJson == null ? const [] : (jsonDecode(o.waveformJson!) as List).cast<int>(),
     reply: o.replyJson == null ? null : Quote.fromJson(jsonDecode(o.replyJson!)),
     state: o.failedCode == null ? BubbleState.pending : BubbleState.failed,
     failedCode: o.failedCode,
@@ -174,6 +195,9 @@ class ConversationState {
     typingUntil: clearTyping ? null : (typingUntil ?? this.typingUntil),
   );
 }
+
+/// The clock for the typing throttle and voice recording lengths (tests replace it).
+DateTime Function() chatClock = DateTime.now;
 
 /// How long "typing…" stays after the last typing event, and how often the app sends one.
 const typingShowFor = Duration(seconds: 5);
@@ -432,22 +456,29 @@ class ConversationController extends AsyncNotifier<ConversationState> {
     await _db.deleteCachedMessage(_me, chatId, id);
     final s = state.value;
     if (s != null && ref.mounted) {
-      state = AsyncData(s.copyWith(stored: [for (final x in s.stored) if (x.serverId != id) x]));
+      state = AsyncData(
+        s.copyWith(
+          stored: [
+            for (final x in s.stored)
+              if (x.serverId != id) x,
+          ],
+        ),
+      );
     }
   }
-
-  /// The clock for the typing throttle (tests move it).
-  @visibleForTesting
-  static DateTime Function() clock = DateTime.now;
 
   /// E-11: the composer changed: tell the other person, at most every 3 s (nothing when idle).
   DateTime _lastTyping = DateTime.fromMillisecondsSinceEpoch(0);
   void typing() {
-    final now = clock();
+    final now = chatClock();
     if (now.difference(_lastTyping) < typingEvery) return;
     _lastTyping = now;
     ref.read(realtimeProvider.notifier).sendTyping(chatId);
   }
+
+  /// G-04: a recorded voice note goes to the outbox (uploaded as is, then sent). Active chats only.
+  Future<void> sendVoice(String path, {required int durationMs, required List<int> waveform}) =>
+      ref.read(outboxProvider).enqueueVoice(chatId, path, durationMs: durationMs, waveform: waveform);
 
   /// Picks a photo and puts it in the outbox (uploaded, then sent). Active chats only.
   Future<void> sendPhoto() async {

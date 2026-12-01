@@ -26,6 +26,7 @@ Map<String, Object?> msg(String id, String text, {bool mine = false, String? sta
   'media': null,
   'replyTo': null,
   'reactions': <Object?>[],
+  'voice': null,
 };
 
 Future<({FakeChats server, dynamic app})> openConversation(WidgetTester tester, {FakeChats? server}) async {

@@ -54,8 +54,8 @@ void main() {
 
   testWidgets('typing goes out at most every 3 s while you type, and never when you do not', (tester) async {
     var now = DateTime.utc(2026, 12, 1, 9);
-    ConversationController.clock = () => now;
-    addTearDown(() => ConversationController.clock = DateTime.now);
+    chatClock = () => now;
+    addTearDown(() => chatClock = DateTime.now);
     final r = await open(tester, FakeChats());
     await tester.pump(const Duration(seconds: 4));
     expect(typingSent(r.app), 0);

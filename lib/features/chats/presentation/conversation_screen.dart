@@ -29,6 +29,7 @@ import '../../tags/data/tag_catalog_repository.dart';
 import '../data/chats_controller.dart';
 import '../data/conversation_controller.dart';
 import '../data/outbox.dart';
+import '../data/voice.dart';
 
 String chatRoute(String chatId) => '/chats/$chatId';
 
@@ -47,6 +48,71 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   /// E-11: the message being answered (swipe a bubble to the right, or Reply in its menu).
   Bubble? _replyTo;
 
+  // G-04: hold the mic to record; slide left to cancel; it sends when released (or at the limit).
+  bool _recording = false;
+  bool _slidAway = false;
+  DateTime? _recStart;
+  final _levels = <double>[];
+  StreamSubscription<double>? _levelSub;
+  Timer? _recTick;
+  Duration _recElapsed = Duration.zero;
+
+  static const _cancelDistance = 100.0;
+  static const _minVoice = Duration(seconds: 1);
+
+  Future<void> _startRecording() async {
+    final recorder = ref.read(voiceRecorderProvider);
+    final denied = context.t('conversation.micDenied');
+    // The microphone permission is asked here, the first time someone records.
+    if (!await recorder.permission()) {
+      if (mounted) VibraToast.show(context, denied);
+      return;
+    }
+    final path = await ref.read(recordingPathProvider)();
+    await recorder.start(path);
+    _levels.clear();
+    _levelSub = recorder.levels().listen(_levels.add);
+    final max = Duration(seconds: ref.read(configProvider).value?.config.uploads.voiceMaxSeconds ?? 60);
+    setState(() {
+      _recording = true;
+      _slidAway = false;
+      _recStart = chatClock();
+      _recElapsed = Duration.zero;
+    });
+    _recTick = Timer.periodic(const Duration(milliseconds: 200), (_) {
+      if (!mounted || _recStart == null) return;
+      final e = chatClock().difference(_recStart!);
+      setState(() => _recElapsed = e);
+      if (e >= max) unawaited(_finishRecording());
+    });
+  }
+
+  Future<void> _finishRecording({bool cancel = false}) async {
+    if (!_recording) return;
+    final recorder = ref.read(voiceRecorderProvider);
+    _recTick?.cancel();
+    // Not awaited: the levels are already collected, and the stop must not wait on the stream.
+    unawaited(_levelSub?.cancel());
+    _levelSub = null;
+    final elapsed = _recStart == null ? Duration.zero : chatClock().difference(_recStart!);
+    setState(() {
+      _recording = false;
+      _recStart = null;
+    });
+    if (cancel || _slidAway) {
+      await recorder.cancel();
+      return;
+    }
+    final path = await recorder.stop();
+    if (path == null || elapsed < _minVoice) {
+      if (mounted) VibraToast.show(context, context.t('conversation.tooShort'));
+      return;
+    }
+    await ref
+        .read(conversationProvider(widget.chatId).notifier)
+        .sendVoice(path, durationMs: elapsed.inMilliseconds, waveform: waveformOf(_levels));
+  }
+
   @override
   void initState() {
     super.initState();
@@ -59,6 +125,8 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   @override
   void dispose() {
     _text.dispose();
+    _recTick?.cancel();
+    _levelSub?.cancel();
     super.dispose();
   }
 
@@ -177,53 +245,114 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                     ),
                     const SizedBox(width: 8),
                   ],
-                  Expanded(
-                    child: Container(
-                      height: 46,
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      decoration: BoxDecoration(color: c.bg, borderRadius: BorderRadius.circular(15)),
-                      alignment: Alignment.centerLeft,
-                      child: TextField(
-                        key: const Key('composer'),
-                        controller: _text,
-                        enabled: canSend,
-                        textInputAction: TextInputAction.send,
-                        onSubmitted: (_) => _send(),
-                        // E-11: "typing…" on their phone, at most one event every 3 s.
-                        onChanged: (v) {
-                          if (v.trim().isNotEmpty) ref.read(conversationProvider(widget.chatId).notifier).typing();
-                        },
-                        style: VibraType.body.copyWith(color: c.ink),
-                        decoration: InputDecoration(
-                          isDense: true,
-                          border: InputBorder.none,
-                          hintText: canSend
-                              ? context.t('conversation.placeholder', {'name': name})
-                              : context.t(d?.waitingFor == ChatDetailWaitingFor.closed ? 'conversation.closed' : 'conversation.waiting'),
-                          hintStyle: VibraType.body.copyWith(color: c.subtle),
+                  if (_recording)
+                    Expanded(
+                      child: Container(
+                        key: const Key('recording'),
+                        height: 46,
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        decoration: BoxDecoration(color: c.bg, borderRadius: BorderRadius.circular(15)),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 10,
+                              height: 10,
+                              decoration: BoxDecoration(color: c.danger, shape: BoxShape.circle),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              '${_recElapsed.inMinutes}:${(_recElapsed.inSeconds % 60).toString().padLeft(2, '0')}',
+                              style: VibraType.bodyStrong.copyWith(color: c.ink),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                context.t(_slidAway ? 'conversation.releaseCancel' : 'conversation.slideCancel'),
+                                textAlign: TextAlign.end,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: VibraType.bodySmall.copyWith(color: _slidAway ? c.danger : c.muted),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  else
+                    Expanded(
+                      child: Container(
+                        height: 46,
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        decoration: BoxDecoration(color: c.bg, borderRadius: BorderRadius.circular(15)),
+                        alignment: Alignment.centerLeft,
+                        child: TextField(
+                          key: const Key('composer'),
+                          controller: _text,
+                          enabled: canSend,
+                          textInputAction: TextInputAction.send,
+                          onSubmitted: (_) => _send(),
+                          // E-11: "typing…" on their phone, at most one event every 3 s.
+                          onChanged: (v) {
+                            if (v.trim().isNotEmpty) ref.read(conversationProvider(widget.chatId).notifier).typing();
+                          },
+                          style: VibraType.body.copyWith(color: c.ink),
+                          decoration: InputDecoration(
+                            isDense: true,
+                            border: InputBorder.none,
+                            hintText: canSend
+                                ? context.t('conversation.placeholder', {'name': name})
+                                : context.t(d?.waitingFor == ChatDetailWaitingFor.closed ? 'conversation.closed' : 'conversation.waiting'),
+                            hintStyle: VibraType.body.copyWith(color: c.subtle),
+                          ),
                         ),
                       ),
                     ),
-                  ),
                   const SizedBox(width: 8),
-                  Semantics(
-                    button: true,
-                    label: context.t('conversation.send'),
-                    child: GestureDetector(
-                      key: const Key('send'),
-                      onTap: canSend && _hasText ? _send : null,
-                      child: Opacity(
-                        opacity: canSend && _hasText ? 1 : .5,
+                  if (!_hasText && d?.status == ChatDetailStatus.active)
+                    Semantics(
+                      button: true,
+                      label: context.t('conversation.record'),
+                      child: GestureDetector(
+                        key: const Key('record'),
+                        onLongPressStart: (_) => _startRecording(),
+                        onLongPressMoveUpdate: (m) {
+                          final away = m.offsetFromOrigin.dx < -_cancelDistance;
+                          if (away != _slidAway) setState(() => _slidAway = away);
+                        },
+                        onLongPressEnd: (_) => _finishRecording(),
+                        onLongPressCancel: () => _finishRecording(cancel: true),
                         child: Container(
                           width: 42,
                           height: 42,
-                          decoration: BoxDecoration(gradient: AppColors.gradient, borderRadius: BorderRadius.circular(14)),
+                          decoration: BoxDecoration(
+                            gradient: _recording ? null : AppColors.gradient,
+                            color: _recording ? c.danger : null,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
                           alignment: Alignment.center,
-                          child: VIcon(VIcons.send, size: 19, color: c.onPrimary),
+                          child: VIcon(VIcons.mic, size: 20, color: c.onPrimary),
+                        ),
+                      ),
+                    )
+                  else
+                    Semantics(
+                      button: true,
+                      label: context.t('conversation.send'),
+                      child: GestureDetector(
+                        key: const Key('send'),
+                        onTap: canSend && _hasText ? _send : null,
+                        child: Opacity(
+                          opacity: canSend && _hasText ? 1 : .5,
+                          child: Container(
+                            width: 42,
+                            height: 42,
+                            decoration: BoxDecoration(gradient: AppColors.gradient, borderRadius: BorderRadius.circular(14)),
+                            alignment: Alignment.center,
+                            child: VIcon(VIcons.send, size: 19, color: c.onPrimary),
+                          ),
                         ),
                       ),
                     ),
-                  ),
                 ],
               ),
             ),
@@ -516,7 +645,9 @@ class _BubbleView extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (b.reply != null) _QuoteView(quote: b.reply!, onBrand: b.mine, otherName: otherName),
-          if (photo)
+          if (b.kind == ChatMessageKind.voice)
+            _VoiceBubble(bubble: b)
+          else if (photo)
             GestureDetector(
               key: Key('photo-${b.key}'),
               onTap: () => showPhoto(context, b),
@@ -577,7 +708,9 @@ class _BubbleView extends ConsumerWidget {
                       'LINKS_NOT_ALLOWED' ||
                       'REQUEST_PENDING' ||
                       'IMAGE_REJECTED' ||
-                      'PHOTOS_AFTER_ACCEPT' => 'conversation.failed.${b.failedCode}',
+                      'PHOTOS_AFTER_ACCEPT' ||
+                      'VOICE_AFTER_ACCEPT' ||
+                      'VOICE_TOO_LONG' => 'conversation.failed.${b.failedCode}',
                       _ => 'conversation.notSent',
                     }),
                     style: VibraType.caption.copyWith(color: c.danger, fontWeight: FontWeight.w700),
@@ -975,6 +1108,189 @@ class _SwipeToReplyState extends State<_SwipeToReply> {
       },
       onHorizontalDragCancel: () => setState(() => _dx = 0),
       child: Transform.translate(offset: Offset(_dx, 0), child: widget.child),
+    );
+  }
+}
+
+/// A voice note (G-04): play / pause, the 40-bar waveform filling as it plays (tap to seek), the time
+/// and the speed (1×, 1.5×, 2×). The audio downloads once (VoiceCache) and plays from disk after.
+class _VoiceBubble extends ConsumerStatefulWidget {
+  const _VoiceBubble({required this.bubble});
+  final Bubble bubble;
+
+  @override
+  ConsumerState<_VoiceBubble> createState() => _VoiceBubbleState();
+}
+
+class _VoiceBubbleState extends ConsumerState<_VoiceBubble> {
+  VoiceEngine? _engine;
+  bool _loading = false;
+  bool _playing = false;
+  double _speed = 1;
+  Duration _position = Duration.zero;
+  final _subs = <StreamSubscription<Object?>>[];
+
+  Duration get _length => Duration(milliseconds: widget.bubble.voiceMs ?? 0);
+
+  @override
+  void dispose() {
+    for (final s in _subs) {
+      s.cancel();
+    }
+    _engine?.dispose();
+    super.dispose();
+  }
+
+  Future<VoiceEngine?> _ready() async {
+    if (_engine != null) return _engine;
+    final b = widget.bubble;
+    final path =
+        b.localPath ??
+        (b.mediaId != null && b.audioUrl != null ? await ref.read(voiceCacheProvider).fileFor(b.mediaId!, b.audioUrl!) : null);
+    if (path == null) return null;
+    final e = ref.read(voiceEngineProvider)();
+    await e.load(path);
+    await e.setSpeed(_speed);
+    _subs
+      ..add(e.position.listen((p) => mounted ? setState(() => _position = p) : null))
+      ..add(
+        e.completed.listen((done) async {
+          if (!done || !mounted) return;
+          await e.pause();
+          await e.seek(Duration.zero);
+          if (mounted) {
+            setState(() {
+              _playing = false;
+              _position = Duration.zero;
+            });
+          }
+        }),
+      );
+    return _engine = e;
+  }
+
+  Future<void> _toggle() async {
+    if (_loading) return;
+    final failed = context.t('conversation.error');
+    setState(() => _loading = true);
+    try {
+      final e = await _ready();
+      if (e == null) return;
+      if (_playing) {
+        await e.pause();
+      } else {
+        await e.play();
+      }
+      if (mounted) setState(() => _playing = !_playing);
+    } on Object catch (_) {
+      if (mounted) VibraToast.show(context, failed);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _seek(double fraction) async {
+    final e = await _ready();
+    if (e == null) return;
+    final to = _length * fraction.clamp(0.0, 1.0);
+    await e.seek(to);
+    if (mounted) setState(() => _position = to);
+  }
+
+  Future<void> _nextSpeed() async {
+    final s = switch (_speed) {
+      1.0 => 1.5,
+      1.5 => 2.0,
+      _ => 1.0,
+    };
+    setState(() => _speed = s);
+    await _engine?.setSpeed(s);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final b = widget.bubble;
+    final fg = b.mine ? c.onPrimary : c.primary;
+    final played = _length.inMilliseconds == 0 ? 0.0 : (_position.inMilliseconds / _length.inMilliseconds).clamp(0.0, 1.0);
+    final shown = _playing || _position > Duration.zero ? _position : _length;
+    final bars = b.waveform.isEmpty ? List.filled(waveformBars, 20) : b.waveform;
+    return SizedBox(
+      key: Key('voice-${b.key}'),
+      width: 220,
+      child: Row(
+        children: [
+          Semantics(
+            button: true,
+            label: context.t(_playing ? 'conversation.pause' : 'conversation.play'),
+            child: GestureDetector(
+              key: Key('voice-play-${b.key}'),
+              onTap: _toggle,
+              child: Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(color: b.mine ? c.onPrimary.withValues(alpha: .25) : c.lav2, shape: BoxShape.circle),
+                alignment: Alignment.center,
+                child: _loading
+                    ? SizedBox(width: 18, child: VibraLoader(size: 16, onBrand: b.mine))
+                    : VIcon(_playing ? VIcons.pause : VIcons.play, size: 16, color: fg),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, box) => GestureDetector(
+                key: Key('voice-wave-${b.key}'),
+                behavior: HitTestBehavior.opaque,
+                onTapDown: (d) => _seek(d.localPosition.dx / box.maxWidth),
+                onHorizontalDragUpdate: (d) => _seek(d.localPosition.dx / box.maxWidth),
+                child: SizedBox(
+                  height: 28,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      for (final (i, v) in bars.indexed)
+                        Expanded(
+                          child: Center(
+                            child: Container(
+                              width: 2.5,
+                              height: 4 + v / 100 * 22,
+                              decoration: BoxDecoration(
+                                color: (i + .5) / bars.length <= played ? fg : fg.withValues(alpha: .35),
+                                borderRadius: BorderRadius.circular(2),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 6),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                '${shown.inMinutes}:${(shown.inSeconds % 60).toString().padLeft(2, '0')}',
+                key: Key('voice-time-${b.key}'),
+                style: VibraType.caption.copyWith(color: b.mine ? c.onPrimary : c.ink),
+              ),
+              GestureDetector(
+                key: Key('voice-speed-${b.key}'),
+                onTap: _nextSpeed,
+                child: Text(
+                  context.t('conversation.speed', {'x': _speed == 1 ? '1' : '$_speed'}),
+                  style: VibraType.badge.copyWith(color: fg),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
