@@ -8,6 +8,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -43,6 +44,9 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   final _text = TextEditingController();
   bool _hasText = false;
 
+  /// E-11: the message being answered (swipe a bubble to the right, or Reply in its menu).
+  Bubble? _replyTo;
+
   @override
   void initState() {
     super.initState();
@@ -62,7 +66,9 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     final t = _text.text;
     if (t.trim().isEmpty) return;
     _text.clear();
-    await ref.read(conversationProvider(widget.chatId).notifier).send(t);
+    final reply = _replyTo;
+    setState(() => _replyTo = null);
+    await ref.read(conversationProvider(widget.chatId).notifier).send(t, replyTo: reply);
   }
 
   @override
@@ -101,7 +107,14 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
             children: [
               if (iAsked) _Sys(context.t('conversation.requestSent'), key: const Key('request-sent')),
-              for (final b in bubbles) _BubbleView(bubble: b, chatId: widget.chatId),
+              for (final b in bubbles)
+                _BubbleView(
+                  bubble: b,
+                  chatId: widget.chatId,
+                  otherName: d?.other.displayName ?? '',
+                  canAnswer: d?.status == ChatDetailStatus.active,
+                  onReply: (b) => setState(() => _replyTo = b),
+                ),
               if (s.loadingOlder)
                 const Padding(
                   padding: EdgeInsets.all(12),
@@ -134,6 +147,8 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
           children: [
             _Header(detail: d, chatId: widget.chatId),
             Expanded(child: body),
+            if (_replyTo != null)
+              _ReplyBar(bubble: _replyTo!, otherName: d?.other.displayName ?? '', onClose: () => setState(() => _replyTo = null)),
             // .composer
             Container(
               padding: EdgeInsets.fromLTRB(12, 10, 12, 10 + MediaQuery.paddingOf(context).bottom),
@@ -174,6 +189,10 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                         enabled: canSend,
                         textInputAction: TextInputAction.send,
                         onSubmitted: (_) => _send(),
+                        // E-11: "typing…" on their phone, at most one event every 3 s.
+                        onChanged: (v) {
+                          if (v.trim().isNotEmpty) ref.read(conversationProvider(widget.chatId).notifier).typing();
+                        },
                         style: VibraType.body.copyWith(color: c.ink),
                         decoration: InputDecoration(
                           isDense: true,
@@ -237,6 +256,8 @@ class _Header extends ConsumerWidget {
     final c = context.colors;
     final d = detail;
     final online = d != null && ref.watch(isOnlineProvider(d.other.id));
+    final until = ref.watch(conversationProvider(chatId).select((s) => s.value?.typingUntil));
+    final typing = until != null && until.isAfter(DateTime.now());
     Widget roundButton(VIconData icon, String label, VoidCallback onTap, Key key) => Semantics(
       button: true,
       label: label,
@@ -288,8 +309,18 @@ class _Header extends ConsumerWidget {
                         ),
                         if (d != null)
                           Text(
-                            context.t(online ? 'conversation.online' : 'conversation.lastSeen'),
-                            style: VibraType.caption.copyWith(color: online ? AppColors.onlineText : c.muted, fontWeight: FontWeight.w700),
+                            context.t(
+                              typing
+                                  ? 'conversation.typing'
+                                  : online
+                                  ? 'conversation.online'
+                                  : 'conversation.lastSeen',
+                            ),
+                            key: const Key('conversation-status'),
+                            style: VibraType.caption.copyWith(
+                              color: typing ? c.primary : (online ? AppColors.onlineText : c.muted),
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                       ],
                     ),
@@ -407,9 +438,14 @@ class _Sys extends StatelessWidget {
 }
 
 class _BubbleView extends ConsumerWidget {
-  const _BubbleView({required this.bubble, required this.chatId});
+  const _BubbleView({required this.bubble, required this.chatId, required this.otherName, required this.canAnswer, required this.onReply});
   final Bubble bubble;
   final String chatId;
+  final String otherName;
+
+  /// Reply and react need an active chat and a stored message.
+  final bool canAnswer;
+  final ValueChanged<Bubble> onReply;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -479,6 +515,7 @@ class _BubbleView extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.end,
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (b.reply != null) _QuoteView(quote: b.reply!, onBrand: b.mine, otherName: otherName),
           if (photo)
             GestureDetector(
               key: Key('photo-${b.key}'),
@@ -499,11 +536,34 @@ class _BubbleView extends ConsumerWidget {
         ],
       ),
     );
+    final me = ref.watch(sessionProvider).user?.id ?? '';
+    final answerable = canAnswer && b.serverId != null;
+    final withReactions = b.reactions.isEmpty
+        ? bubble_
+        : Column(
+            crossAxisAlignment: b.mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              bubble_,
+              _Reactions(bubble: b, me: me, chatId: chatId),
+            ],
+          );
+    final interactive = !answerable && b.serverId == null
+        ? withReactions
+        : _SwipeToReply(
+            enabled: answerable,
+            onReply: () => onReply(b),
+            child: GestureDetector(
+              key: Key('longpress-${b.key}'),
+              onLongPress: () => _menu(context, ref, me, answerable),
+              child: withReactions,
+            ),
+          );
     return Align(
       key: Key('bubble-${b.key}'),
       alignment: b.mine ? Alignment.centerRight : Alignment.centerLeft,
       child: b.state != BubbleState.failed
-          ? bubble_
+          ? interactive
           : GestureDetector(
               key: Key('failed-${b.key}'),
               onTap: () => _failed(context, ref),
@@ -526,6 +586,81 @@ class _BubbleView extends ConsumerWidget {
               ),
             ),
     );
+  }
+
+  /// Long press: react (the admin's emoji), Reply, Copy, Delete for me.
+  Future<void> _menu(BuildContext context, WidgetRef ref, String me, bool answerable) async {
+    final b = bubble;
+    final reactions = ref.read(configProvider).value?.config.chat.reactions ?? const <String>[];
+    final mine = b.reactions.where((r) => r.userId == me).firstOrNull?.emoji;
+    final n = ref.read(conversationProvider(chatId).notifier);
+    final copied = context.t('conversation.copied');
+    final failed = context.t('conversation.error');
+    final choice = await showVibraSheet<String>(
+      context,
+      builder: (sheet) {
+        final c = sheet.colors;
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (answerable && reactions.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    for (final e in reactions)
+                      GestureDetector(
+                        key: Key('react-$e'),
+                        onTap: () => Navigator.pop(sheet, 'react:$e'),
+                        child: Container(
+                          width: 44,
+                          height: 44,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(color: e == mine ? c.lav2 : null, shape: BoxShape.circle),
+                          child: Text(e, style: VibraType.titleMedium),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            if (answerable)
+              VibraSheetOption(
+                key: const Key('menu-reply'),
+                label: sheet.t('conversation.reply'),
+                onTap: () => Navigator.pop(sheet, 'reply'),
+              ),
+            if ((b.text ?? '').isNotEmpty)
+              VibraSheetOption(key: const Key('menu-copy'), label: sheet.t('conversation.copy'), onTap: () => Navigator.pop(sheet, 'copy')),
+            if (b.serverId != null)
+              VibraSheetOption(
+                key: const Key('menu-hide'),
+                label: sheet.t('conversation.hide'),
+                danger: true,
+                onTap: () => Navigator.pop(sheet, 'hide'),
+              ),
+          ],
+        );
+      },
+    );
+    if (choice == null || !context.mounted) return;
+    try {
+      if (choice.startsWith('react:')) {
+        final e = choice.substring(6);
+        // The same emoji again takes it back.
+        await n.react(b, e == mine ? null : e);
+      } else if (choice == 'reply') {
+        onReply(b);
+      } else if (choice == 'copy') {
+        await Clipboard.setData(ClipboardData(text: b.text ?? ''));
+        if (context.mounted) VibraToast.show(context, copied);
+      } else if (choice == 'hide') {
+        await n.hide(b);
+      }
+    } on ApiException catch (_) {
+      if (context.mounted) VibraToast.show(context, failed);
+    }
   }
 
   Future<void> _failed(BuildContext context, WidgetRef ref) async {
@@ -673,3 +808,173 @@ Future<void> showPhoto(BuildContext context, Bubble b) => Navigator.of(context).
     ),
   ),
 );
+
+/// The quoted message inside a reply bubble (E-11): who, and a line of what they said.
+class _QuoteView extends ConsumerWidget {
+  const _QuoteView({required this.quote, required this.onBrand, required this.otherName});
+  final Quote quote;
+
+  /// On your gradient bubble (white text) or theirs (ink).
+  final bool onBrand;
+  final String otherName;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    final me = ref.watch(sessionProvider).user?.id;
+    final fg = onBrand ? c.onPrimary : c.ink;
+    final who = quote.senderId == me ? context.t('conversation.you') : otherName;
+    final text = quote.kind == 'image' ? context.t('chats.photo') : (quote.text ?? '');
+    return Container(
+      key: Key('quote-${quote.id}'),
+      margin: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.fromLTRB(8, 5, 8, 5),
+      decoration: BoxDecoration(
+        color: fg.withValues(alpha: .12),
+        borderRadius: BorderRadius.circular(8),
+        border: Border(left: BorderSide(color: fg.withValues(alpha: .6), width: 3)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            who,
+            style: VibraType.caption.copyWith(color: fg, fontWeight: FontWeight.w800),
+          ),
+          Text(
+            text,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: VibraType.bodySmall.copyWith(color: fg.withValues(alpha: .85)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The bar above the composer while answering a message (E-11).
+class _ReplyBar extends ConsumerWidget {
+  const _ReplyBar({required this.bubble, required this.otherName, required this.onClose});
+  final Bubble bubble;
+  final String otherName;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    final who = bubble.mine ? context.t('conversation.you') : otherName;
+    final text = bubble.kind == ChatMessageKind.image ? context.t('chats.photo') : (bubble.text ?? '');
+    return Container(
+      key: const Key('reply-bar'),
+      padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+      decoration: BoxDecoration(
+        color: c.card,
+        border: Border(top: BorderSide(color: c.line)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 3,
+            height: 34,
+            decoration: BoxDecoration(color: c.primary, borderRadius: BorderRadius.circular(2)),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  context.t('conversation.replyingTo', {'name': who}),
+                  style: VibraType.caption.copyWith(color: c.primary, fontWeight: FontWeight.w800),
+                ),
+                Text(
+                  text,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: VibraType.bodySmall.copyWith(color: c.muted),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            key: const Key('reply-cancel'),
+            tooltip: context.t('conversation.cancelReply'),
+            onPressed: onClose,
+            icon: VIcon(VIcons.close, size: 18, color: c.muted),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Reaction chips under a bubble: each emoji with its count; yours is lavender (tap it to take it back).
+class _Reactions extends ConsumerWidget {
+  const _Reactions({required this.bubble, required this.me, required this.chatId});
+  final Bubble bubble;
+  final String me;
+  final String chatId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    final counts = <String, int>{};
+    for (final r in bubble.reactions) {
+      counts[r.emoji] = (counts[r.emoji] ?? 0) + 1;
+    }
+    final mine = bubble.reactions.where((r) => r.userId == me).firstOrNull?.emoji;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 3),
+      child: Wrap(
+        spacing: 4,
+        children: [
+          for (final MapEntry(key: e, value: n) in counts.entries)
+            GestureDetector(
+              key: Key('reaction-$e-${bubble.key}'),
+              onTap: e == mine ? () => ref.read(conversationProvider(chatId).notifier).react(bubble, null).catchError((Object _) {}) : null,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(
+                  color: e == mine ? c.lav2 : c.card,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: e == mine ? c.softBorder : c.line),
+                ),
+                child: Text(n > 1 ? '$e $n' : e, style: VibraType.bodySmall.copyWith(color: c.ink)),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Swipe a bubble to the right to answer it (E-11): it follows the finger up to 72 px; past 56 it replies.
+class _SwipeToReply extends StatefulWidget {
+  const _SwipeToReply({required this.enabled, required this.onReply, required this.child});
+  final bool enabled;
+  final VoidCallback onReply;
+  final Widget child;
+
+  @override
+  State<_SwipeToReply> createState() => _SwipeToReplyState();
+}
+
+class _SwipeToReplyState extends State<_SwipeToReply> {
+  double _dx = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.enabled) return widget.child;
+    return GestureDetector(
+      onHorizontalDragUpdate: (d) => setState(() => _dx = (_dx + d.delta.dx).clamp(0, 72)),
+      onHorizontalDragEnd: (_) {
+        if (_dx >= 56) widget.onReply();
+        setState(() => _dx = 0);
+      },
+      onHorizontalDragCancel: () => setState(() => _dx = 0),
+      child: Transform.translate(offset: Offset(_dx, 0), child: widget.child),
+    );
+  }
+}

@@ -101,9 +101,13 @@ class _SocketIoConnection implements RealtimeConnection {
   @override
   Future<Object?> emitWithAck(String event, Object? data) {
     final done = Completer<Object?>();
-    _socket.emitWithAck(event, data, ack: (Object? reply) {
-      if (!done.isCompleted) done.complete(reply);
-    });
+    _socket.emitWithAck(
+      event,
+      data,
+      ack: (Object? reply) {
+        if (!done.isCompleted) done.complete(reply);
+      },
+    );
     return done.future.timeout(const Duration(seconds: 10));
   }
 

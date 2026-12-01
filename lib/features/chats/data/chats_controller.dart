@@ -68,9 +68,7 @@ class ChatListController extends AsyncNotifier<ChatListState> with _LiveRefresh 
     final cached = await _db.readChats(_owner);
     if (cached.isNotEmpty) {
       unawaited(Future.microtask(() => refresh().catchError((Object _) {})));
-      final items = [
-        for (final r in cached) ?_parseChat(r.json),
-      ];
+      final items = [for (final r in cached) ?_parseChat(r.json)];
       return ChatListState(items: items, fromCache: true);
     }
     return _first();

@@ -40,6 +40,9 @@ final PublicConfig kDefaultConfig = PublicConfig.fromJson(const {
     'guidelinesUrl': 'https://vibra.app/guidelines',
     'supportUrl': 'https://vibra.app/support',
   },
+  'chat': {
+    'reactions': ['❤️', '😂', '😮', '😢', '🙏', '👍'],
+  },
   'discover': {
     'genderOptions': ['man', 'woman', 'trans-woman', 'trans-man', 'non-binary'],
     'orientationOptions': ['straight', 'gay', 'lesbian', 'bisexual', 'pansexual', 'asexual', 'queer'],

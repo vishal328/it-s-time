@@ -5,6 +5,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -20,6 +21,22 @@ const conversationPageSize = 40;
 
 enum BubbleState { pending, failed, sent, delivered, read }
 
+/// What a reply quotes (E-11): stored with the reply, so it shows without another fetch.
+class Quote {
+  const Quote({required this.id, required this.senderId, required this.text, required this.kind});
+  final String id;
+  final String? senderId;
+  final String? text;
+  final String kind;
+
+  Map<String, Object?> toJson() => {'id': id, 'senderId': senderId, 'text': text, 'kind': kind};
+  static Quote? fromJson(Object? j) => j is Map
+      ? Quote(id: '${j['id']}', senderId: j['senderId'] as String?, text: j['text'] as String?, kind: '${j['kind'] ?? 'text'}')
+      : null;
+}
+
+typedef Reaction = ({String emoji, String userId});
+
 /// One bubble: a stored message, or one still in the outbox.
 class Bubble {
   const Bubble({
@@ -33,7 +50,13 @@ class Bubble {
     this.failedCode,
     this.imageUrl,
     this.localPath,
+    this.reply,
+    this.reactions = const [],
   });
+
+  /// E-11: what this replies to, and the reactions on it (one per person).
+  final Quote? reply;
+  final List<Reaction> reactions;
 
   /// A photo: the signed URL once stored, or the picked file while it waits in the outbox.
   final String? imageUrl;
@@ -53,17 +76,22 @@ class Bubble {
 
   int get seq => int.tryParse(serverId ?? '') ?? 0;
 
-  Bubble withState(BubbleState s) => Bubble(
+  Bubble withState(BubbleState s) => _copy(state: s);
+  Bubble withReactions(List<Reaction> r) => _copy(reactions: r);
+
+  Bubble _copy({BubbleState? state, List<Reaction>? reactions}) => Bubble(
     key: key,
     serverId: serverId,
     mine: mine,
     text: text,
     createdAt: createdAt,
     kind: kind,
-    state: s,
+    state: state ?? this.state,
     failedCode: failedCode,
     imageUrl: imageUrl,
     localPath: localPath,
+    reply: reply,
+    reactions: reactions ?? this.reactions,
   );
 
   static Bubble fromMessage(ChatMessage m, String me) => Bubble(
@@ -74,6 +102,8 @@ class Bubble {
     createdAt: m.createdAt,
     kind: m.kind,
     imageUrl: m.media?.url,
+    reply: m.replyTo == null ? null : Quote(id: m.replyTo!.id, senderId: m.replyTo!.senderId, text: m.replyTo!.text, kind: m.replyTo!.kind),
+    reactions: [for (final r in m.reactions) (emoji: r.emoji, userId: r.userId)],
     state: m.senderId != me
         ? null
         : switch (m.state) {
@@ -90,6 +120,7 @@ class Bubble {
     createdAt: o.createdAt,
     kind: o.localPath != null ? ChatMessageKind.image : ChatMessageKind.text,
     localPath: o.localPath,
+    reply: o.replyJson == null ? null : Quote.fromJson(jsonDecode(o.replyJson!)),
     state: o.failedCode == null ? BubbleState.pending : BubbleState.failed,
     failedCode: o.failedCode,
   );
@@ -103,9 +134,13 @@ class ConversationState {
     this.olderCursor,
     this.loadingOlder = false,
     this.reachedStart = false,
+    this.typingUntil,
   });
 
   final ChatDetail? detail;
+
+  /// E-11: the other person typed recently; "typing…" shows until then.
+  final DateTime? typingUntil;
 
   /// Messages the server has, newest first.
   final List<Bubble> stored;
@@ -127,6 +162,8 @@ class ConversationState {
     bool clearCursor = false,
     bool? loadingOlder,
     bool? reachedStart,
+    DateTime? typingUntil,
+    bool clearTyping = false,
   }) => ConversationState(
     detail: detail ?? this.detail,
     stored: stored ?? this.stored,
@@ -134,8 +171,13 @@ class ConversationState {
     olderCursor: clearCursor ? null : (olderCursor ?? this.olderCursor),
     loadingOlder: loadingOlder ?? this.loadingOlder,
     reachedStart: reachedStart ?? this.reachedStart,
+    typingUntil: clearTyping ? null : (typingUntil ?? this.typingUntil),
   );
 }
+
+/// How long "typing…" stays after the last typing event, and how often the app sends one.
+const typingShowFor = Duration(seconds: 5);
+const typingEvery = Duration(seconds: 3);
 
 class ConversationController extends AsyncNotifier<ConversationState> {
   ConversationController(this.chatId);
@@ -152,6 +194,7 @@ class ConversationController extends AsyncNotifier<ConversationState> {
     ref.listen(outboxVersionProvider, (_, _) => unawaited(_reloadLocal()));
     final sub = ref.read(realtimeEventsProvider).stream.listen(_onEvent);
     ref.onDispose(sub.cancel);
+    ref.onDispose(() => _typingTimer?.cancel());
 
     final local = await _local();
     unawaited(Future.microtask(() => refresh().catchError((Object _) {})));
@@ -268,8 +311,21 @@ class ConversationController extends AsyncNotifier<ConversationState> {
       case 'message.new':
         final m = ChatMessage.fromJson(e.data);
         unawaited(_db.upsertMessages([cachedMessage(_me, m)]));
-        state = AsyncData(s.copyWith(stored: _merge(s.stored, [Bubble.fromMessage(m, _me)])));
-        if (m.senderId != _me) unawaited(markRead());
+        // Their message arrived: they stopped typing.
+        final theirs = m.senderId != _me;
+        state = AsyncData(s.copyWith(stored: _merge(s.stored, [Bubble.fromMessage(m, _me)]), clearTyping: theirs));
+        if (theirs) unawaited(markRead());
+      case 'typing':
+        if (e.data['userId'] == _me) return;
+        final until = DateTime.now().add(typingShowFor);
+        state = AsyncData(s.copyWith(typingUntil: until));
+        _typingTimer?.cancel();
+        _typingTimer = Timer(typingShowFor, () {
+          final now = state.value;
+          if (ref.mounted && now != null) state = AsyncData(now.copyWith(clearTyping: true));
+        });
+      case 'message.reaction':
+        _applyReactions('${e.data['messageId']}', e.data['reactions']);
       case 'message.delivered' || 'message.read':
         final upTo = int.tryParse('${e.data['upTo']}') ?? 0;
         // Your own read events (other devices) carry your userId: they don't change your ticks.
@@ -291,11 +347,106 @@ class ConversationController extends AsyncNotifier<ConversationState> {
     }
   }
 
-  /// Saves [text] in the outbox; it shows at once and goes when it can.
-  Future<void> send(String text) async {
+  Timer? _typingTimer;
+
+  /// Saves [text] in the outbox; it shows at once and goes when it can. [replyTo] quotes a message.
+  Future<void> send(String text, {Bubble? replyTo}) async {
     final t = text.trim();
     if (t.isEmpty) return;
-    await ref.read(outboxProvider).enqueue(chatId, t);
+    final q = replyTo == null || replyTo.serverId == null
+        ? null
+        : Quote(
+            id: replyTo.serverId!,
+            senderId: replyTo.mine ? _me : state.value?.detail?.other.id,
+            text: replyTo.text,
+            kind: replyTo.kind.value,
+          );
+    await ref.read(outboxProvider).enqueue(chatId, t, replyToId: q?.id, replyJson: q == null ? null : jsonEncode(q.toJson()));
+  }
+
+  /// E-11: the reactions of [messageId] now (from the server's answer or a live event), on screen and
+  /// in Drift (so they are there after a restart).
+  void _applyReactions(String messageId, Object? list) {
+    final reactions = [
+      if (list is List)
+        for (final r in list.whereType<Map>()) (emoji: '${r['emoji']}', userId: '${r['userId']}'),
+    ];
+    final s = state.value;
+    if (s != null) {
+      state = AsyncData(s.copyWith(stored: [for (final b in s.stored) b.serverId == messageId ? b.withReactions(reactions) : b]));
+    }
+    unawaited(
+      _db.editCachedMessage(
+        _me,
+        chatId,
+        messageId,
+        (j) => {
+          ...j,
+          'reactions': [
+            for (final r in reactions) {'emoji': r.emoji, 'userId': r.userId},
+          ],
+        },
+      ),
+    );
+  }
+
+  /// E-11: your reaction on [b] ([emoji] null removes it). Shown at once; the server's answer wins.
+  Future<void> react(Bubble b, String? emoji) async {
+    final id = b.serverId;
+    if (id == null) return;
+    final before = b.reactions;
+    _applyReactions(id, [
+      for (final r in before)
+        if (r.userId != _me) {'emoji': r.emoji, 'userId': r.userId},
+      if (emoji != null) {'emoji': emoji, 'userId': _me},
+    ]);
+    try {
+      final api = ref.read(apiProvider).chats;
+      final res = emoji == null
+          ? await api.removeReaction(id: chatId, messageId: id)
+          : await api.reactToMessage(
+              id: chatId,
+              messageId: id,
+              body: ReactionBody(emoji: emoji),
+            );
+      _applyReactions(id, [
+        for (final r in res.data!.reactions) {'emoji': r.emoji, 'userId': r.userId},
+      ]);
+    } on DioException catch (e) {
+      _applyReactions(id, [
+        for (final r in before) {'emoji': r.emoji, 'userId': r.userId},
+      ]);
+      throw ApiException.from(e);
+    }
+  }
+
+  /// E-11: delete [b] for yourself (the other person keeps it).
+  Future<void> hide(Bubble b) async {
+    final id = b.serverId;
+    if (id == null) return;
+    try {
+      await ref.read(apiProvider).chats.hideMessage(id: chatId, messageId: id);
+    } on DioException catch (e) {
+      throw ApiException.from(e);
+    }
+    await _db.deleteCachedMessage(_me, chatId, id);
+    final s = state.value;
+    if (s != null && ref.mounted) {
+      state = AsyncData(s.copyWith(stored: [for (final x in s.stored) if (x.serverId != id) x]));
+    }
+  }
+
+  /// The clock for the typing throttle (tests move it).
+  @visibleForTesting
+  static DateTime Function() clock = DateTime.now;
+
+  /// E-11: the composer changed: tell the other person, at most every 3 s (nothing when idle).
+  DateTime _lastTyping = DateTime.fromMillisecondsSinceEpoch(0);
+  void typing() {
+    final now = clock();
+    if (now.difference(_lastTyping) < typingEvery) return;
+    _lastTyping = now;
+    ref.read(realtimeProvider.notifier).sendTyping(chatId);
   }
 
   /// Picks a photo and puts it in the outbox (uploaded, then sent). Active chats only.

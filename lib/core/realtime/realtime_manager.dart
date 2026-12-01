@@ -16,7 +16,7 @@ import 'realtime_transport.dart';
 enum RealtimeStatus { offline, connecting, online }
 
 /// Chat events from the server (C-02): a new message, delivered up to, read up to.
-const chatEventNames = ['message.new', 'message.delivered', 'message.read'];
+const chatEventNames = ['message.new', 'message.delivered', 'message.read', 'message.reaction', 'typing'];
 
 class RealtimeEvent {
   const RealtimeEvent(this.name, this.data);
@@ -182,6 +182,14 @@ class RealtimeManager extends Notifier<RealtimeStatus> {
     final delay = base * (0.5 + _random.nextDouble() * 0.5);
     _retry?.cancel();
     _retry = Timer(delay, () => _open(gen));
+  }
+
+  /// E-11: tells the other person you are typing in [chatId]. Callers send it at most every 3 s;
+  /// nothing goes out while offline (it would be stale by the time it arrives).
+  void sendTyping(String chatId) {
+    final c = _conn;
+    if (c == null || state != RealtimeStatus.online) return;
+    c.emit('typing', {'chatId': chatId});
   }
 
   /// Start receiving presence for [ids] (batched with other calls in the same frame).

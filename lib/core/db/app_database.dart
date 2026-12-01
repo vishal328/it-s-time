@@ -2,6 +2,8 @@
 // app_settings keeps small local settings (theme mode); cached_chats and cached_messages (C-03) keep
 // the chat list and conversations so they open at once, offline too. Rows belong to the signed-in
 // user (owner), so another account on the phone never sees them.
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
@@ -75,6 +77,10 @@ class Outbox extends Table {
   TextColumn get localPath => text().nullable()();
   TextColumn get mediaId => text().nullable()();
 
+  /// A reply (E-11): the message it answers, and that message's preview (shown while it waits).
+  TextColumn get replyToId => text().nullable()();
+  TextColumn get replyJson => text().nullable()();
+
   @override
   Set<Column> get primaryKey => {owner, clientId};
 }
@@ -84,7 +90,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'vibra'));
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -97,6 +103,10 @@ class AppDatabase extends _$AppDatabase {
       if (from == 3) {
         await m.addColumn(outbox, outbox.localPath);
         await m.addColumn(outbox, outbox.mediaId);
+      }
+      if (from >= 3 && from < 5) {
+        await m.addColumn(outbox, outbox.replyToId);
+        await m.addColumn(outbox, outbox.replyJson);
       }
     },
   );
@@ -170,4 +180,17 @@ class AppDatabase extends _$AppDatabase {
 
   Future<void> setOutboxMedia(String owner, String clientId, String mediaId) =>
       (update(outbox)..where((o) => o.owner.equals(owner) & o.clientId.equals(clientId))).write(OutboxCompanion(mediaId: Value(mediaId)));
+
+  /// Rewrites one cached message (E-11: its reactions changed).
+  Future<void> editCachedMessage(String owner, String chatId, String id, Map<String, Object?> Function(Map<String, Object?>) edit) async {
+    final row = await (select(cachedMessages)..where((m) => m.owner.equals(owner) & m.chatId.equals(chatId) & m.id.equals(id))).getSingleOrNull();
+    if (row == null) return;
+    final json = edit((jsonDecode(row.json) as Map).cast<String, Object?>());
+    await (update(cachedMessages)..where((m) => m.owner.equals(owner) & m.chatId.equals(chatId) & m.id.equals(id))).write(
+      CachedMessagesCompanion(json: Value(jsonEncode(json))),
+    );
+  }
+
+  Future<void> deleteCachedMessage(String owner, String chatId, String id) =>
+      (delete(cachedMessages)..where((m) => m.owner.equals(owner) & m.chatId.equals(chatId) & m.id.equals(id))).go();
 }

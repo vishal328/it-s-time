@@ -43,6 +43,8 @@ Map<String, Object?> chatItem(
           'createdAt': at,
           'state': mine ? 'delivered' : null,
           'media': kind == 'image' ? {'id': 'm$n', 'url': 'https://r2.test/m$n.webp', 'urlExpiresAt': null} : null,
+          'replyTo': null,
+          'reactions': <Object?>[],
         },
   'unreadCount': unread,
   'pinned': pinned,
@@ -93,6 +95,26 @@ class FakeChats {
     if (offline) throw DioException.connectionError(requestOptions: o, reason: 'offline');
     final q = o.queryParameters['q'];
     calls.add('${o.method} ${o.path.replaceFirst(RegExp('^.*/api/v1'), '')}${q != null ? ' q=$q' : ''}');
+    final reaction = RegExp(r'/chats/([^/]+)/messages/(\d+)/reaction$').firstMatch(o.path);
+    if (reaction != null) {
+      final list = messages[reaction.group(1)!] ?? [];
+      final m = list.firstWhere((x) => x['id'] == reaction.group(2));
+      final mine = [
+        for (final r in (m['reactions'] as List? ?? const []))
+          if ((r as Map)['userId'] != testUser.id) r,
+      ];
+      if (o.method == 'PUT') {
+        final body = (o.data is String ? jsonDecode(o.data as String) : o.data) as Map;
+        mine.add({'emoji': body['emoji'], 'userId': testUser.id});
+      }
+      m['reactions'] = mine;
+      return FakeResponse(200, {'messageId': reaction.group(2), 'reactions': mine});
+    }
+    final hide = RegExp(r'/chats/([^/]+)/messages/(\d+)$').firstMatch(o.path);
+    if (hide != null && o.method == 'DELETE') {
+      messages[hide.group(1)!]?.removeWhere((x) => x['id'] == hide.group(2));
+      return const FakeResponse(204);
+    }
     final conv = RegExp(r'/chats/([^/]+)(/messages|/read)?$').firstMatch(o.path);
     if (conv != null) {
       final id = conv.group(1)!;
@@ -133,6 +155,10 @@ class FakeChats {
                 'createdAt': '2026-12-01T09:00:00.000Z',
                 'state': 'sent',
                 'media': mediaId == null ? null : {'id': mediaId, 'url': 'https://r2.test/$mediaId.webp', 'urlExpiresAt': null},
+                'replyTo': body['replyToId'] == null
+                    ? null
+                    : {'id': body['replyToId'], 'senderId': uid(201), 'text': 'quoted', 'kind': 'text'},
+                'reactions': <Object?>[],
               };
           if (existing == null) {
             list.add(m);
@@ -238,9 +264,20 @@ void main() {
     final old = chatItem(1, name: 'Old Row');
     (old['lastMessage']! as Map).remove('media');
     await db.replaceChats(testUser.id, [
-      CachedChatsCompanion.insert(owner: testUser.id, id: uid(101), json: jsonEncode(old), pinned: false, sortAt: DateTime.utc(2026, 12, 1), unread: 0),
+      CachedChatsCompanion.insert(
+        owner: testUser.id,
+        id: uid(101),
+        json: jsonEncode(old),
+        pinned: false,
+        sortAt: DateTime.utc(2026, 12, 1),
+        unread: 0,
+      ),
     ]);
-    await openChats(tester, server: FakeChats(chats: [chatItem(2, name: 'Fresh Row')]), db: db);
+    await openChats(
+      tester,
+      server: FakeChats(chats: [chatItem(2, name: 'Fresh Row')]),
+      db: db,
+    );
     expect(find.text('Old Row'), findsNothing);
     expect(find.text('Fresh Row'), findsOneWidget);
   });

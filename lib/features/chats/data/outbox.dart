@@ -67,13 +67,22 @@ class OutboxSender {
   void _changed() => ref.read(outboxVersionProvider.notifier).bump();
 
   /// Saves [text] for [chatId] and starts sending. Returns its client ID.
-  Future<String> enqueue(String chatId, String text, {DateTime? now}) async {
+  Future<String> enqueue(String chatId, String text, {DateTime? now, String? replyToId, String? replyJson}) async {
     final id = newClientId();
     final at = (now ?? DateTime.now()).toUtc();
     // Strictly increasing, even for two messages in the same microsecond.
     _lastOrdinal = max(_lastOrdinal + 1, at.microsecondsSinceEpoch);
     await _db.addOutbox(
-      OutboxCompanion.insert(owner: _owner, clientId: id, chatId: chatId, body: text, createdAt: at, ordinal: _lastOrdinal),
+      OutboxCompanion.insert(
+        owner: _owner,
+        clientId: id,
+        chatId: chatId,
+        body: text,
+        createdAt: at,
+        ordinal: _lastOrdinal,
+        replyToId: Value(replyToId),
+        replyJson: Value(replyJson),
+      ),
     );
     _changed();
     unawaited(kick());
@@ -152,7 +161,7 @@ class OutboxSender {
                   id: next.chatId,
                   body: mediaId != null
                       ? SendMessageBody(mediaId: mediaId, clientId: next.clientId)
-                      : SendMessageBody(text: next.body, clientId: next.clientId),
+                      : SendMessageBody(text: next.body, clientId: next.clientId, replyToId: next.replyToId),
                 );
             await _db.upsertMessages([cachedMessage(next.owner, res.data!)]);
             await _db.removeOutbox(next.owner, next.clientId);

@@ -92,6 +92,9 @@ Map<String, Object?> publicConfig({
     'guidelinesUrl': 'https://vibra.test/guidelines',
     'supportUrl': 'https://vibra.test/support',
   },
+  'chat': {
+    'reactions': ['❤️', '😂', '😮', '😢', '🙏', '👍'],
+  },
   'discover': {
     'genderOptions': discoverGenders,
     'orientationOptions': ['straight', 'gay', 'lesbian', 'bisexual', 'pansexual', 'asexual', 'queer'],
