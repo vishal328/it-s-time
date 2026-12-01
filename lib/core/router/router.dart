@@ -10,6 +10,8 @@ import '../../features/auth/presentation/welcome_screen.dart';
 import '../../features/achievements/achievements_screen.dart';
 import '../../features/avatar/presentation/avatar_studio_screen.dart';
 import '../../features/notifications/notification_settings_screen.dart';
+import '../../features/settings/privacy_screen.dart';
+import '../../features/settings/settings_screen.dart';
 import '../../features/notifications/notifications_screen.dart';
 import '../../features/explore/presentation/create_post_screen.dart';
 import '../../features/explore/presentation/explore_screen.dart';
@@ -192,6 +194,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/u/:handle', builder: (_, state) => UserProfileScreen(handle: state.pathParameters['handle'])),
       GoRoute(path: notificationsRoute, builder: (_, _) => const NotificationsScreen()),
       GoRoute(path: notificationSettingsRoute, builder: (_, _) => const NotificationSettingsScreen()),
+      GoRoute(path: settingsRoute, builder: (_, _) => const SettingsScreen()),
+      GoRoute(path: privacyRoute, builder: (_, _) => const PrivacyScreen()),
       GoRoute(path: achievementsRoute, builder: (_, _) => const AchievementsScreen()),
       GoRoute(path: '/profile/visitors', builder: (_, _) => const VisitorsScreen(kind: VisitsKind.viewedMe)),
       GoRoute(path: '/profile/views', builder: (_, _) => const VisitorsScreen(kind: VisitsKind.myViews)),

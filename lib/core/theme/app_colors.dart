@@ -76,6 +76,13 @@ class AppColors extends ThemeExtension<AppColors> {
   static const postCardGlass = Color(0x33FFFFFF);
   static const postCardBar = Color(0x73000000);
 
+  /// S24 Settings: the tinted squares behind Privacy (#ECFDF3, green icon) and Notifications (#FEF3C7,
+  /// amber icon). Same in both themes.
+  static const settingsPrivacyTint = Color(0xFFECFDF3);
+  static const settingsPrivacyIcon = Color(0xFF16A34A);
+  static const settingsNotifyTint = Color(0xFFFEF3C7);
+  static const settingsNotifyIcon = Color(0xFFD97706);
+
   /// E-08: S20's progress track on the gradient (white 30 %) and the profile row's 🏆 square (#FEF3C7).
   /// Same in both themes.
   static const achievementTrack = Color(0x4DFFFFFF);

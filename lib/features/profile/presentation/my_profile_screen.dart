@@ -28,6 +28,7 @@ import '../../explore/presentation/explore_screen.dart';
 import '../../../core/ui/empty_state.dart';
 import '../../../core/ui/icon_text.dart';
 import 'my_posts_carousel.dart';
+import '../../settings/settings_screen.dart';
 
 /// Shows a refused edit once (offline edits the server turned down).
 void showRefused(BuildContext context, WidgetRef ref, MeView? v) {
@@ -97,6 +98,14 @@ class MyProfileScreen extends ConsumerWidget {
                     icon: VIcons.pen,
                     label: context.t('profile.edit.title'),
                     onTap: () => context.push('/profile/edit'),
+                  ),
+                  const Spacer(),
+                  // .rb gear (S24 Settings).
+                  _HeroButton(
+                    key: const Key('profile-settings'),
+                    icon: VIcons.gear,
+                    label: context.t('settings.open'),
+                    onTap: () => context.push(settingsRoute),
                   ),
                 ],
               ),

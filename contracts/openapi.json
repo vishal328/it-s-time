@@ -7820,6 +7820,82 @@
           }
         }
       },
+      "PrivacySettings": {
+        "type": "object",
+        "properties": {
+          "showOnline": {
+            "type": "boolean",
+            "description": "Others see when you are online; off also hides theirs from you."
+          },
+          "discoverable": {
+            "type": "boolean",
+            "description": "Show me in Discover (off pauses discovery)."
+          },
+          "readReceipts": {
+            "type": "boolean",
+            "description": "Both people need it on to see read ticks."
+          },
+          "showSoulmate": {
+            "type": "boolean",
+            "description": "SOULMATE letter progress in chats."
+          },
+          "showAsVisitor": {
+            "type": "boolean",
+            "description": "Appear in others' visitors; turning it off removes your past visits."
+          },
+          "whoCanMessage": {
+            "type": "string",
+            "enum": [
+              "requests",
+              "everyone",
+              "following",
+              "nobody"
+            ]
+          }
+        },
+        "required": [
+          "showOnline",
+          "discoverable",
+          "readReceipts",
+          "showSoulmate",
+          "showAsVisitor",
+          "whoCanMessage"
+        ]
+      },
+      "PrivacySettingsPatch": {
+        "type": "object",
+        "properties": {
+          "showOnline": {
+            "type": "boolean",
+            "description": "Others see when you are online; off also hides theirs from you."
+          },
+          "discoverable": {
+            "type": "boolean",
+            "description": "Show me in Discover (off pauses discovery)."
+          },
+          "readReceipts": {
+            "type": "boolean",
+            "description": "Both people need it on to see read ticks."
+          },
+          "showSoulmate": {
+            "type": "boolean",
+            "description": "SOULMATE letter progress in chats."
+          },
+          "showAsVisitor": {
+            "type": "boolean",
+            "description": "Appear in others' visitors; turning it off removes your past visits."
+          },
+          "whoCanMessage": {
+            "type": "string",
+            "enum": [
+              "requests",
+              "everyone",
+              "following",
+              "nobody"
+            ]
+          }
+        }
+      },
       "AppNotification": {
         "type": "object",
         "properties": {
@@ -19740,6 +19816,95 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/NotificationSettings"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/settings": {
+      "get": {
+        "tags": [
+          "settings"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "operationId": "getPrivacySettings",
+        "summary": "Your privacy switches (S25).",
+        "responses": {
+          "200": {
+            "description": "Settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacySettings"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "settings"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "operationId": "updatePrivacySettings",
+        "summary": "Change some privacy switches; each takes effect at once.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrivacySettingsPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacySettings"
                 }
               }
             }
