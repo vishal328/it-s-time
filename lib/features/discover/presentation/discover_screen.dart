@@ -164,7 +164,11 @@ class DiscoverScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: c.bg,
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
-      floatingActionButton: _VibeButton(vibe: me?.vibe),
+      // Lifted above the floating tab bar (Home lets content run behind it).
+      floatingActionButton: Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
+        child: _VibeButton(vibe: me?.vibe),
+      ),
       body: SafeArea(
         bottom: false,
         child: Column(

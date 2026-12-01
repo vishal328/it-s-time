@@ -12,11 +12,13 @@ class VibraScrollList extends StatelessWidget {
   /// Shown centred in the remaining space (usually an EmptyState).
   final Widget? empty;
 
-  /// Room kept clear at the bottom (the nav bar or a floating button).
+  /// Room kept clear at the bottom (e.g. a floating button), on top of the bottom inset (the floating
+  /// tab bar on Home, or the system gesture area).
   final double bottom;
 
   @override
   Widget build(BuildContext context) {
+    final bottom = this.bottom + MediaQuery.paddingOf(context).bottom;
     return CustomScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
       slivers: [

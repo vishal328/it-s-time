@@ -80,7 +80,8 @@ class MyProfileScreen extends ConsumerWidget {
         color: c.primary,
         onRefresh: () => ref.read(meProvider.notifier).sync(),
         child: ListView(
-          padding: EdgeInsets.zero,
+          // Clear of the floating tab bar.
+          padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + 16),
           children: [
             // .hero: gradient, 0 0 34 34 radius, 70 px below the bar for the avatar to overlap.
             Container(

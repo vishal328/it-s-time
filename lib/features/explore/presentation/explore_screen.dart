@@ -175,7 +175,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> with UiStateMixin
             // .fab
             Positioned(
               right: 18,
-              bottom: 18,
+              bottom: 18 + MediaQuery.paddingOf(context).bottom,
               child: Semantics(
                 button: true,
                 label: context.t('explore.create'),

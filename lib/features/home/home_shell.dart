@@ -52,6 +52,8 @@ class HomeShell extends ConsumerWidget {
     final tab = ref.watch(homeTabProvider).clamp(0, pages.length - 1);
     return Scaffold(
       backgroundColor: c.bg,
+      // The floating tab bar sits over the content; each tab pads its scroll end by the bar's height.
+      extendBody: true,
       body: IndexedStack(index: tab, children: pages),
       bottomNavigationBar: VibraTabBar(
         currentIndex: tab,
