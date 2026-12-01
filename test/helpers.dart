@@ -167,7 +167,7 @@ Future<({FakeAdapter adapter, AppDatabase db, ProviderContainer container, FakeR
     if (RegExp(r'/feed/|/posts(/|$)|/users/[^/]+/posts$|/comments/|/me/saved$|/hashtags/|/challenges$').hasMatch(o.path)) {
       return posts?.call(o) ?? const FakeResponse(200, {'items': [], 'nextCursor': null});
     }
-    if (RegExp(r'/notifications(/|$)').hasMatch(o.path)) {
+    if (RegExp(r'/notifications(/|$)|/me/notification-settings$').hasMatch(o.path)) {
       return notifications?.call(o) ??
           (o.path.endsWith('/unread') || o.path.endsWith('/read')
               ? const FakeResponse(200, {'unread': 0})

@@ -1240,6 +1240,65 @@
             },
             "default": {}
           },
+          "notifications": {
+            "type": "object",
+            "properties": {
+              "defaults": {
+                "type": "object",
+                "properties": {
+                  "follow": {
+                    "type": "boolean",
+                    "default": true
+                  },
+                  "like": {
+                    "type": "boolean",
+                    "default": true
+                  },
+                  "comment": {
+                    "type": "boolean",
+                    "default": true
+                  },
+                  "reply": {
+                    "type": "boolean",
+                    "default": true
+                  },
+                  "visitor": {
+                    "type": "boolean",
+                    "default": true
+                  },
+                  "achievement": {
+                    "type": "boolean",
+                    "default": true
+                  },
+                  "soulmate": {
+                    "type": "boolean",
+                    "default": true
+                  },
+                  "request": {
+                    "type": "boolean",
+                    "default": true
+                  },
+                  "message": {
+                    "type": "boolean",
+                    "default": true
+                  },
+                  "call": {
+                    "type": "boolean",
+                    "default": true
+                  }
+                },
+                "default": {}
+              },
+              "groupWindowSeconds": {
+                "type": "integer",
+                "minimum": 10,
+                "maximum": 3600,
+                "default": 60,
+                "description": "At most one push per group (e.g. likes on a post) in this time"
+              }
+            },
+            "default": {}
+          },
           "feed": {
             "type": "object",
             "properties": {
@@ -6456,6 +6515,164 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 1000
+          }
+        }
+      },
+      "NotificationSettings": {
+        "type": "object",
+        "properties": {
+          "types": {
+            "type": "object",
+            "properties": {
+              "follow": {
+                "type": "boolean"
+              },
+              "like": {
+                "type": "boolean"
+              },
+              "comment": {
+                "type": "boolean"
+              },
+              "reply": {
+                "type": "boolean"
+              },
+              "visitor": {
+                "type": "boolean"
+              },
+              "achievement": {
+                "type": "boolean"
+              },
+              "soulmate": {
+                "type": "boolean"
+              },
+              "request": {
+                "type": "boolean"
+              },
+              "message": {
+                "type": "boolean"
+              },
+              "call": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "follow",
+              "like",
+              "comment",
+              "reply",
+              "visitor",
+              "achievement",
+              "soulmate",
+              "request",
+              "message",
+              "call"
+            ]
+          },
+          "quietHours": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "start": {
+                "type": "string",
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+              },
+              "end": {
+                "type": "string",
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+              },
+              "tzOffsetMinutes": {
+                "type": "integer",
+                "minimum": -840,
+                "maximum": 840,
+                "description": "The phone's UTC offset now."
+              }
+            },
+            "required": [
+              "enabled",
+              "start",
+              "end",
+              "tzOffsetMinutes"
+            ]
+          }
+        },
+        "required": [
+          "types",
+          "quietHours"
+        ]
+      },
+      "NotificationSettingsPatch": {
+        "type": "object",
+        "properties": {
+          "types": {
+            "type": "object",
+            "properties": {
+              "follow": {
+                "type": "boolean"
+              },
+              "like": {
+                "type": "boolean"
+              },
+              "comment": {
+                "type": "boolean"
+              },
+              "reply": {
+                "type": "boolean"
+              },
+              "visitor": {
+                "type": "boolean"
+              },
+              "achievement": {
+                "type": "boolean"
+              },
+              "soulmate": {
+                "type": "boolean"
+              },
+              "request": {
+                "type": "boolean"
+              },
+              "message": {
+                "type": "boolean"
+              },
+              "call": {
+                "type": "boolean"
+              }
+            }
+          },
+          "quietHours": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "start": {
+                "type": "string",
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+              },
+              "end": {
+                "type": "string",
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+              },
+              "tzOffsetMinutes": {
+                "type": "integer",
+                "minimum": -840,
+                "maximum": 840,
+                "description": "The phone's UTC offset now."
+              }
+            },
+            "required": [
+              "enabled",
+              "start",
+              "end",
+              "tzOffsetMinutes"
+            ]
           }
         }
       },
@@ -16792,6 +17009,95 @@
           },
           "404": {
             "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/notification-settings": {
+      "get": {
+        "tags": [
+          "notifications"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "operationId": "getNotificationSettings",
+        "summary": "Your notification switches (admin defaults where unset) and quiet hours (S26).",
+        "responses": {
+          "200": {
+            "description": "Settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationSettings"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "notifications"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "operationId": "setNotificationSettings",
+        "summary": "Change some switches or the quiet hours.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationSettingsPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationSettings"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
             "content": {
               "application/json": {
                 "schema": {

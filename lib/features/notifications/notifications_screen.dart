@@ -18,6 +18,7 @@ import '../../core/ui/vibra_round_button.dart';
 import '../../core/ui/vibra_icons.dart';
 import '../../core/ui/vibra_sub_header.dart';
 import '../avatar/vibra_avatar.dart';
+import 'notification_settings_screen.dart';
 import 'notifications_controller.dart';
 
 const notificationsRoute = '/notifications';
@@ -75,6 +76,12 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
               onBack: () => Navigator.of(context).pop(),
               actionLabel: fresh.isEmpty ? null : context.t('notifications.markAllRead'),
               onAction: fresh.isEmpty ? null : () => ref.read(provider.notifier).markRead(),
+              trailing: IconButton(
+                key: const Key('notification-settings'),
+                tooltip: context.t('notifySettings.open'),
+                onPressed: () => context.push(notificationSettingsRoute),
+                icon: VIcon(VIcons.gear, size: 22, color: c.muted),
+              ),
             ),
             VibraChipRow(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
@@ -183,6 +190,20 @@ class _Row extends ConsumerWidget {
         what = others > 0 ? context.t('notifications.requestsGrouped', {'n': '$others'}) : context.t('notifications.request');
       case 'request.accepted':
         what = context.t('notifications.accepted');
+      case 'social.follow':
+        what = others > 0 ? context.t('notifications.followsGrouped', {'n': '$others'}) : context.t('notifications.follow');
+      case 'post.like':
+        what = others > 0 ? context.t('notifications.likesGrouped', {'n': '$others'}) : context.t('notifications.like');
+      case 'post.comment':
+        what = context.t('notifications.comment', {'text': n.body ?? ''});
+      case 'post.reply':
+        what = context.t('notifications.reply', {'text': n.body ?? ''});
+      case 'profile.visitor':
+        what = n.count > 1 ? context.t('notifications.visitorsMany', {'n': '${n.count}'}) : context.t('notifications.visitor');
+      case 'achievement.unlocked':
+        what = context.t('notifications.achievement', {'name': n.body ?? ''});
+      case 'soulmate.letter':
+        what = context.t('notifications.soulmate', {'letter': n.body ?? ''});
       default:
         what = n.body ?? '';
     }

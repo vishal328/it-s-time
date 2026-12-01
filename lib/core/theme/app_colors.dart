@@ -77,6 +77,11 @@ class AppColors extends ThemeExtension<AppColors> {
   /// S-05: an unread row in S19 (#FBF9FF). Same in both themes.
   static const notificationUnreadBg = Color(0xFFFBF9FF);
 
+  /// .toggle: off track (#DDDBE5), the white knob and its shadow (0 1px 3px rgba(0,0,0,.2)). Same in both themes.
+  static const toggleOff = Color(0xFFDDDBE5);
+  static const toggleKnob = Color(0xFFFFFFFF);
+  static const toggleKnobShadow = BoxShadow(color: Color(0x33000000), offset: Offset(0, 1), blurRadius: 3);
+
   /// S13 system rows (.sys: #6D5BB5 on lav2) and "You both like" (#ECFDF3, #15803D). Same in both themes.
   static const sysText = Color(0xFF6D5BB5);
   static const sysCommonBg = Color(0xFFECFDF3);
