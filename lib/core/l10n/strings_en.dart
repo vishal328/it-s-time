@@ -181,6 +181,7 @@ const Map<String, String> stringsEn = {
   'profile.myPosts': 'My posts',
   'profile.newPost': '+ New',
   'profile.morePosts': 'Show more',
+  'profile.seeMore': 'See more',
   'explore.title': 'Explore',
   'explore.subtitle': 'Stories from everywhere',
   'explore.forYou': 'For You',

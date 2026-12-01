@@ -135,7 +135,7 @@ void main() {
     Navigator.of(tester.element(find.byType(DiscoverScreen))).pop();
     await settle(tester);
 
-    await tester.tap(find.text('Profile'));
+    await tester.tap(find.bySemanticsLabel('Profile'));
     await settle(tester);
     expect(find.byType(MyProfileScreen).hitTestable(), findsOneWidget);
   });

@@ -69,6 +69,13 @@ class AppColors extends ThemeExtension<AppColors> {
   /// E-05: a liked post's like button (.liked: #E11D48 on #FFF1F3). Same in both themes.
   static const likedBg = Color(0xFFFFF1F3);
 
+  /// My posts carousel: the shade under the text on a photo card (black 72 % to clear), the glass heart
+  /// button and the "See more" bar (black 45 %). Same in both themes: they always sit on a photo.
+  static const postCardScrim = Color(0xB8000000);
+  static const postCardScrimClear = Color(0x00000000);
+  static const postCardGlass = Color(0x33FFFFFF);
+  static const postCardBar = Color(0x73000000);
+
   /// E-08: S20's progress track on the gradient (white 30 %) and the profile row's 🏆 square (#FEF3C7).
   /// Same in both themes.
   static const achievementTrack = Color(0x4DFFFFFF);

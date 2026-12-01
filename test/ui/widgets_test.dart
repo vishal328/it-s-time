@@ -78,9 +78,9 @@ void main() {
       ),
     )));
     final plain = tester.getSize(find.byType(VibraTabBar)).height;
-    expect(plain, inInclusiveRange(64, 84));
+    expect(plain, 6 + VibraTabBar.pillHeight + 10);
     expect(find.text('3'), findsOneWidget);
-    await tester.tap(find.text('Chat'));
+    await tester.tap(find.bySemanticsLabel('Chat'));
     await tester.pumpAndSettle();
     expect(index, 1);
     expect(tester.getSemantics(find.bySemanticsLabel('Chat')), isSemantics(isSelected: true, isButton: true));

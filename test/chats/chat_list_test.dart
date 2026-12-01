@@ -241,7 +241,7 @@ Future<({FakeChats server, dynamic app})> openChats(WidgetTester tester, {FakeCh
   final s = server ?? FakeChats();
   final app = await pumpVibraApp(tester, server: FakeProfile().call, chats: s.call, db: db);
   await settle(tester);
-  await tester.tap(find.text('Chat'));
+  await tester.tap(find.bySemanticsLabel('Chat'));
   await settle(tester);
   return (server: s, app: app);
 }

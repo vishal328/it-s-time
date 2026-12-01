@@ -25,9 +25,9 @@ import 'vibe_sheet.dart';
 import '../../achievements/achievements_screen.dart';
 import '../../explore/data/posts_controller.dart';
 import '../../explore/presentation/explore_screen.dart';
-import '../../explore/presentation/post_card.dart';
 import '../../../core/ui/empty_state.dart';
 import '../../../core/ui/icon_text.dart';
+import 'my_posts_carousel.dart';
 
 /// Shows a refused edit once (offline edits the server turned down).
 void showRefused(BuildContext context, WidgetRef ref, MeView? v) {
@@ -342,7 +342,7 @@ class _MyTagsCard extends StatelessWidget {
   }
 }
 
-/// .gt "My posts" with "+ New", then your posts (newest first, paged), or the empty state.
+/// .gt "My posts" with "+ New", then your posts as a swipe carousel (newest first, paged), or the empty state.
 class _MyPosts extends ConsumerWidget {
   const _MyPosts({required this.meId});
   final String meId;
@@ -386,17 +386,12 @@ class _MyPosts extends ConsumerWidget {
           )
         else if (s.items.isEmpty)
           const EmptyState('myposts-none', key: Key('myposts-empty'))
-        else ...[
-          for (final p in s.items) PostCard(key: ValueKey('mine-${p.id}'), post: p),
-          if (s.hasMore)
-            Center(
-              child: TextButton(
-                key: const Key('my-posts-more'),
-                onPressed: () => ref.read(postListProvider(source).notifier).loadMore(),
-                child: Text(context.t('profile.morePosts'), style: VibraType.label.copyWith(color: c.primary)),
-              ),
-            ),
-        ],
+        else
+          MyPostsCarousel(
+            posts: s.items,
+            hasMore: s.hasMore,
+            onLoadMore: () => ref.read(postListProvider(source).notifier).loadMore(),
+          ),
       ],
     );
   }
