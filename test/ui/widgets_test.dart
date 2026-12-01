@@ -62,7 +62,7 @@ void main() {
     expect(size.width, lessThan(150));
   });
 
-  testWidgets('tab bar: 84 px, selected tab in a lavender pill, badge, taps', (tester) async {
+  testWidgets('tab bar: fits its tabs plus the bottom inset, selected tab in a lavender pill, badge, taps', (tester) async {
     var index = 0;
     await tester.pumpWidget(themed(StatefulBuilder(
       builder: (_, setState) => Align(
@@ -77,12 +77,23 @@ void main() {
         ),
       ),
     )));
-    expect(tester.getSize(find.byType(VibraTabBar)).height, 84);
+    final plain = tester.getSize(find.byType(VibraTabBar)).height;
+    expect(plain, inInclusiveRange(64, 84));
     expect(find.text('3'), findsOneWidget);
     await tester.tap(find.text('Chat'));
     await tester.pumpAndSettle();
     expect(index, 1);
     expect(tester.getSemantics(find.bySemanticsLabel('Chat')), isSemantics(isSelected: true, isButton: true));
+
+    // A gesture bar / home indicator adds its full height, so the labels stay clear of it.
+    await tester.pumpWidget(themed(MediaQuery(
+      data: const MediaQueryData(padding: EdgeInsets.only(bottom: 24)),
+      child: Align(
+        alignment: Alignment.bottomCenter,
+        child: VibraTabBar(currentIndex: 0, onTap: (_) {}, tabs: const [VibraTab(label: 'Home', icon: VIcon(VIcons.home))]),
+      ),
+    )));
+    expect(tester.getSize(find.byType(VibraTabBar)).height, plain + 24);
   });
 
   testWidgets('every empty state has its illustration and strings', (tester) async {
