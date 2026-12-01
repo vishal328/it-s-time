@@ -43,6 +43,7 @@ final PublicConfig kDefaultConfig = PublicConfig.fromJson(const {
   'chat': {
     'reactions': ['❤️', '😂', '😮', '😢', '🙏', '👍'],
   },
+  'posts': {'maxImages': 4, 'maxLength': 1000, 'maxHashtags': 10},
   'discover': {
     'genderOptions': ['man', 'woman', 'trans-woman', 'trans-man', 'non-binary'],
     'orientationOptions': ['straight', 'gay', 'lesbian', 'bisexual', 'pansexual', 'asexual', 'queer'],

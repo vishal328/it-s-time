@@ -95,6 +95,7 @@ Map<String, Object?> publicConfig({
   'chat': {
     'reactions': ['❤️', '😂', '😮', '😢', '🙏', '👍'],
   },
+  'posts': {'maxImages': 4, 'maxLength': 1000, 'maxHashtags': 10},
   'discover': {
     'genderOptions': discoverGenders,
     'orientationOptions': ['straight', 'gay', 'lesbian', 'bisexual', 'pansexual', 'asexual', 'queer'],
