@@ -1,0 +1,263 @@
+// S19 · Notifications (prototype `notifications`): the sub-header with "Mark all read", the chips
+// (All, Follows, Likes, Activity, Visitors), then New and Earlier cards. A row shows who (with the
+// type's emoji on the avatar), what happened and when; a tap marks it read and opens its screen.
+// Broadcasts show their title and text. Follows, likes and visitors arrive with E-10.
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../core/api/generated/vibra_api.dart';
+import '../../core/l10n/l10n.dart';
+import '../../core/l10n/time_ago.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/vibra_typography.dart';
+import '../../core/ui/empty_state.dart';
+import '../../core/ui/vibra_chips.dart';
+import '../../core/ui/vibra_loader.dart';
+import '../../core/ui/vibra_round_button.dart';
+import '../../core/ui/vibra_icons.dart';
+import '../../core/ui/vibra_sub_header.dart';
+import '../avatar/vibra_avatar.dart';
+import 'notifications_controller.dart';
+
+const notificationsRoute = '/notifications';
+
+/// The bell with the unread count (S06 and S08 top bars).
+class BellButton extends ConsumerWidget {
+  const BellButton({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final n = ref.watch(unreadNotificationsProvider).value ?? 0;
+    return VibraRoundButton(
+      key: const Key('bell'),
+      icon: VIcons.bell,
+      label: context.t('notifications.title'),
+      badge: n,
+      onTap: () => context.push(notificationsRoute),
+    );
+  }
+}
+
+const _chips = <(GetNotificationsCategory?, String)>[
+  (null, 'notifications.all'),
+  (GetNotificationsCategory.follows, 'notifications.follows'),
+  (GetNotificationsCategory.likes, 'notifications.likes'),
+  (GetNotificationsCategory.activity, 'notifications.activity'),
+  (GetNotificationsCategory.visitors, 'notifications.visitors'),
+];
+
+class NotificationsScreen extends ConsumerStatefulWidget {
+  const NotificationsScreen({super.key});
+
+  @override
+  ConsumerState<NotificationsScreen> createState() => _NotificationsScreenState();
+}
+
+class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
+  GetNotificationsCategory? _category;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final provider = notificationsProvider(_category);
+    final async = ref.watch(provider);
+    final s = async.value;
+    final fresh = s?.items.where((n) => !n.read).toList() ?? const [];
+    final old = s?.items.where((n) => n.read).toList() ?? const [];
+    return Scaffold(
+      backgroundColor: c.bg,
+      body: SafeArea(
+        child: Column(
+          children: [
+            VibraSubHeader(
+              title: context.t('notifications.title'),
+              onBack: () => Navigator.of(context).pop(),
+              actionLabel: fresh.isEmpty ? null : context.t('notifications.markAllRead'),
+              onAction: fresh.isEmpty ? null : () => ref.read(provider.notifier).markRead(),
+            ),
+            VibraChipRow(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              children: [
+                for (final (cat, key) in _chips)
+                  VibraChip(
+                    key: Key('notif-chip-${cat?.value ?? 'all'}'),
+                    label: context.t(key),
+                    selected: _category == cat,
+                    onTap: () => setState(() => _category = cat),
+                  ),
+              ],
+            ),
+            Expanded(
+              child: s == null
+                  ? Center(
+                      child: async.hasError
+                          ? Text(context.t('notifications.loadError'), style: VibraType.body.copyWith(color: c.muted))
+                          : const VibraLoader(),
+                    )
+                  : RefreshIndicator(
+                      onRefresh: () {
+                        ref.invalidate(unreadNotificationsProvider);
+                        return ref.refresh(provider.future);
+                      },
+                      child: NotificationListener<ScrollNotification>(
+                        onNotification: (n) {
+                          if (n.metrics.extentAfter < 400) ref.read(provider.notifier).loadMore();
+                          return false;
+                        },
+                        child: ListView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: const EdgeInsets.only(bottom: 30),
+                          children: [
+                            if (s.items.isEmpty) const EmptyState('notifications-none', key: Key('notifications-empty')),
+                            if (fresh.isNotEmpty) ...[_Group(context.t('notifications.new')), _Card(items: fresh)],
+                            if (old.isNotEmpty) ...[_Group(context.t('notifications.earlier')), _Card(items: old)],
+                            if (s.loadingMore)
+                              const Padding(
+                                padding: EdgeInsets.all(16),
+                                child: Center(child: VibraLoader()),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// .gt
+class _Group extends StatelessWidget {
+  const _Group(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
+    child: Text(text.toUpperCase(), style: VibraType.overline.copyWith(color: context.colors.muted)),
+  );
+}
+
+/// .mcard of rows.
+class _Card extends StatelessWidget {
+  const _Card({required this.items});
+  final List<AppNotification> items;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: c.card,
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: [BoxShadow(color: c.shadow, blurRadius: 14, offset: const Offset(0, 2))],
+      ),
+      child: Column(
+        children: [
+          for (final (i, n) in items.indexed) ...[if (i > 0) Divider(height: 1, thickness: 1, color: c.rowDivider), _Row(n)],
+        ],
+      ),
+    );
+  }
+}
+
+class _Row extends ConsumerWidget {
+  const _Row(this.n);
+  final AppNotification n;
+
+  static const _emoji = {'visitors': '👀', 'likes': '❤️', 'activity': '💬', 'follows': '➕'};
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    final name = n.actor?.displayName ?? '';
+    final others = n.count - 1;
+    final String what;
+    switch (n.type) {
+      case 'request.received':
+        what = others > 0 ? context.t('notifications.requestsGrouped', {'n': '$others'}) : context.t('notifications.request');
+      case 'request.accepted':
+        what = context.t('notifications.accepted');
+      default:
+        what = n.body ?? '';
+    }
+    final broadcast = n.actor == null;
+    return Material(
+      color: n.read ? c.card : AppColors.notificationUnreadBg,
+      child: InkWell(
+        key: Key('notif-${n.id}'),
+        onTap: () {
+          if (!n.read) ref.read(notificationsProvider(null).notifier).markRead([n.id]);
+          context.push(n.route);
+        },
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+          child: Row(
+            children: [
+              SizedBox(
+                width: 52,
+                height: 52,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    if (broadcast)
+                      Container(
+                        width: 48,
+                        height: 48,
+                        alignment: Alignment.center,
+                        decoration: const BoxDecoration(gradient: AppColors.gradient, shape: BoxShape.circle),
+                        child: const Text('📣', style: VibraType.headline),
+                      )
+                    else
+                      VibraAvatar(AvatarConfig.fromJson(n.actor!.avatar.toJson()), size: 48),
+                    Positioned(
+                      right: 0,
+                      bottom: 0,
+                      child: Container(
+                        width: 22,
+                        height: 22,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: c.card,
+                          shape: BoxShape.circle,
+                          boxShadow: [BoxShadow(color: c.shadow, blurRadius: 4, offset: const Offset(0, 1))],
+                        ),
+                        child: Text(_emoji[n.category.value] ?? '🔔', style: VibraType.micro),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: broadcast ? (n.title ?? '') : name,
+                            style: VibraType.note.copyWith(color: c.ink, fontWeight: FontWeight.w800),
+                          ),
+                          TextSpan(text: broadcast ? '\n$what' : ' $what'),
+                        ],
+                      ),
+                      style: VibraType.note.copyWith(color: c.ink),
+                    ),
+                    Text(timeAgo(L10nScope.of(context), n.createdAt, DateTime.now()), style: VibraType.caption.copyWith(color: c.muted)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

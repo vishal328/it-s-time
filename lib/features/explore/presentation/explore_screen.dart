@@ -19,6 +19,7 @@ import '../../../core/ui/vibra_loader.dart';
 import '../../avatar/vibra_avatar.dart';
 import '../../profile/data/me_controller.dart';
 import '../data/posts_controller.dart';
+import '../../notifications/notifications_screen.dart';
 import 'post_card.dart';
 
 const createPostRoute = '/explore/new';
@@ -103,14 +104,22 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.only(bottom: 110),
                   children: [
-                    // .top
+                    // .top (with the bell, S-05)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          Text(context.t('explore.subtitle'), style: VibraType.bodySmall.copyWith(color: c.muted)),
-                          Text(context.t('explore.title'), style: VibraType.titleLarge.copyWith(color: c.ink)),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(context.t('explore.subtitle'), style: VibraType.bodySmall.copyWith(color: c.muted)),
+                                Text(context.t('explore.title'), style: VibraType.titleLarge.copyWith(color: c.ink)),
+                              ],
+                            ),
+                          ),
+                          const BellButton(),
                         ],
                       ),
                     ),

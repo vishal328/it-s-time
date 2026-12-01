@@ -11,6 +11,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/api/generated/vibra_api.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/realtime/realtime_manager.dart';
+import '../../notifications/notifications_screen.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/vibra_typography.dart';
 import '../../../core/ui/empty_state.dart';
@@ -192,6 +193,8 @@ class DiscoverScreen extends ConsumerWidget {
                     badge: nf,
                     onTap: () => showDiscoverFilterSheet(context, ref),
                   ),
+                  const SizedBox(width: 8),
+                  const BellButton(),
                 ],
               ),
             ),

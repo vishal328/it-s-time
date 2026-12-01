@@ -74,6 +74,9 @@ class AppColors extends ThemeExtension<AppColors> {
   static const achievementTrack = Color(0x4DFFFFFF);
   static const achievementTint = Color(0xFFFEF3C7);
 
+  /// S-05: an unread row in S19 (#FBF9FF). Same in both themes.
+  static const notificationUnreadBg = Color(0xFFFBF9FF);
+
   /// S13 system rows (.sys: #6D5BB5 on lav2) and "You both like" (#ECFDF3, #15803D). Same in both themes.
   static const sysText = Color(0xFF6D5BB5);
   static const sysCommonBg = Color(0xFFECFDF3);
