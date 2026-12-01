@@ -107,6 +107,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> with UiStateMixin
       SignInMethod.email => VibraButton(
         key: const Key('welcome-email'),
         label: context.t('welcome.email'),
+        icon: const VIcon(VIcons.mail, size: 20),
         variant: VibraButtonVariant.glass,
         onPressed: busy ? null : () => _signIn(m),
       ),

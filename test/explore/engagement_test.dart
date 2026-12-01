@@ -53,7 +53,7 @@ void main() {
     final app = await openExplore(tester, posts);
     await tapKey(tester, 'post-save-a');
     expect(posts.saves, {'a'});
-    expect(find.text('Saved 🔖'), findsOneWidget);
+    expect(find.textContaining('Saved'), findsOneWidget);
     await tester.pump(const Duration(seconds: 3));
     await tapKey(tester, 'post-more-a');
     expect(find.text('Remove from saved'), findsOneWidget);

@@ -16,6 +16,7 @@ import '../../../core/ui/vibra_toast.dart';
 import '../data/conversation_controller.dart';
 import '../data/soulmate.dart';
 import '../../../core/ui/ui_state.dart';
+import '../../../core/ui/icon_text.dart';
 
 /// S13: the 8 letters (unlocked ones on the gradient) and the hint under them; opens the sheet.
 class SoulLetterBar extends StatelessWidget {
@@ -45,7 +46,10 @@ class SoulLetterBar extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 6),
-              Text(context.t(letters >= 8 ? 'soulmate.done' : 'soulmate.next'), style: VibraType.micro.copyWith(color: c.muted)),
+              if (letters >= 8)
+                IconText(VIcons.hearts, context.t('soulmate.done'), style: VibraType.micro.copyWith(color: c.muted), iconColor: c.pink)
+              else
+                Text(context.t('soulmate.next'), style: VibraType.micro.copyWith(color: c.muted)),
             ],
           ),
         ),
@@ -123,13 +127,14 @@ class SoulBadge extends StatelessWidget {
   }
 }
 
-/// What a SOULMATE system row says ("soulmate:3" → Letter "U" unlocked; the 8th adds the finale).
-List<String> soulmateSysTexts(BuildContext context, String? text) {
+/// What a SOULMATE system row says, with its icon ("soulmate:3" → Letter "U" unlocked; the 8th adds
+/// the finale).
+List<(VIconData, String)> soulmateSysTexts(BuildContext context, String? text) {
   final n = soulmateUnlock(text);
   if (n == null) return const [];
   return [
-    context.t('soulmate.unlocked', {'letter': soulmateLetter(n)}),
-    if (n == 8) context.t('soulmate.complete'),
+    (VIcons.sparkle, context.t('soulmate.unlocked', {'letter': soulmateLetter(n)})),
+    if (n == 8) (VIcons.hearts, context.t('soulmate.complete')),
   ];
 }
 

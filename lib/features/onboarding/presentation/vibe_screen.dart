@@ -13,6 +13,7 @@ import '../../../core/ui/vibra_toast.dart';
 import '../data/onboarding_controller.dart';
 import 'onboarding_shell.dart';
 import '../../../core/ui/ui_state.dart';
+import '../../../core/ui/vibra_icons.dart';
 
 class VibeStepScreen extends ConsumerStatefulWidget {
   const VibeStepScreen({super.key, required this.state});
@@ -77,6 +78,7 @@ class _VibeStepScreenState extends ConsumerState<VibeStepScreen> with UiStateMix
         VibraButton(
           key: const Key('ob-finish'),
           label: context.t('onboarding.vibe.go'),
+          icon: const VIcon(VIcons.rocket, size: 20),
           variant: VibraButtonVariant.gradient,
           loading: _busy,
           onPressed: _finish,

@@ -121,8 +121,8 @@ void main() {
     expect(find.text('Discover'), findsOneWidget);
     expect(find.text('5 active now'), findsOneWidget);
     expect(find.text('Person 0, 20'), findsOneWidget);
-    expect(find.text('🎯 3 tags in common'), findsOneWidget);
-    expect(find.text('🎯 1 tag in common'), findsOneWidget);
+    expect(find.textContaining('3 tags in common'), findsOneWidget);
+    expect(find.textContaining('1 tag in common'), findsOneWidget);
     expect(find.text('🌙 Deep Talks'), findsOneWidget); // the vibe before the bio
     expect(find.text('Bio of 0'), findsOneWidget);
     expect(find.byKey(const Key('gender-f')), findsWidgets);
@@ -248,8 +248,8 @@ void main() {
     await tapKey(tester, 'filter-show');
     await tester.pump(const Duration(seconds: 2));
     expect(r.discover.calls.last, contains('nearby=true'));
-    expect(find.text('📍 Nearby'), findsOneWidget);
-    expect(find.text('📍 Bengaluru'), findsWidgets);
+    expect(find.textContaining('Nearby'), findsWidgets);
+    expect(find.textContaining('Bengaluru'), findsWidgets);
   });
 
   testWidgets('Show saves the filters for this user', (tester) async {
@@ -296,7 +296,7 @@ void main() {
   testWidgets('no tags yet: the "Add tags" hint opens My tags', (tester) async {
     final profile = FakeProfile()..me['tagIds'] = <int>[];
     await openDiscover(tester, profile: profile, discover: FakeDiscover(people: 3));
-    expect(find.text('💡 Add tags to get better matches →'), findsOneWidget);
+    expect(find.textContaining('Add tags to get better matches'), findsOneWidget);
   });
 
   testWidgets('new visitors show on the Profile tab', (tester) async {

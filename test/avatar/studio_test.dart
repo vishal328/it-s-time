@@ -86,7 +86,7 @@ void main() {
     await tester.tap(find.text('Save'));
     await settle(tester);
     expect(api.patches.single, {...saved, 'eyes': 'wink'});
-    expect(find.text('Avatar saved ✨'), findsOneWidget);
+    expect(find.textContaining('Avatar saved'), findsOneWidget);
     expect(find.byType(AvatarStudioScreen), findsNothing);
     expect(find.byType(HomeShell), findsOneWidget);
     await tester.pump(const Duration(seconds: 3));

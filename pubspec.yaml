@@ -28,6 +28,7 @@ environment:
 # the latest version available on pub.dev. To see which dependencies have newer
 # versions available, run `flutter pub outdated`.
 dependencies:
+  cupertino_icons: ^1.0.8
   crypto: 3.0.8
   dio: 5.11.1
   drift: 2.35.4
@@ -70,6 +71,7 @@ flutter:
     - assets/brand/
     - assets/empty/
     - assets/achievements/
+    - assets/icons/
     - assets/gifts/
     - assets/vip/
 

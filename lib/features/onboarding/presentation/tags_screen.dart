@@ -17,6 +17,7 @@ import '../../tags/data/tag_catalog_repository.dart';
 import '../data/onboarding_controller.dart';
 import 'onboarding_shell.dart';
 import '../../../core/ui/ui_state.dart';
+import '../../../core/ui/vibra_icons.dart';
 
 class TagsStepScreen extends ConsumerStatefulWidget {
   const TagsStepScreen({super.key, required this.state});
@@ -91,7 +92,7 @@ class _TagsStepScreenState extends ConsumerState<TagsStepScreen> with UiStateMix
           ),
       ],
       children: [
-        OnboardingTitle(context.t('onboarding.tags.title'), context.t('onboarding.tags.body')),
+        OnboardingTitle(context.t('onboarding.tags.title'), context.t('onboarding.tags.body'), icon: VIcons.tag),
         if (catalog.isLoading && cats.isEmpty)
           const Padding(padding: EdgeInsets.only(top: 40), child: Center(child: VibraLoader()))
         else if (cats.isEmpty)

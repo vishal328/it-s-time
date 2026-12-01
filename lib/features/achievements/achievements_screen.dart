@@ -16,6 +16,8 @@ import '../../core/theme/vibra_typography.dart';
 import '../../core/ui/vibra_card.dart';
 import '../../core/ui/vibra_loader.dart';
 import '../../core/ui/vibra_sub_header.dart';
+import '../../core/ui/icon_text.dart';
+import '../../core/ui/vibra_icons.dart';
 
 const achievementsRoute = '/profile/achievements';
 
@@ -132,12 +134,10 @@ class _Badge extends StatelessWidget {
               style: VibraType.label.copyWith(color: c.ink),
             ),
             const SizedBox(height: 2),
-            Text(
-              a.unlocked ? context.t('achievements.unlocked') : a.description,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: VibraType.caption.copyWith(color: c.muted),
-            ),
+            if (a.unlocked)
+              IconText(VIcons.check, context.t('achievements.unlocked'), style: VibraType.caption.copyWith(color: c.muted), iconColor: AppColors.onlineText)
+            else
+              Text(a.description, maxLines: 2, overflow: TextOverflow.ellipsis, style: VibraType.caption.copyWith(color: c.muted)),
             if (!a.unlocked && a.threshold > 1) ...[
               const Spacer(),
               Text(

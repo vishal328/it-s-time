@@ -29,6 +29,7 @@ import '../../follows/presentation/follows_screen.dart';
 import '../../tags/data/tag_catalog_repository.dart';
 import 'tags_section.dart';
 import '../../../core/ui/ui_state.dart';
+import '../../../core/ui/icon_text.dart';
 
 /// The public share link for a username.
 String profileLink(String handle) => 'https://vibra.app/u/$handle';
@@ -293,7 +294,8 @@ class UserProfileScreen extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          IconText(
+                            VIcons.target,
                             context.t(p.commonTagIds.length == 1 ? 'userProfile.commonOne' : 'userProfile.commonMany', {
                               'n': '${p.commonTagIds.length}',
                             }),

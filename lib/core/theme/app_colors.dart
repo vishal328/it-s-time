@@ -73,6 +73,8 @@ class AppColors extends ThemeExtension<AppColors> {
   /// Same in both themes.
   static const achievementTrack = Color(0x4DFFFFFF);
   static const achievementTint = Color(0xFFFEF3C7);
+  /// The trophy on that square and on Explore's challenge banner (amber, #D97706).
+  static const achievementIcon = Color(0xFFD97706);
 
   /// S-05: an unread row in S19 (#FBF9FF). Same in both themes.
   static const notificationUnreadBg = Color(0xFFFBF9FF);

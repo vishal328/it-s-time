@@ -66,7 +66,7 @@ void main() {
     expect(find.text('🌙 Deep Talks'), findsOneWidget);
     expect(find.text('41'), findsOneWidget);
     expect(find.text('Posts'), findsOneWidget);
-    expect(find.text('🎯 1 tag in common'), findsOneWidget);
+    expect(find.textContaining('1 tag in common'), findsOneWidget);
 
     String? copied;
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {

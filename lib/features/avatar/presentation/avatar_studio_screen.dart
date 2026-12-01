@@ -73,7 +73,7 @@ class _AvatarStudioScreenState extends ConsumerState<AvatarStudioScreen> with Si
       await ref.read(apiProvider).avatar.updateMyAvatar(body: Avatar.fromJson(draft.toJson()));
       ref.invalidate(myAvatarProvider);
       if (!mounted) return;
-      VibraToast.show(context, context.t('studio.saved'));
+      VibraToast.show(context, context.t('studio.saved'), icon: VIcons.sparkle);
       _close();
     } on DioException catch (e) {
       if (!mounted) return;

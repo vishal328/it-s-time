@@ -15,6 +15,8 @@ import '../../../core/ui/vibra_toast.dart';
 import '../data/onboarding_controller.dart';
 import 'onboarding_shell.dart';
 import '../../../core/ui/ui_state.dart';
+import '../../../core/ui/icon_text.dart';
+import '../../../core/ui/vibra_icons.dart';
 
 const _genders = [
   (OnboardingDetailsStepGender.woman, 'onboarding.gender.woman'),
@@ -106,7 +108,7 @@ class _DetailsScreenState extends ConsumerState<DetailsScreen> with UiStateMixin
         ),
       ],
       children: [
-        OnboardingTitle(context.t('onboarding.details.title'), context.t('onboarding.details.body')),
+        OnboardingTitle(context.t('onboarding.details.title'), context.t('onboarding.details.body'), icon: VIcons.sparkle),
         VibraFieldLabel(context.t('onboarding.name')),
         VibraTextField(
           key: const Key('ob-name'),
@@ -133,7 +135,7 @@ class _DetailsScreenState extends ConsumerState<DetailsScreen> with UiStateMixin
           ],
         ),
         const SizedBox(height: 16),
-        Text(context.t('onboarding.details.privacy'), style: VibraType.caption.copyWith(color: c.muted, fontWeight: FontWeight.w400)),
+        IconText(VIcons.lock, context.t('onboarding.details.privacy'), style: VibraType.caption.copyWith(color: c.muted, fontWeight: FontWeight.w400)),
       ],
     );
   }

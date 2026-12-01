@@ -47,7 +47,7 @@ class _PermissionsScreenState extends ConsumerState<PermissionsScreen> with UiSt
     final message = text != null && name.isNotEmpty
         ? text.replaceAll('{name}', name)
         : context.t(name.isEmpty ? 'onboarding.welcomeNoName' : 'onboarding.welcome', {'name': name});
-    VibraToast.show(context, message);
+    VibraToast.show(context, message, icon: VIcons.party);
     context.go('/');
   }
 
@@ -82,7 +82,7 @@ class _PermissionsScreenState extends ConsumerState<PermissionsScreen> with UiSt
           ),
         ),
         const SizedBox(height: 8),
-        OnboardingTitle(context.t('onboarding.permissions.title'), context.t('onboarding.permissions.body')),
+        OnboardingTitle(context.t('onboarding.permissions.title'), context.t('onboarding.permissions.body'), icon: VIcons.bell),
         const SizedBox(height: 16),
         for (final key in ['messages', 'requests', 'likes'])
           Padding(

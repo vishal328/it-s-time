@@ -27,6 +27,7 @@ import '../../explore/data/posts_controller.dart';
 import '../../explore/presentation/explore_screen.dart';
 import '../../explore/presentation/post_card.dart';
 import '../../../core/ui/empty_state.dart';
+import '../../../core/ui/icon_text.dart';
 
 /// Shows a refused edit once (offline edits the server turned down).
 void showRefused(BuildContext context, WidgetRef ref, MeView? v) {
@@ -364,7 +365,7 @@ class _MyPosts extends ConsumerWidget {
               GestureDetector(
                 key: const Key('my-saved'),
                 onTap: () => context.push(savedRoute),
-                child: Text(context.t('profile.saved'), style: VibraType.bodySmall.copyWith(color: c.primary, fontWeight: FontWeight.w800)),
+                child: IconText(VIcons.save, context.t('profile.saved'), style: VibraType.bodySmall.copyWith(color: c.primary, fontWeight: FontWeight.w800)),
               ),
               const SizedBox(width: 16),
               GestureDetector(
@@ -434,7 +435,7 @@ class _Activity extends ConsumerWidget {
                       height: 36,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(color: AppColors.achievementTint, borderRadius: BorderRadius.circular(11)),
-                      child: const Text('🏆', style: VibraType.headline),
+                      child: const VIcon(VIcons.trophy, size: 20, color: AppColors.achievementIcon),
                     ),
                     const SizedBox(width: 14),
                     Expanded(child: Text(context.t('achievements.title'), style: VibraType.bodyStrong.copyWith(color: c.ink))),

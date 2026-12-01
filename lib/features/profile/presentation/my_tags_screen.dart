@@ -19,6 +19,7 @@ import '../../../core/ui/vibra_toast.dart';
 import '../../tags/data/tag_catalog_repository.dart';
 import '../data/me_controller.dart';
 import '../../../core/ui/ui_state.dart';
+import '../../../core/ui/icon_text.dart';
 
 class MyTagsScreen extends ConsumerWidget {
   const MyTagsScreen({super.key});
@@ -105,12 +106,10 @@ class _CategoryBox extends StatelessWidget {
                 const SizedBox(height: 6),
                 Text(cat.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: VibraType.label.copyWith(color: c.ink, fontWeight: FontWeight.w800, height: 1.2)),
                 const Spacer(),
-                Text(
-                  cat.isPrivate
-                      ? context.t('profile.privateCount', {'n': '${cat.tags.length}'})
-                      : context.t('profile.tagCount', {'n': '${cat.tags.length}'}),
-                  style: VibraType.caption.copyWith(color: c.muted),
-                ),
+                if (cat.isPrivate)
+                  IconText(VIcons.lock, context.t('profile.privateCount', {'n': '${cat.tags.length}'}), style: VibraType.caption.copyWith(color: c.muted))
+                else
+                  Text(context.t('profile.tagCount', {'n': '${cat.tags.length}'}), style: VibraType.caption.copyWith(color: c.muted)),
               ],
             ),
             if (count > 0)

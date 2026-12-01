@@ -210,7 +210,7 @@ class _ComponentGalleryState extends State<ComponentGallery> with UiStateMixin {
               VibraButton(
                 label: context.t('gallery.sample.showToast'),
                 variant: VibraButtonVariant.white,
-                onPressed: () => VibraToast.show(context, context.t('gallery.sample.toast')),
+                onPressed: () => VibraToast.show(context, context.t('gallery.sample.toast'), icon: VIcons.sparkle),
               ),
             ),
             _section(

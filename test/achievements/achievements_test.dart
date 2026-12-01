@@ -47,7 +47,7 @@ void main() {
     expect(find.text('1 of 3 unlocked'), findsOneWidget);
     expect(find.byKey(const Key('badge-art-first-hello-on')), findsOneWidget);
     expect(find.byKey(const Key('badge-art-first-post-off')), findsOneWidget);
-    expect(find.text('✅ Unlocked'), findsOneWidget);
+    expect(find.textContaining('Unlocked'), findsOneWidget);
     expect(find.text('7/20'), findsOneWidget);
   });
 

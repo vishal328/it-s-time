@@ -24,6 +24,7 @@ import '../../tags/data/tag_catalog_repository.dart';
 import '../data/discover_controller.dart';
 import '../data/discover_filters.dart';
 import '../../../core/ui/ui_state.dart';
+import '../../../core/ui/icon_text.dart';
 
 const _countDelay = Duration(milliseconds: 300);
 
@@ -204,10 +205,17 @@ class _DiscoverFilterSheetState extends ConsumerState<DiscoverFilterSheet> with 
                     VibraChip(
                       key: const Key('filter-worldwide'),
                       label: context.t('filter.worldwide'),
+                      icon: const VIcon(VIcons.globe, size: 16),
                       selected: !d.nearby && d.countries.isEmpty,
                       onTap: () => _set(d.worldwide()),
                     ),
-                    VibraChip(key: const Key('filter-nearby'), label: context.t('filter.nearby'), selected: d.nearby, onTap: _nearby),
+                    VibraChip(
+                      key: const Key('filter-nearby'),
+                      label: context.t('filter.nearby'),
+                      icon: const VIcon(VIcons.pin, size: 16),
+                      selected: d.nearby,
+                      onTap: _nearby,
+                    ),
                   ],
                 ),
                 const SizedBox(height: 8),
@@ -270,7 +278,8 @@ class _DiscoverFilterSheetState extends ConsumerState<DiscoverFilterSheet> with 
                 ),
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
-                  child: Text(
+                  child: IconText(
+                    VIcons.lock,
                     context.t('filter.orientationNote'),
                     style: VibraType.micro.copyWith(color: c.muted, fontWeight: FontWeight.w600),
                   ),

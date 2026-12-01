@@ -2,7 +2,7 @@
 // your avatar and name with the audience (Everyone, Followers, Only me); the text with its count
 // against the admin's length; the photos (up to the admin's number, made WebP by F-09) and the
 // hashtags found in the text; Add photo and Add hashtags (tags seen in Explore, as suggestions).
-// Location and emoji come later.
+// Location comes later.
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -147,7 +147,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> with UiStat
     try {
       await ref.read(postActionsProvider).publish(text: _text.text, paths: List.of(_photos), audience: _audience);
       if (!mounted) return;
-      VibraToast.show(context, context.t('compose.posted'));
+      VibraToast.show(context, context.t('compose.posted'), icon: VIcons.party);
       Navigator.of(context).pop();
     } on ApiException catch (e) {
       if (mounted) VibraToast.show(context, _errorText(e.code));
@@ -297,7 +297,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> with UiStat
                       children: [
                         _Row(
                           key: const Key('compose-add-photo'),
-                          emoji: '🖼️',
+                          icon: VIcons.image,
                           tint: AppColors.sysCommonBg,
                           label: context.t('compose.addPhoto'),
                           value: _photos.isEmpty ? null : '${_photos.length}/${limits.maxImages}',
@@ -306,7 +306,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> with UiStat
                         Divider(height: 1, thickness: 1, color: c.rowDivider),
                         _Row(
                           key: const Key('compose-add-tags'),
-                          emoji: '#️⃣',
+                          icon: VIcons.hash,
                           tint: c.lav,
                           label: context.t('compose.addHashtags'),
                           value: tags.isEmpty ? null : '${tags.length}',
@@ -325,10 +325,10 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> with UiStat
   }
 }
 
-/// .mi: a tinted emoji square, the label, and a value with a chevron.
+/// .mi: a tinted icon square, the label, and a value with a chevron.
 class _Row extends StatelessWidget {
-  const _Row({super.key, required this.emoji, required this.tint, required this.label, this.value, this.onTap});
-  final String emoji;
+  const _Row({super.key, required this.icon, required this.tint, required this.label, this.value, this.onTap});
+  final VIconData icon;
   final Color tint;
   final String label;
   final String? value;
@@ -348,7 +348,7 @@ class _Row extends StatelessWidget {
               height: 36,
               alignment: Alignment.center,
               decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(11)),
-              child: Text(emoji, style: VibraType.headline),
+              child: VIcon(icon, size: 19, color: c.ink),
             ),
             const SizedBox(width: 14),
             Expanded(

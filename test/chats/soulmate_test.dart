@@ -90,7 +90,7 @@ void main() {
     socket.push('soulmate.letter', {'chatId': chatId, 'letters': 3, 'letter': 'U', 'key': 'three-days'});
     await settle(tester);
     expect(lit(tester), [0, 1, 2]);
-    expect(find.text('✨ Letter "U" unlocked!'), findsOneWidget);
+    expect(find.textContaining('Letter "U" unlocked!'), findsOneWidget);
   });
 
   testWidgets('S13: all 8 says You are SOULMATES; the finale row follows the last letter', (tester) async {
@@ -100,10 +100,10 @@ void main() {
       {...msg('5', ''), 'senderId': null, 'kind': 'system', 'text': 'soulmate:8'},
     ];
     await openChat(tester, server);
-    expect(find.text('💞 You are SOULMATES'), findsOneWidget);
-    expect(find.text('✨ Letter "E" unlocked!'), findsOneWidget);
-    final letter = tester.getTopLeft(find.text('✨ Letter "E" unlocked!')).dy;
-    final finale = tester.getTopLeft(find.text('💞 You are now SOULMATES!')).dy;
+    expect(find.textContaining('You are SOULMATES'), findsOneWidget);
+    expect(find.textContaining('Letter "E" unlocked!'), findsOneWidget);
+    final letter = tester.getTopLeft(find.textContaining('Letter "E" unlocked!')).dy;
+    final finale = tester.getTopLeft(find.textContaining('You are now SOULMATES!')).dy;
     expect(finale, greaterThan(letter));
   });
 

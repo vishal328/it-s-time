@@ -178,7 +178,7 @@ class _Row extends ConsumerWidget {
   const _Row(this.n);
   final AppNotification n;
 
-  static const _emoji = {'visitors': '👀', 'likes': '❤️', 'activity': '💬', 'follows': '➕'};
+  static const _icon = {'visitors': VIcons.eye, 'likes': VIcons.heartF, 'activity': VIcons.comment, 'follows': VIcons.plus};
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -233,7 +233,7 @@ class _Row extends ConsumerWidget {
                         height: 48,
                         alignment: Alignment.center,
                         decoration: const BoxDecoration(gradient: AppColors.gradient, shape: BoxShape.circle),
-                        child: const Text('📣', style: VibraType.headline),
+                        child: VIcon(VIcons.megaphone, size: 22, color: c.onPrimary),
                       )
                     else
                       VibraAvatar(AvatarConfig.fromJson(n.actor!.avatar.toJson()), size: 48),
@@ -249,7 +249,7 @@ class _Row extends ConsumerWidget {
                           shape: BoxShape.circle,
                           boxShadow: [BoxShadow(color: c.shadow, blurRadius: 4, offset: const Offset(0, 1))],
                         ),
-                        child: Text(_emoji[n.category.value] ?? '🔔', style: VibraType.micro),
+                        child: VIcon(_icon[n.category.value] ?? VIcons.bell, size: 12, color: c.primary),
                       ),
                     ),
                   ],

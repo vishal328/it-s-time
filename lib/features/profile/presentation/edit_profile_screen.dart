@@ -19,6 +19,7 @@ import '../../avatar/vibra_avatar.dart';
 import '../data/countries_repository.dart';
 import '../data/me_controller.dart';
 import '../../../core/ui/ui_state.dart';
+import '../../../core/ui/icon_text.dart';
 
 class EditProfileScreen extends ConsumerStatefulWidget {
   const EditProfileScreen({super.key});
@@ -166,7 +167,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> with UiSt
                   VibraFieldLabel(context.t('profile.tags')),
                   _ManageTagsRow(count: me.tagIds.length),
                   const SizedBox(height: 18),
-                  Text(context.t('profile.edit.privacy'), style: VibraType.caption.copyWith(color: c.muted, fontWeight: FontWeight.w400)),
+                  IconText(VIcons.lock, context.t('profile.edit.privacy'), style: VibraType.caption.copyWith(color: c.muted, fontWeight: FontWeight.w400)),
                 ],
               ),
             ),
@@ -201,7 +202,7 @@ class _ManageTagsRow extends StatelessWidget {
               height: 36,
               decoration: BoxDecoration(color: c.lav, borderRadius: BorderRadius.circular(11)),
               alignment: Alignment.center,
-              child: Text('🏷️', style: VibraType.headline),
+              child: VIcon(VIcons.tag, size: 19, color: c.primary),
             ),
             const SizedBox(width: 14),
             Expanded(child: Text(context.t('profile.manageTags'), style: VibraType.bodyStrong.copyWith(color: c.ink))),

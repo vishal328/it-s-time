@@ -80,6 +80,24 @@ abstract final class VIcons {
   /// The Apple logo for "Continue with Apple" (Apple's sign-in button guidelines).
   static const apple = VIconData('<path d="M16.37 12.54c-.02-2.3 1.88-3.4 1.97-3.46-1.07-1.57-2.74-1.78-3.33-1.8-1.42-.14-2.77.83-3.49.83-.72 0-1.83-.81-3.01-.79-1.55.02-2.98.9-3.77 2.29-1.61 2.79-.41 6.92 1.16 9.18.77 1.11 1.68 2.35 2.88 2.31 1.16-.05 1.59-.75 2.99-.75 1.39 0 1.79.75 3.01.72 1.24-.02 2.03-1.13 2.79-2.24.88-1.29 1.24-2.53 1.26-2.6-.03-.01-2.42-.93-2.46-3.69zM14.07 5.79c.64-.77 1.07-1.85.95-2.92-.92.04-2.03.61-2.69 1.38-.59.68-1.11 1.77-.97 2.82 1.02.08 2.07-.52 2.71-1.28z"/>', 0, filled: true);
   static const download = VIconData('<path d="M12 4v11M7 10l5 5 5-5M4 20h16"/>', 2, filled: false);
+
+  /// No-emoji UI (drawn for the app in the set's style: 24 px grid, 2 px round stroke).
+  static const mail = VIconData('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/>', 2, filled: false);
+  static const rocket = VIconData('<path d="M12 15 9 12c1-4.2 3.6-7.6 9-9 0 5.4-3.4 8-6 9z"/><path d="M9 12H5.5L7.5 8H11M12 15v3.5l4-2V13"/><path d="M6.5 16.5C5 18 5 20 5 20s2 0 3.5-1.5"/>', 2, filled: false, );
+  static const party = VIconData('<path d="M4 20 8.5 8.5l7 7z"/><path d="M13.5 5.5c.8-.9.8-2 .8-2M18 9.6c1.4-.6 2.6-.4 2.6-.4M16 3.6l.5 1.6M19.3 6.2l1.4-.6M14.5 9 18.5 5"/>', 2, filled: false, );
+  static const trophy = VIconData('<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5.5a2.5 2.5 0 0 0 2.6 3.9M16 6h2.5a2.5 2.5 0 0 1-2.6 3.9M12 13v4M8.5 21h7M9.5 17h5v4h-5z"/>', 2, filled: false, );
+  static const bolt = VIconData('<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>', 2, filled: false);
+  static const target = VIconData('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>', 2, filled: false, );
+  static const wave = VIconData('<path d="M8 13V6.5a1.5 1.5 0 0 1 3 0V11M11 11V5a1.5 1.5 0 0 1 3 0v6M14 11V6.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-.4a6 6 0 0 1-4.8-2.4l-2.2-2.9a1.5 1.5 0 0 1 2.3-1.9L8 16"/>', 2, filled: false, );
+  static const pushpin = VIconData('<path d="M9 3h6M10 3v6l-3 4h10l-3-4V3M12 13v8"/>', 2, filled: false);
+  static const bulb = VIconData('<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>', 2, filled: false, );
+  static const music = VIconData('<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>', 2, filled: false, );
+  static const plane = VIconData('<path d="M21 15.5v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0v5l-8 5v2l8-2.5V18l-2.5 2v1.5L12 20.5l3.5 1V20L13 18v-5z"/>', 2, filled: false, );
+  static const megaphone = VIconData('<path d="M4 10v4h3l8 5V5l-8 5z"/><path d="M18.5 9a4 4 0 0 1 0 6M7 14l1.5 5.5"/>', 2, filled: false);
+  static const hearts = VIconData('<path d="M10 17.5s-6-3.6-7.4-7.3C1.7 7.6 3.6 5 6.2 5c1.6 0 2.9 1 3.8 2.4"/><path d="M15 20s-5-3-6.2-6.3C8 11.4 9.6 9.2 11.8 9.2c1.3 0 2.4.8 3.2 2 .8-1.2 1.9-2 3.2-2 2.2 0 3.8 2.2 3 4.5C20 17 15 20 15 20z"/>', 2, filled: false, );
+  static const female = VIconData('<circle cx="12" cy="9" r="5"/><path d="M12 14v7M9 18h6"/>', 2, filled: false);
+  static const male = VIconData('<circle cx="10" cy="14" r="5"/><path d="M13.5 10.5 20 4M15 4h5v5"/>', 2, filled: false);
+  static const transgender = VIconData('<circle cx="12" cy="12" r="4"/><path d="m15 9 5-5M16 4h4v4M12 16v5M9.5 19h5M9 9 4 4M4 8V4h4M5.5 8.5 8.5 5.5"/>', 2, filled: false, );
 }
 
 class VIcon extends StatelessWidget {

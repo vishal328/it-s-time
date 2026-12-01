@@ -105,7 +105,7 @@ class _AvatarStepScreenState extends ConsumerState<AvatarStepScreen> with Single
         ),
       ],
       children: [
-        OnboardingTitle(context.t('onboarding.avatar.title'), context.t('onboarding.avatar.body')),
+        OnboardingTitle(context.t('onboarding.avatar.title'), context.t('onboarding.avatar.body'), icon: VIcons.dice),
         const SizedBox(height: 30),
         Center(
           child: avatar == null

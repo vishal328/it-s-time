@@ -110,9 +110,9 @@ void main() {
     expect(find.byKey(const Key('match-searching')), findsOneWidget);
     expect(find.text('Finding someone to vibe with…'), findsOneWidget);
     await finishSearch(tester);
-    expect(find.text("It's a match! ✨"), findsOneWidget);
+    expect(find.textContaining("It's a match!"), findsOneWidget);
     expect(find.text('Leela, 24'), findsOneWidget);
-    expect(find.text('🎯 1 tag in common'), findsOneWidget);
+    expect(find.textContaining('1 tag in common'), findsOneWidget);
     expect(find.text('Pop'), findsOneWidget);
     expect(match.paths, ['/match/vibe']);
     await tapKey(tester, 'match-skip');

@@ -127,7 +127,7 @@ void main() {
 
     // S02 · details.
     expect(find.byType(DetailsScreen), findsOneWidget);
-    expect(find.text("Let's set you up ✨"), findsOneWidget);
+    expect(find.textContaining("Let's set you up"), findsOneWidget);
     expect(find.text('1/4'), findsOneWidget);
     expect(find.byKey(const Key('progress-1-on')), findsOneWidget);
     expect(find.byKey(const Key('progress-2-off')), findsOneWidget);
@@ -196,7 +196,7 @@ void main() {
     await tapKey(tester, 'ob-not-now');
     expect(find.byType(HomeShell), findsOneWidget);
     // The admin's welcome text, with the name.
-    expect(find.text('Welcome to Vibra, Aarav! 🎉'), findsOneWidget);
+    expect(find.textContaining('Welcome to Vibra, Aarav!'), findsOneWidget);
     await tester.pump(const Duration(seconds: 3));
   });
 

@@ -227,7 +227,7 @@ class _Challenges extends ConsumerWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                   child: Row(
                     children: [
-                      const Text('🏆', style: VibraType.titleMedium),
+                      const VIcon(VIcons.trophy, size: 26, color: AppColors.achievementIcon),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(

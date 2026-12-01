@@ -29,6 +29,7 @@ import '../discover/data/discover_filters.dart';
 import '../discover/presentation/discover_filter_sheet.dart';
 import '../profile/data/me_controller.dart';
 import '../../core/ui/ui_state.dart';
+import '../../../core/ui/icon_text.dart';
 
 enum MatchMode { vibe, tags }
 
@@ -142,7 +143,11 @@ class _MatchScreenState extends ConsumerState<MatchScreen> with TickerProviderSt
                       ),
                     ),
                     const SizedBox(width: 12),
-                    Text(title, style: VibraType.titleSmall.copyWith(color: c.onPrimary)),
+                    IconText(
+                      widget.mode == MatchMode.vibe ? VIcons.bolt : VIcons.target,
+                      title,
+                      style: VibraType.titleSmall.copyWith(color: c.onPrimary),
+                    ),
                   ],
                 ),
               ),
@@ -272,7 +277,7 @@ class _MatchScreenState extends ConsumerState<MatchScreen> with TickerProviderSt
             child: Column(
               children: [
                 const SizedBox(height: 6),
-                Text(context.t('match.found'), style: VibraType.titleMedium.copyWith(color: c.onPrimary)),
+                IconText(VIcons.sparkle, context.t('match.found'), trailing: true, style: VibraType.titleMedium.copyWith(color: c.onPrimary)),
                 Text(
                   context.t(widget.mode == MatchMode.tags ? 'match.foundTags' : 'match.foundVibe'),
                   style: VibraType.note.copyWith(color: c.onPrimary.withValues(alpha: .75)),
@@ -348,17 +353,14 @@ class _MatchScreenState extends ConsumerState<MatchScreen> with TickerProviderSt
                         ),
                       ],
                       const SizedBox(height: 14),
-                      Text(
-                        common.isEmpty
-                            ? context.t('match.sayHiFind')
-                            : common.length == 1
-                            ? context.t('match.commonOne')
-                            : context.t('match.common', {'n': '${common.length}'}),
-                        style: VibraType.bodySmall.copyWith(
-                          color: common.isEmpty ? c.muted : AppColors.commonCardText,
-                          fontWeight: FontWeight.w800,
+                      if (common.isEmpty)
+                        Text(context.t('match.sayHiFind'), style: VibraType.bodySmall.copyWith(color: c.muted, fontWeight: FontWeight.w800))
+                      else
+                        IconText(
+                          VIcons.target,
+                          common.length == 1 ? context.t('match.commonOne') : context.t('match.common', {'n': '${common.length}'}),
+                          style: VibraType.bodySmall.copyWith(color: AppColors.commonCardText, fontWeight: FontWeight.w800),
                         ),
-                      ),
                       const SizedBox(height: 8),
                       Wrap(
                         alignment: WrapAlignment.center,

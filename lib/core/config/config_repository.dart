@@ -31,7 +31,7 @@ final PublicConfig kDefaultConfig = PublicConfig.fromJson(const {
     'minAge': 18,
     'minTags': 3,
     'vibeHours': 24,
-    'welcomeText': {'en': 'Welcome to Vibra, {name}! 🎉'},
+    'welcomeText': {'en': 'Welcome to Vibra, {name}!'},
     'vibes': <Object?>[],
   },
   'legal': {
@@ -41,6 +41,7 @@ final PublicConfig kDefaultConfig = PublicConfig.fromJson(const {
     'supportUrl': 'https://vibra.app/support',
   },
   'chat': {
+    // emoji-ok: the reaction set is chat content people send, not UI.
     'reactions': ['❤️', '😂', '😮', '😢', '🙏', '👍'],
   },
   'posts': {'maxImages': 4, 'maxLength': 1000, 'maxHashtags': 10},

@@ -1,8 +1,9 @@
-// Gender badge (.gender): 18 px rounded square with ♀ (f), ♂ (m) or ⚧ (n). Used on S07 and S06.
+// Gender badge (.gender): 18 px rounded square with the female, male or transgender sign (icons, no
+// emoji). Used on S07 and S06.
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
-import '../theme/vibra_typography.dart';
+import 'vibra_icons.dart';
 
 class GenderSign extends StatelessWidget {
   const GenderSign(this.g, {super.key});
@@ -22,10 +23,7 @@ class GenderSign extends StatelessWidget {
       height: 18,
       alignment: Alignment.center,
       decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(6)),
-      child: Text(
-        const {'f': '♀', 'm': '♂', 'n': '⚧'}[g]!,
-        style: VibraType.micro.copyWith(color: fg, fontWeight: FontWeight.w900),
-      ),
+      child: VIcon(const {'f': VIcons.female, 'm': VIcons.male, 'n': VIcons.transgender}[g]!, size: 13, color: fg),
     );
   }
 }

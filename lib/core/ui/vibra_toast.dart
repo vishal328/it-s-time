@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/vibra_typography.dart';
+import 'icon_text.dart';
+import 'vibra_icons.dart';
 
 abstract final class VibraToast {
   static OverlayEntry? _entry;
@@ -13,11 +15,12 @@ abstract final class VibraToast {
 
   static const duration = Duration(milliseconds: 1800);
 
-  static void show(BuildContext context, String message) {
+  /// [icon]: shown before the text (where the prototype had an emoji).
+  static void show(BuildContext context, String message, {VIconData? icon}) {
     final overlay = Overlay.maybeOf(context, rootOverlay: true);
     if (overlay == null) return;
     hide();
-    _entry = OverlayEntry(builder: (_) => _ToastView(message: message));
+    _entry = OverlayEntry(builder: (_) => _ToastView(message: message, icon: icon));
     overlay.insert(_entry!);
     _timer = Timer(duration, hide);
   }
@@ -31,8 +34,9 @@ abstract final class VibraToast {
 }
 
 class _ToastView extends StatelessWidget {
-  const _ToastView({required this.message});
+  const _ToastView({required this.message, this.icon});
   final String message;
+  final VIconData? icon;
 
   @override
   Widget build(BuildContext context) {
@@ -57,7 +61,9 @@ class _ToastView extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
                   decoration: BoxDecoration(color: c.toast, borderRadius: BorderRadius.circular(14)),
-                  child: Text(message, style: VibraType.label.copyWith(color: c.onPrimary)),
+                  child: icon == null
+                      ? Text(message, style: VibraType.label.copyWith(color: c.onPrimary))
+                      : IconText(icon!, message, style: VibraType.label.copyWith(color: c.onPrimary)),
                 ),
               ),
             ),

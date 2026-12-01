@@ -163,7 +163,7 @@ Future<void> _save(BuildContext context, WidgetRef ref, Post p) async {
   try {
     final saving = !p.saved;
     await ref.read(postOverridesProvider.notifier).save(p);
-    if (context.mounted) VibraToast.show(context, context.t(saving ? 'posts.saved' : 'posts.unsaved'));
+    if (context.mounted) VibraToast.show(context, context.t(saving ? 'posts.saved' : 'posts.unsaved'), icon: saving ? VIcons.save : null);
   } on ApiException catch (_) {
     if (context.mounted) VibraToast.show(context, context.t('posts.actionError'));
   }

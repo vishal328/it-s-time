@@ -7,6 +7,8 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/vibra_typography.dart';
 import '../../../core/ui/vibra_sub_header.dart';
+import '../../../core/ui/icon_text.dart';
+import '../../../core/ui/vibra_icons.dart';
 
 class OnboardingShell extends StatelessWidget {
   const OnboardingShell({super.key, this.step, this.onBack, required this.children, required this.footer});
@@ -99,8 +101,11 @@ class _Progress extends StatelessWidget {
 
 /// .ob-title (27/800) and the muted line under it.
 class OnboardingTitle extends StatelessWidget {
-  const OnboardingTitle(this.title, this.subtitle, {super.key});
+  const OnboardingTitle(this.title, this.subtitle, {super.key, this.icon});
   final String title, subtitle;
+
+  /// After the title (where the prototype had an emoji).
+  final VIconData? icon;
 
   @override
   Widget build(BuildContext context) {
@@ -109,7 +114,10 @@ class OnboardingTitle extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 20),
-        Text(title, style: VibraType.onboardingTitle.copyWith(color: c.ink)),
+        if (icon == null)
+          Text(title, style: VibraType.onboardingTitle.copyWith(color: c.ink))
+        else
+          IconText(icon!, title, trailing: true, style: VibraType.onboardingTitle.copyWith(color: c.ink), iconColor: c.primary),
         const SizedBox(height: 6),
         Text(subtitle, style: VibraType.bodyLarge.copyWith(color: c.muted)),
       ],

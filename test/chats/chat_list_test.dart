@@ -274,7 +274,7 @@ void main() {
     expect(find.text('3 new'), findsOneWidget);
     expect(find.byKey(const Key('chat-pinned')), findsOneWidget);
     expect(find.text('You: Where are you from?'), findsOneWidget);
-    expect(find.text('📷 Photo'), findsOneWidget);
+    expect(find.textContaining('Photo'), findsOneWidget);
     expect(find.byKey(Key('chat-unread-${uid(102)}')), findsOneWidget);
     final leela = tester.getTopLeft(find.text('Leela')).dy;
     expect(leela, lessThan(tester.getTopLeft(find.text('Omar')).dy));

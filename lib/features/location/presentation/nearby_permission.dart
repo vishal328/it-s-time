@@ -12,6 +12,7 @@ import '../../../core/ui/vibra_sheet.dart';
 import '../../../core/ui/vibra_toast.dart';
 import '../data/location_source.dart';
 import '../data/nearby_location.dart';
+import '../../../core/ui/vibra_icons.dart';
 
 /// Shares the coarse location for Nearby, explaining first when the system has not said yes yet.
 /// True when Nearby can be used.
@@ -65,8 +66,8 @@ class _AllowLocation extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // The prototype's 48 px pin is an emoji, like the vibe emojis (not an icon).
-        const Text('📍', textAlign: TextAlign.center, style: VibraType.emojiHero),
+        // The prototype's 48 px pin (an icon, no emoji).
+        Center(child: VIcon(VIcons.pin, size: 48, color: context.colors.primary)),
         Text(
           context.t('location.allow.title'),
           textAlign: TextAlign.center,

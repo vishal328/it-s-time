@@ -32,6 +32,7 @@ import '../data/outbox.dart';
 import '../data/voice.dart';
 import 'soulmate_widgets.dart';
 import '../../../core/ui/ui_state.dart';
+import '../../../core/ui/icon_text.dart';
 
 String chatRoute(String chatId) => '/chats/$chatId';
 
@@ -176,11 +177,12 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> with Ui
             shrinkWrap: true,
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
             children: [
-              if (iAsked) _Sys(context.t('conversation.requestSent'), key: const Key('request-sent')),
+              if (iAsked) _Sys(context.t('conversation.requestSent'), icon: VIcons.mail, key: const Key('request-sent')),
               for (final b in bubbles)
                 if (b.kind == ChatMessageKind.system)
                   // The list is upside down: the finale goes under its letter.
-                  for (final (i, text) in soulmateSysTexts(context, b.text).reversed.indexed) _Sys(text, key: Key('sys-${b.key}-$i'))
+                  for (final (i, (icon, text)) in soulmateSysTexts(context, b.text).reversed.indexed)
+                    _Sys(text, icon: icon, key: Key('sys-${b.key}-$i'))
                 else
                   _BubbleView(
                     bubble: b,
@@ -198,11 +200,12 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> with Ui
                 if (tags.isNotEmpty)
                   _Sys(
                     context.t('conversation.bothLike', {'tags': tags.join(', ')}),
+                    icon: VIcons.target,
                     key: const Key('both-like'),
                     background: AppColors.sysCommonBg,
                     color: AppColors.sysCommonText,
                   ),
-                _Sys(context.t('conversation.beKind')),
+                _Sys(context.t('conversation.beKind'), icon: VIcons.heartF),
               ],
             ],
           ),
@@ -476,10 +479,10 @@ class _Header extends ConsumerWidget {
   Future<void> _more(BuildContext context, WidgetRef ref, ChatDetail d) async {
     final n = ref.read(conversationProvider(chatId).notifier);
     final error = context.t('conversation.error');
-    Future<void> run(Future<void> Function() action, String? done) async {
+    Future<void> run(Future<void> Function() action, String? done, {VIconData? icon}) async {
       try {
         await action();
-        if (done != null && context.mounted) VibraToast.show(context, done);
+        if (done != null && context.mounted) VibraToast.show(context, done, icon: icon);
       } on ApiException catch (_) {
         if (context.mounted) VibraToast.show(context, error);
       }
@@ -533,6 +536,7 @@ class _Header extends ConsumerWidget {
         await run(
           () => n.patch(ChatPatch(mute: mute)),
           context.t(mute == ChatPatchMute.off ? 'conversation.unmuted' : 'conversation.muted'),
+          icon: mute == ChatPatchMute.off ? null : VIcons.bellOff,
         );
       case 'delete':
         final done = context.t('conversation.deleted');
@@ -552,9 +556,12 @@ class _Header extends ConsumerWidget {
 
 /// .sys: a centred note (12/700 on lavender).
 class _Sys extends StatelessWidget {
-  const _Sys(this.text, {super.key, this.background, this.color});
+  const _Sys(this.text, {super.key, this.background, this.color, this.icon});
   final String text;
   final Color? background, color;
+
+  /// Before the text (where the prototype had an emoji).
+  final VIconData? icon;
 
   @override
   Widget build(BuildContext context) {
@@ -564,11 +571,18 @@ class _Sys extends StatelessWidget {
         margin: const EdgeInsets.symmetric(vertical: 8),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
         decoration: BoxDecoration(color: background ?? c.lav2, borderRadius: BorderRadius.circular(10)),
-        child: Text(
-          text,
-          textAlign: TextAlign.center,
-          style: VibraType.caption.copyWith(color: color ?? AppColors.sysText, fontWeight: FontWeight.w700),
-        ),
+        child: icon == null
+            ? Text(
+                text,
+                textAlign: TextAlign.center,
+                style: VibraType.caption.copyWith(color: color ?? AppColors.sysText, fontWeight: FontWeight.w700),
+              )
+            : IconText(
+                icon!,
+                text,
+                textAlign: TextAlign.center,
+                style: VibraType.caption.copyWith(color: color ?? AppColors.sysText, fontWeight: FontWeight.w700),
+              ),
       ),
     );
   }
@@ -880,7 +894,8 @@ class _HiButtonState extends ConsumerState<HiButton> with UiStateMixin {
           decoration: BoxDecoration(color: c.lav2, borderRadius: BorderRadius.circular(10)),
           child: _busy
               ? const SizedBox(width: 24, child: VibraLoader(size: 18))
-              : Text(
+              : IconText(
+                  VIcons.wave,
                   context.t('discover.hi'),
                   style: VibraType.bodySmall.copyWith(color: c.primary, fontWeight: FontWeight.w800),
                 ),
@@ -983,12 +998,10 @@ class _QuoteView extends ConsumerWidget {
             who,
             style: VibraType.caption.copyWith(color: fg, fontWeight: FontWeight.w800),
           ),
-          Text(
-            text,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: VibraType.bodySmall.copyWith(color: fg.withValues(alpha: .85)),
-          ),
+          if (quote.kind == 'image')
+            IconText(VIcons.camera, text, maxLines: 2, overflow: TextOverflow.ellipsis, style: VibraType.bodySmall.copyWith(color: fg.withValues(alpha: .85)))
+          else
+            Text(text, maxLines: 2, overflow: TextOverflow.ellipsis, style: VibraType.bodySmall.copyWith(color: fg.withValues(alpha: .85))),
         ],
       ),
     );
@@ -1030,12 +1043,10 @@ class _ReplyBar extends ConsumerWidget {
                   context.t('conversation.replyingTo', {'name': who}),
                   style: VibraType.caption.copyWith(color: c.primary, fontWeight: FontWeight.w800),
                 ),
-                Text(
-                  text,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: VibraType.bodySmall.copyWith(color: c.muted),
-                ),
+                if (bubble.kind == ChatMessageKind.image)
+                  IconText(VIcons.camera, text, maxLines: 1, overflow: TextOverflow.ellipsis, style: VibraType.bodySmall.copyWith(color: c.muted))
+                else
+                  Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: VibraType.bodySmall.copyWith(color: c.muted)),
               ],
             ),
           ),

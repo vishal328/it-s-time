@@ -115,8 +115,8 @@ void main() {
     final r = await openConversation(tester, server: server);
     expect(find.text('Leela'), findsOneWidget);
     expect(find.text('Last seen recently'), findsOneWidget);
-    expect(find.text('💜 Be kind & stay safe'), findsOneWidget);
-    expect(find.text('🎯 You both like: Pop, Rock'), findsOneWidget);
+    expect(find.textContaining('Be kind & stay safe'), findsOneWidget);
+    expect(find.textContaining('You both like: Pop, Rock'), findsOneWidget);
     expect(find.byKey(const Key('read-2')), findsOneWidget);
     expect(find.byKey(const Key('delivered-3')), findsOneWidget);
     // Opening it marks their message read.
@@ -177,7 +177,7 @@ void main() {
     await tapKey(tester, 'conversation-more');
     await tapKey(tester, 'more-mute');
     await tapKey(tester, 'mute-8h');
-    expect(find.text('Chat muted 🔕'), findsOneWidget);
+    expect(find.textContaining('Chat muted'), findsOneWidget);
     await tester.pump(const Duration(seconds: 2));
     await tapKey(tester, 'conversation-more');
     await tapKey(tester, 'more-delete');

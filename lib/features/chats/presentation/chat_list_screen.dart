@@ -28,6 +28,7 @@ import '../data/chats_controller.dart';
 import 'conversation_screen.dart';
 import 'soulmate_widgets.dart';
 import '../../../core/ui/ui_state.dart';
+import '../../../core/ui/icon_text.dart';
 
 /// Where a chat row goes: the conversation (S13).
 String chatRowRoute(ChatListItem c) => chatRoute(c.id);
@@ -197,6 +198,7 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> with UiStateMix
                         VibraChip(
                           key: const Key('chats-soulmates'),
                           label: context.t('chats.soulmates'),
+                          icon: const VIcon(VIcons.hearts, size: 16),
                           selected: _filter == 'soul',
                           onTap: () => ui.update(() => _filter = 'soul'),
                         ),
@@ -237,7 +239,7 @@ class _RequestsBanner extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             child: Row(
               children: [
-                const Text('📨', style: VibraType.titleMedium),
+                const VIcon(VIcons.mail, size: 24, color: AppColors.requestBannerText),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -303,13 +305,23 @@ class _ChatRow extends ConsumerWidget {
     final unread = chat.unreadCount > 0;
     final mine = last != null && last.state != null;
     String preview;
+    // The icon the prototype showed as an emoji (photo, voice note, "Say hi").
+    VIconData? previewIcon;
+    var iconAfter = false;
     if (last == null) {
-      preview = chat.status == ChatListItemStatus.request ? context.t('chats.requestSent') : context.t('chats.sayHi');
+      final request = chat.status == ChatListItemStatus.request;
+      preview = request ? context.t('chats.requestSent') : context.t('chats.sayHi');
+      if (!request) (previewIcon, iconAfter) = (VIcons.wave, true);
     } else {
       final text = switch (last.kind) {
         ChatListItemLastMessageKind.image => context.t('chats.photo'),
         ChatListItemLastMessageKind.voice => context.t('chats.voice'),
         _ => (last.text ?? '').replaceAll('\n', ' '),
+      };
+      previewIcon = switch (last.kind) {
+        ChatListItemLastMessageKind.image => VIcons.camera,
+        ChatListItemLastMessageKind.voice => VIcons.mic,
+        _ => null,
       };
       preview = mine ? context.t('chats.you', {'text': text}) : text;
     }
@@ -344,13 +356,17 @@ class _ChatRow extends ConsumerWidget {
                         if ((chat.soulmateLetters ?? 0) >= 8) ...[const SizedBox(width: 6), SoulBadge(key: Key('soul-badge-${chat.id}'))],
                         if (chat.pinned) ...[
                           const SizedBox(width: 6),
-                          Text(context.t('chats.pinned'), key: const Key('chat-pinned'), style: VibraType.caption),
+                          Semantics(
+                            label: context.t('chats.pinned'),
+                            child: VIcon(VIcons.pushpin, key: const Key('chat-pinned'), size: 14, color: c.muted),
+                          ),
                         ],
                       ],
                     ),
                     Padding(
                       padding: const EdgeInsets.only(top: 2),
-                      child: Text(
+                      child: (previewIcon == null ? Text.new : (String t, {TextStyle? style, int? maxLines, TextOverflow? overflow}) =>
+                          IconText(previewIcon!, t, trailing: iconAfter, style: style, maxLines: maxLines, overflow: overflow))(
                         preview,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,

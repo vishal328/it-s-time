@@ -30,6 +30,7 @@ import '../data/discover_controller.dart';
 import '../data/discover_filters.dart';
 import '../../match/match_screen.dart';
 import 'discover_filter_sheet.dart';
+import '../../../core/ui/icon_text.dart';
 
 class DiscoverScreen extends ConsumerWidget {
   const DiscoverScreen({super.key});
@@ -145,7 +146,8 @@ class DiscoverScreen extends ConsumerWidget {
                     onTap: () => context.push('/profile/tags'),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                      child: Text(
+                      child: IconText(
+                        VIcons.bulb,
                         context.t('discover.addTags'),
                         style: VibraType.caption.copyWith(color: c.muted, fontWeight: FontWeight.w700),
                       ),
@@ -207,6 +209,7 @@ class DiscoverScreen extends ConsumerWidget {
                     child: VibraButton(
                       key: const Key('discover-vibe-match'),
                       label: context.t('match.vibe'),
+                      icon: const VIcon(VIcons.bolt, size: 18),
                       variant: VibraButtonVariant.gradient,
                       small: true,
                       onPressed: () => context.push(matchRoute(MatchMode.vibe)),
@@ -217,6 +220,7 @@ class DiscoverScreen extends ConsumerWidget {
                     child: VibraButton(
                       key: const Key('discover-tag-match'),
                       label: context.t('match.tags'),
+                      icon: const VIcon(VIcons.target, size: 18),
                       variant: VibraButtonVariant.white,
                       small: true,
                       onPressed: () => context.push(matchRoute(MatchMode.tags)),
@@ -267,7 +271,8 @@ class _PersonRow extends ConsumerWidget {
     final p = person;
     final online = ref.watch(isOnlineProvider(p.id));
     final city = p.city;
-    final sub = nearby && city != null && city.isNotEmpty
+    final showCity = nearby && city != null && city.isNotEmpty;
+    final sub = showCity
         ? context.t('discover.city', {'city': city})
         : p.vibe != null
         ? '${p.vibe!.emoji} ${p.vibe!.label}'
@@ -304,17 +309,15 @@ class _PersonRow extends ConsumerWidget {
                   if (sub.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.only(top: 2),
-                      child: Text(
-                        sub,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: VibraType.bodySmall.copyWith(color: c.muted),
-                      ),
+                      child: showCity
+                          ? IconText(VIcons.pin, sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: VibraType.bodySmall.copyWith(color: c.muted))
+                          : Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: VibraType.bodySmall.copyWith(color: c.muted)),
                     ),
                   if (n > 0)
                     Padding(
                       padding: const EdgeInsets.only(top: 4),
-                      child: Text(
+                      child: IconText(
+                        VIcons.target,
                         n == 1 ? context.t('discover.commonOne') : context.t('discover.common', {'n': '$n'}),
                         style: VibraType.micro.copyWith(color: AppColors.commonCardText, fontWeight: FontWeight.w800),
                       ),

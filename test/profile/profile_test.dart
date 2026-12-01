@@ -202,7 +202,7 @@ void main() {
   testWidgets('S31: the category grid, the per-category limit, saving keeps other tags, visibility', (tester) async {
     final r = await openProfile(tester);
     await tapKey(tester, 'profile-tags-edit');
-    expect(find.text('🔒 Private · 1 tags'), findsOneWidget);
+    expect(find.textContaining('Private · 1 tags'), findsOneWidget);
     await tapKey(tester, 'cat-music');
     expect(find.text('1/2 selected'), findsOneWidget);
     await tapKey(tester, 'tag-11');

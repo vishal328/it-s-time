@@ -16,6 +16,7 @@ import '../../../core/ui/vibra_loader.dart';
 import '../../../core/ui/vibra_sub_header.dart';
 import '../../avatar/vibra_avatar.dart';
 import '../data/visitors_controller.dart';
+import '../../../core/ui/vibra_icons.dart';
 
 /// The S18 route for a tab.
 String visitorsRoute(VisitsKind kind) => kind == VisitsKind.viewedMe ? '/profile/visitors' : '/profile/views';
@@ -55,7 +56,7 @@ class VisitorsScreen extends ConsumerWidget {
                   child: Column(
                     key: const Key('visits-empty'),
                     children: [
-                      Text(context.t('visitors.emptyIcon'), style: VibraType.titleLarge.copyWith(color: c.ink)),
+                      VIcon(VIcons.eye, size: 32, color: c.ink),
                       const SizedBox(height: 8),
                       Text(
                         context.t(kind == VisitsKind.viewedMe ? 'visitors.emptyViewedMe' : 'visitors.emptyMyViews'),
