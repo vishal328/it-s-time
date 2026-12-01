@@ -12,6 +12,7 @@ import '../../core/ui/vibra_tab_bar.dart';
 import '../../core/providers.dart';
 import '../avatar/vibra_avatar.dart';
 import '../chats/data/chats_controller.dart';
+import '../chats/data/outbox.dart';
 import '../chats/presentation/chat_list_screen.dart';
 import '../discover/presentation/discover_screen.dart';
 import '../profile/data/me_controller.dart';
@@ -34,6 +35,8 @@ class HomeShell extends ConsumerWidget {
     final c = context.colors;
     final me = ref.watch(meProvider).value?.me;
     final chatOn = ref.watch(configProvider).value?.config.features['chat'] ?? true;
+    // The outbox sends what waited (also from before the app closed) as soon as Home is up.
+    if (chatOn) ref.watch(outboxProvider);
     final chatBadge = chatOn ? ref.watch(chatBadgeProvider) : 0;
     final pages = <Widget>[const DiscoverScreen(), if (chatOn) const ChatListScreen(), const MyProfileScreen()];
     final tab = ref.watch(homeTabProvider).clamp(0, pages.length - 1);

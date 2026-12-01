@@ -5123,6 +5123,109 @@
           "nextCursor"
         ]
       },
+      "ChatDetail": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "request",
+              "active",
+              "closed"
+            ]
+          },
+          "startedBy": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "other": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "handle": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "displayName": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "flag": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "avatar": {
+                "$ref": "#/components/schemas/Avatar"
+              }
+            },
+            "required": [
+              "id",
+              "handle",
+              "displayName",
+              "flag",
+              "avatar"
+            ]
+          },
+          "pinned": {
+            "type": "boolean"
+          },
+          "mutedUntil": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "canSend": {
+            "type": "boolean",
+            "description": "Whether you can send a message now."
+          },
+          "waitingFor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "NOT_FOUND",
+              "REQUEST_PENDING",
+              "CLOSED",
+              null
+            ],
+            "description": "Why not: REQUEST_PENDING (they have not accepted yet) or CLOSED."
+          },
+          "commonTagIds": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "\"You both like\" (public tags)."
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "startedBy",
+          "other",
+          "pinned",
+          "mutedUntil",
+          "canSend",
+          "waitingFor",
+          "commonTagIds"
+        ]
+      },
       "SendMessageBody": {
         "type": "object",
         "properties": {
@@ -5182,9 +5285,6 @@
           },
           "deleted": {
             "type": "boolean",
-            "enum": [
-              true
-            ],
             "description": "Delete for me: hides it and its history."
           }
         }
@@ -12377,6 +12477,81 @@
       }
     },
     "/chats/{id}": {
+      "get": {
+        "tags": [
+          "chats"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "operationId": "getChat",
+        "summary": "One chat: the other person, request state, pin and mute, tags you share.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The chat",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
       "patch": {
         "tags": [
           "chats"

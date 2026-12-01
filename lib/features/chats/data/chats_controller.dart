@@ -196,4 +196,3 @@ final chatBadgeProvider = Provider<int>((ref) {
   final requests = ref.watch(requestsProvider).value?.length ?? 0;
   return chats + requests;
 });
-

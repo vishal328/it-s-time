@@ -355,7 +355,10 @@ class _CountryPickerState extends ConsumerState<_CountryPicker> {
     final c = context.colors;
     final all = ref.watch(countriesProvider).value;
     if (all == null) {
-      return const Padding(padding: EdgeInsets.all(24), child: Center(child: VibraLoader()));
+      return const Padding(
+        padding: EdgeInsets.all(24),
+        child: Center(child: VibraLoader()),
+      );
     }
     final q = _q.toLowerCase();
     final list = q.isEmpty ? all : all.where((x) => x.name.toLowerCase().contains(q) || x.code.toLowerCase() == q).toList();

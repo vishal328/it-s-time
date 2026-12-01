@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vibra_app/core/db/app_database.dart';
 import 'package:vibra_app/core/ui/vibra_tab_bar.dart';
 import 'package:vibra_app/features/chats/presentation/requests_screen.dart';
-import 'package:vibra_app/features/profile/presentation/user_profile_screen.dart';
+import 'package:vibra_app/features/chats/presentation/conversation_screen.dart';
 
 import '../helpers.dart';
 import '../profile/profile_test.dart' show FakeProfile, tapKey;
@@ -65,10 +65,72 @@ class FakeChats {
   bool offline = false;
   final calls = <String>[];
 
+  /// C-04: messages per chat (oldest first), what each chat's detail says, and what was sent.
+  final messages = <String, List<Map<String, Object?>>>{};
+  final details = <String, Map<String, Object?>>{};
+  final sent = <String>[];
+  int _seq = 1000;
+
+  /// Sends reach the server but the answer is lost (the app must retry without duplicating).
+  bool loseAnswers = false;
+
+  Map<String, Object?> detailOf(String id) =>
+      details[id] ??
+      {
+        'id': id,
+        'status': 'active',
+        'startedBy': testUser.id,
+        'other': {'id': uid(201), 'handle': 'leela', 'displayName': 'Leela', 'flag': '🇮🇳', 'avatar': _avatar},
+        'pinned': false,
+        'mutedUntil': null,
+        'canSend': true,
+        'waitingFor': null,
+        'commonTagIds': <int>[],
+      };
+
   FakeResponse call(RequestOptions o) {
     if (offline) throw DioException.connectionError(requestOptions: o, reason: 'offline');
     final q = o.queryParameters['q'];
     calls.add('${o.method} ${o.path.replaceFirst(RegExp('^.*/api/v1'), '')}${q != null ? ' q=$q' : ''}');
+    final conv = RegExp(r'/chats/([^/]+)(/messages|/read)?$').firstMatch(o.path);
+    if (conv != null) {
+      final id = conv.group(1)!;
+      final list = messages.putIfAbsent(id, () => []);
+      switch ((o.method, conv.group(2))) {
+        case ('GET', null):
+          return FakeResponse(200, detailOf(id));
+        case ('PATCH', null):
+          return const FakeResponse(204);
+        case ('GET', '/messages'):
+          return FakeResponse(200, {'items': list.reversed.toList(), 'nextCursor': null});
+        case ('POST', '/read'):
+          return const FakeResponse(200, {'unreadCount': 0});
+        case ('POST', '/messages'):
+          final body = (o.data is String ? jsonDecode(o.data as String) : o.data) as Map;
+          if ((body['text'] as String).contains('scamword')) {
+            return const FakeResponse(422, {'code': 'BLOCKED_WORDS', 'message': 'not allowed'});
+          }
+          final existing = list.where((m) => m['clientId'] == body['clientId']).firstOrNull;
+          final m =
+              existing ??
+              {
+                'id': '${++_seq}',
+                'chatId': id,
+                'senderId': testUser.id,
+                'kind': 'text',
+                'text': body['text'],
+                'clientId': body['clientId'],
+                'createdAt': '2026-12-01T09:00:00.000Z',
+                'state': 'sent',
+              };
+          if (existing == null) {
+            list.add(m);
+            sent.add(body['text'] as String);
+          }
+          if (loseAnswers) throw DioException.connectionError(requestOptions: o, reason: 'lost');
+          return FakeResponse(200, m);
+      }
+    }
     if (o.path.endsWith('/requests') && o.method == 'GET') return FakeResponse(200, {'items': requests, 'nextCursor': null});
     final answer = RegExp(r'/requests/([^/]+)/(accept|decline)$').firstMatch(o.path);
     if (answer != null) {
@@ -207,8 +269,12 @@ void main() {
     await tapKey(tester, 'request-accept-${uid(301)}');
     expect(find.text('Request accepted'), findsOneWidget);
     expect(server.calls, contains('POST /requests/${uid(301)}/accept'));
-    expect(find.text('🇯🇵 Omar, 27'), findsNothing);
+    // Accepting opens the chat; back to the requests.
+    expect(find.byType(ConversationScreen), findsOneWidget);
     await tester.pump(const Duration(seconds: 2));
+    Navigator.of(tester.element(find.byType(ConversationScreen))).pop();
+    await settle(tester);
+    expect(find.text('🇯🇵 Omar, 27'), findsNothing);
 
     await tapKey(tester, 'request-decline-${uid(302)}');
     expect(server.calls, contains('POST /requests/${uid(302)}/decline'));
@@ -224,11 +290,11 @@ void main() {
     expect(find.text('No chats here'), findsWidgets);
   });
 
-  testWidgets('a row opens the person (until the conversation, C-04)', (tester) async {
+  testWidgets('a row opens the conversation', (tester) async {
     await openChats(tester);
     await tapKey(tester, 'chat-row-${uid(101)}');
-    expect(find.byType(UserProfileScreen), findsOneWidget);
-    Navigator.of(tester.element(find.byType(UserProfileScreen))).pop();
+    expect(find.byType(ConversationScreen), findsOneWidget);
+    Navigator.of(tester.element(find.byType(ConversationScreen))).pop();
     await settle(tester);
   });
 }

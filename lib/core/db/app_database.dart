@@ -57,12 +57,30 @@ class CachedMessages extends Table {
   Set<Column> get primaryKey => {owner, chatId, id};
 }
 
-@DriftDatabase(tables: [ConfigCache, AppSettings, CachedChats, CachedMessages])
+/// Messages typed but not yet stored by the server (C-04), sent in order. [failedCode] is set when the
+/// server refused one for good (it then waits for Retry or Delete and does not hold up the rest).
+@DataClassName('OutboxRow')
+class Outbox extends Table {
+  TextColumn get owner => text()();
+  TextColumn get clientId => text()();
+  TextColumn get chatId => text()();
+  TextColumn get body => text()();
+  DateTimeColumn get createdAt => dateTime()();
+
+  /// Send order: increasing microseconds (dateTime columns keep whole seconds, which would tie).
+  IntColumn get ordinal => integer()();
+  TextColumn get failedCode => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {owner, clientId};
+}
+
+@DriftDatabase(tables: [ConfigCache, AppSettings, CachedChats, CachedMessages, Outbox])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'vibra'));
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -71,6 +89,7 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(cachedChats);
         await m.createTable(cachedMessages);
       }
+      if (from < 3) await m.createTable(outbox);
     },
   );
 
@@ -118,4 +137,26 @@ class AppDatabase extends _$AppDatabase {
 
   Future<void> writeSetting(String key, String value) =>
       into(appSettings).insertOnConflictUpdate(AppSettingsCompanion.insert(key: key, value: value));
+
+  Future<void> addOutbox(OutboxCompanion row) => into(outbox).insert(row);
+
+  /// The oldest message still to send (failed ones wait for Retry).
+  Future<OutboxRow?> nextOutbox(String owner) =>
+      (select(outbox)
+            ..where((o) => o.owner.equals(owner) & o.failedCode.isNull())
+            ..orderBy([(o) => OrderingTerm.asc(o.ordinal)])
+            ..limit(1))
+          .getSingleOrNull();
+
+  Future<List<OutboxRow>> outboxFor(String owner, String chatId) =>
+      (select(outbox)
+            ..where((o) => o.owner.equals(owner) & o.chatId.equals(chatId))
+            ..orderBy([(o) => OrderingTerm.asc(o.ordinal)]))
+          .get();
+
+  Future<void> removeOutbox(String owner, String clientId) =>
+      (delete(outbox)..where((o) => o.owner.equals(owner) & o.clientId.equals(clientId))).go();
+
+  Future<void> setOutboxFailed(String owner, String clientId, String? code) =>
+      (update(outbox)..where((o) => o.owner.equals(owner) & o.clientId.equals(clientId))).write(OutboxCompanion(failedCode: Value(code)));
 }

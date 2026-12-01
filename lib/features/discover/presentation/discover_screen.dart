@@ -2,8 +2,8 @@
 // count, the active-filter chips with Clear, one card of people (avatar with the live online dot,
 // "Name, age", gender sign, flag, then 📍 city with Nearby, else the vibe, else the bio, and
 // "🎯 N tags in common"), the empty state with Clear filter, the "Add tags" hint, and the vibe button.
-// The list pages as it scrolls and refreshes on pull. The Hi button comes with chat (C-01); the bell
-// with notifications.
+// The list pages as it scrolls and refreshes on pull. "👋 Hi" starts or opens the chat (C-04); the bell
+// comes with notifications.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -20,7 +20,9 @@ import '../../../core/ui/vibra_chips.dart';
 import '../../../core/ui/vibra_icons.dart';
 import '../../../core/ui/vibra_loader.dart';
 import '../../../core/ui/vibra_round_button.dart';
+import '../../../core/providers.dart';
 import '../../avatar/vibra_avatar.dart';
+import '../../chats/presentation/conversation_screen.dart';
 import '../../profile/data/me_controller.dart';
 import '../../profile/presentation/vibe_sheet.dart';
 import '../data/discover_controller.dart';
@@ -288,6 +290,7 @@ class _PersonRow extends ConsumerWidget {
                 ],
               ),
             ),
+            if (ref.watch(configProvider).value?.config.features['chat'] ?? true) ...[const SizedBox(width: 8), HiButton(userId: p.id)],
           ],
         ),
       ),

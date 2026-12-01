@@ -23,6 +23,7 @@ import '../../../core/ui/vibra_loader.dart';
 import '../../../core/ui/vibra_sheet.dart';
 import '../../../core/ui/vibra_toast.dart';
 import '../../avatar/vibra_avatar.dart';
+import '../../chats/presentation/conversation_screen.dart';
 import '../../follows/data/follows_controller.dart';
 import '../../follows/presentation/follows_screen.dart';
 import '../../tags/data/tag_catalog_repository.dart';
@@ -34,19 +35,19 @@ String profileLink(String handle) => 'https://vibra.app/u/$handle';
 /// A profile by user ID or by username (share links).
 /// Opening it records a visit (E-07); [via] says where it was opened from (null for share links:
 /// the server records "link").
-final userProfileProvider = FutureProvider.autoDispose.family<UserProfile, ({String? id, String? handle, String? via})>(retry: retryOnlyTransient, (
-  ref,
-  key,
-) async {
-  final api = ref.watch(apiProvider).profile;
-  final via = GetUserVia.values.where((v) => v.value == key.via).firstOrNull;
-  try {
-    final res = key.id != null ? await api.getUser(id: key.id!, via: via) : await api.getUserByHandle(handle: key.handle!);
-    return res.data!;
-  } on DioException catch (e) {
-    throw ApiException.from(e);
-  }
-});
+final userProfileProvider = FutureProvider.autoDispose.family<UserProfile, ({String? id, String? handle, String? via})>(
+  retry: retryOnlyTransient,
+  (ref, key) async {
+    final api = ref.watch(apiProvider).profile;
+    final via = GetUserVia.values.where((v) => v.value == key.via).firstOrNull;
+    try {
+      final res = key.id != null ? await api.getUser(id: key.id!, via: via) : await api.getUserByHandle(handle: key.handle!);
+      return res.data!;
+    } on DioException catch (e) {
+      throw ApiException.from(e);
+    }
+  },
+);
 
 /// darker(hex, .7) like the prototype's shade(): each channel times f.
 Color _shade(Color c, double f) => Color.from(alpha: 1, red: c.r * f, green: c.g * f, blue: c.b * f);
@@ -69,22 +70,39 @@ class UserProfileScreen extends ConsumerWidget {
       final notFound = async.error is ApiException && (async.error! as ApiException).status == 404;
       return Scaffold(
         backgroundColor: c.bg,
-        appBar: AppBar(backgroundColor: c.bg, surfaceTintColor: c.bg, leading: IconButton(icon: const VIcon(VIcons.back), onPressed: () => _back(context))),
+        appBar: AppBar(
+          backgroundColor: c.bg,
+          surfaceTintColor: c.bg,
+          leading: IconButton(icon: const VIcon(VIcons.back), onPressed: () => _back(context)),
+        ),
         body: Center(
           child: async.hasError
               ? notFound
-                  ? Padding(
-                      padding: const EdgeInsets.all(32),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(context.t('userProfile.notFound'), style: VibraType.titleSmall.copyWith(color: c.ink), textAlign: TextAlign.center),
-                          const SizedBox(height: 6),
-                          Text(context.t('userProfile.notFoundBody'), style: VibraType.body.copyWith(color: c.muted), textAlign: TextAlign.center),
-                        ],
-                      ),
-                    )
-                  : VibraButton(label: context.t('common.retry'), variant: VibraButtonVariant.ghost, expand: false, onPressed: () => ref.invalidate(userProfileProvider((id: userId, handle: handle, via: via))))
+                    ? Padding(
+                        padding: const EdgeInsets.all(32),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              context.t('userProfile.notFound'),
+                              style: VibraType.titleSmall.copyWith(color: c.ink),
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              context.t('userProfile.notFoundBody'),
+                              style: VibraType.body.copyWith(color: c.muted),
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
+                        ),
+                      )
+                    : VibraButton(
+                        label: context.t('common.retry'),
+                        variant: VibraButtonVariant.ghost,
+                        expand: false,
+                        onPressed: () => ref.invalidate(userProfileProvider((id: userId, handle: handle, via: via))),
+                      )
               : const VibraLoader(),
         ),
       );
@@ -101,17 +119,30 @@ class UserProfileScreen extends ConsumerWidget {
 
     // Identity and orientation lines and the gender sign, only from categories the person shows.
     String labelsOf(String cat) =>
-        catalog?.categories.where((x) => x.key == cat).expand((x) => x.tags).where((t) => shown.contains(t.id)).map((t) => t.label).join(', ') ?? '';
+        catalog?.categories
+            .where((x) => x.key == cat)
+            .expand((x) => x.tags)
+            .where((t) => shown.contains(t.id))
+            .map((t) => t.label)
+            .join(', ') ??
+        '';
     final identity = labelsOf('identity');
     final orientation = labelsOf('sexuality');
-    final identityKeys = catalog?.categories.where((x) => x.key == 'identity').expand((x) => x.tags).where((t) => shown.contains(t.id)).map((t) => t.key).toSet() ?? {};
+    final identityKeys =
+        catalog?.categories
+            .where((x) => x.key == 'identity')
+            .expand((x) => x.tags)
+            .where((t) => shown.contains(t.id))
+            .map((t) => t.key)
+            .toSet() ??
+        {};
     final gender = identityKeys.contains('woman') || identityKeys.contains('trans-woman')
         ? 'f'
         : identityKeys.contains('man') || identityKeys.contains('trans-man')
-            ? 'm'
-            : identityKeys.contains('non-binary') || identityKeys.contains('genderqueer') || identityKeys.contains('agender')
-                ? 'n'
-                : null;
+        ? 'm'
+        : identityKeys.contains('non-binary') || identityKeys.contains('genderqueer') || identityKeys.contains('agender')
+        ? 'n'
+        : null;
     final place = [
       '@${p.handle ?? ''}',
       [if (p.city != null && p.city!.isNotEmpty) p.city!, if (p.country != null) p.country!.name].join(', '),
@@ -133,7 +164,12 @@ class UserProfileScreen extends ConsumerWidget {
               children: [
                 _HeroButton(icon: VIcons.back, label: context.t('common.back'), onTap: () => _back(context)),
                 const Spacer(),
-                _HeroButton(key: const Key('user-more'), icon: VIcons.more, label: context.t('userProfile.more'), onTap: () => _more(context, p)),
+                _HeroButton(
+                  key: const Key('user-more'),
+                  icon: VIcons.more,
+                  label: context.t('userProfile.more'),
+                  onTap: () => _more(context, p),
+                ),
               ],
             ),
           ),
@@ -144,7 +180,11 @@ class UserProfileScreen extends ConsumerWidget {
               child: Column(
                 children: [
                   Container(
-                    decoration: BoxDecoration(shape: BoxShape.circle, color: c.card, border: Border.all(color: c.bg, width: 5)),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: c.card,
+                      border: Border.all(color: c.bg, width: 5),
+                    ),
                     child: VibraAvatar(avatar, size: 116, online: online),
                   ),
                   const SizedBox(height: 10),
@@ -173,7 +213,10 @@ class UserProfileScreen extends ConsumerWidget {
                         TextSpan(text: place),
                         if (online) ...[
                           const TextSpan(text: ' · '),
-                          TextSpan(text: context.t('userProfile.online'), style: VibraType.bodySmall.copyWith(color: AppColors.onlineText, fontWeight: FontWeight.w600)),
+                          TextSpan(
+                            text: context.t('userProfile.online'),
+                            style: VibraType.bodySmall.copyWith(color: AppColors.onlineText, fontWeight: FontWeight.w600),
+                          ),
                         ],
                       ],
                     ),
@@ -183,23 +226,40 @@ class UserProfileScreen extends ConsumerWidget {
                   ),
                   if (p.bio != null) ...[
                     const SizedBox(height: 8),
-                    Text(p.bio!, style: VibraType.bodyLarge.copyWith(color: c.ink), textAlign: TextAlign.center),
+                    Text(
+                      p.bio!,
+                      style: VibraType.bodyLarge.copyWith(color: c.ink),
+                      textAlign: TextAlign.center,
+                    ),
                   ],
                   if (p.vibe != null) ...[
                     const SizedBox(height: 10),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
                       decoration: BoxDecoration(color: c.vibePillBg, borderRadius: BorderRadius.circular(8)),
-                      child: Text('${p.vibe!.emoji} ${p.vibe!.label}', style: VibraType.bodySmall.copyWith(color: c.vibePillText, fontWeight: FontWeight.w800)),
+                      child: Text(
+                        '${p.vibe!.emoji} ${p.vibe!.label}',
+                        style: VibraType.bodySmall.copyWith(color: c.vibePillText, fontWeight: FontWeight.w800),
+                      ),
                     ),
                   ],
                   if (!p.isMe) ...[
                     const SizedBox(height: 16),
-                    VibraButton(
-                      key: const Key('user-follow'),
-                      label: context.t(following ? 'follows.following' : 'follows.followPlus'),
-                      variant: following ? VibraButtonVariant.white : VibraButtonVariant.ghost,
-                      onPressed: () => toggleFollow(context, ref, userId: p.id, name: p.displayName ?? '', was: following),
+                    Row(
+                      children: [
+                        if (ref.watch(configProvider).value?.config.features['chat'] ?? true) ...[
+                          Expanded(child: _ChatButton(userId: p.id)),
+                          const SizedBox(width: 10),
+                        ],
+                        Expanded(
+                          child: VibraButton(
+                            key: const Key('user-follow'),
+                            label: context.t(following ? 'follows.following' : 'follows.followPlus'),
+                            variant: following ? VibraButtonVariant.white : VibraButtonVariant.ghost,
+                            onPressed: () => toggleFollow(context, ref, userId: p.id, name: p.displayName ?? '', was: following),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                   const SizedBox(height: 16),
@@ -233,7 +293,9 @@ class UserProfileScreen extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            context.t(p.commonTagIds.length == 1 ? 'userProfile.commonOne' : 'userProfile.commonMany', {'n': '${p.commonTagIds.length}'}),
+                            context.t(p.commonTagIds.length == 1 ? 'userProfile.commonOne' : 'userProfile.commonMany', {
+                              'n': '${p.commonTagIds.length}',
+                            }),
                             style: VibraType.bodyStrong.copyWith(color: AppColors.commonCardText, fontWeight: FontWeight.w800),
                           ),
                           Text(context.t('userProfile.commonBody'), style: VibraType.bodySmall.copyWith(color: c.muted)),
@@ -326,14 +388,55 @@ class _Stat extends StatelessWidget {
     final c = context.colors;
     final card = Container(
       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
-      decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(18), boxShadow: [BoxShadow(color: c.shadow, blurRadius: 14, offset: const Offset(0, 2))]),
+      decoration: BoxDecoration(
+        color: c.card,
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: [BoxShadow(color: c.shadow, blurRadius: 14, offset: const Offset(0, 2))],
+      ),
       child: Column(
         children: [
           Text('$value', style: VibraType.stat.copyWith(color: c.ink)),
-          Text(label, style: VibraType.caption.copyWith(color: c.muted, fontWeight: FontWeight.w700)),
+          Text(
+            label,
+            style: VibraType.caption.copyWith(color: c.muted, fontWeight: FontWeight.w700),
+          ),
         ],
       ),
     );
-    return onTap == null ? card : Semantics(button: true, child: GestureDetector(onTap: onTap, child: card));
+    return onTap == null
+        ? card
+        : Semantics(
+            button: true,
+            child: GestureDetector(onTap: onTap, child: card),
+          );
   }
+}
+
+/// "Chat" (.btn.grad with the chat icon): starts or opens the chat (C-04).
+class _ChatButton extends ConsumerStatefulWidget {
+  const _ChatButton({required this.userId});
+  final String userId;
+
+  @override
+  ConsumerState<_ChatButton> createState() => _ChatButtonState();
+}
+
+class _ChatButtonState extends ConsumerState<_ChatButton> {
+  bool _busy = false;
+
+  @override
+  Widget build(BuildContext context) => VibraButton(
+    key: const Key('user-chat'),
+    label: context.t('userProfile.chat'),
+    variant: VibraButtonVariant.gradient,
+    icon: const VIcon(VIcons.chat, size: 19),
+    loading: _busy,
+    onPressed: _busy
+        ? null
+        : () async {
+            setState(() => _busy = true);
+            await openChatWith(context, ref, widget.userId);
+            if (mounted) setState(() => _busy = false);
+          },
+  );
 }

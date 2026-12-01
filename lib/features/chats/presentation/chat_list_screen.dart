@@ -3,7 +3,7 @@
 // name, flag and 📌, the last message ("You: " for yours, "📷 Photo" for photos; bold when unread),
 // the time and the pink unread count. Pinned first. Opens from Drift at once, offline too, and
 // updates live (message.new). Soulmates (E-09), the support button (S-04) and the ad (phase 2)
-// come with their tickets. A row opens the person's profile until the conversation (C-04).
+// come with their tickets. A row opens the conversation (S13).
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -24,9 +24,10 @@ import '../../../core/ui/vibra_loader.dart';
 import '../../../core/ui/vibra_search_field.dart';
 import '../../avatar/vibra_avatar.dart';
 import '../data/chats_controller.dart';
+import 'conversation_screen.dart';
 
-/// Where a chat row goes (C-04 changes it to the conversation).
-String chatRowRoute(ChatListItem c) => '/users/${c.other.id}?via=chat';
+/// Where a chat row goes: the conversation (S13).
+String chatRowRoute(ChatListItem c) => chatRoute(c.id);
 
 class ChatListScreen extends ConsumerStatefulWidget {
   const ChatListScreen({super.key});

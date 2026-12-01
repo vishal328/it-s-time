@@ -1,0 +1,286 @@
+// S13 data (C-04): one conversation. Opens from the Drift cache (and the outbox) at once, then loads
+// the chat and the newest messages; follows message.new, message.delivered and message.read live;
+// marks what you see as read; pages older messages on scroll.
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/api/api_client.dart';
+import '../../../core/api/generated/vibra_api.dart';
+import '../../../core/auth/session.dart';
+import '../../../core/db/app_database.dart';
+import '../../../core/providers.dart';
+import '../../../core/realtime/realtime_manager.dart';
+import 'outbox.dart';
+
+const conversationPageSize = 40;
+
+enum BubbleState { pending, failed, sent, delivered, read }
+
+/// One bubble: a stored message, or one still in the outbox.
+class Bubble {
+  const Bubble({
+    required this.key,
+    required this.mine,
+    required this.text,
+    required this.createdAt,
+    required this.kind,
+    this.serverId,
+    this.state,
+    this.failedCode,
+  });
+
+  /// The server ID, or the client ID while it waits in the outbox.
+  final String key;
+  final String? serverId;
+  final bool mine;
+  final String? text;
+  final DateTime createdAt;
+  final ChatMessageKind kind;
+
+  /// Only on your own bubbles.
+  final BubbleState? state;
+  final String? failedCode;
+
+  int get seq => int.tryParse(serverId ?? '') ?? 0;
+
+  Bubble withState(BubbleState s) =>
+      Bubble(key: key, serverId: serverId, mine: mine, text: text, createdAt: createdAt, kind: kind, state: s, failedCode: failedCode);
+
+  static Bubble fromMessage(ChatMessage m, String me) => Bubble(
+    key: m.id,
+    serverId: m.id,
+    mine: m.senderId == me,
+    text: m.text,
+    createdAt: m.createdAt,
+    kind: m.kind,
+    state: m.senderId != me
+        ? null
+        : switch (m.state) {
+            ChatMessageState.read => BubbleState.read,
+            ChatMessageState.delivered => BubbleState.delivered,
+            _ => BubbleState.sent,
+          },
+  );
+
+  static Bubble fromOutbox(OutboxRow o) => Bubble(
+    key: o.clientId,
+    mine: true,
+    text: o.body,
+    createdAt: o.createdAt,
+    kind: ChatMessageKind.text,
+    state: o.failedCode == null ? BubbleState.pending : BubbleState.failed,
+    failedCode: o.failedCode,
+  );
+}
+
+class ConversationState {
+  const ConversationState({
+    this.detail,
+    this.stored = const [],
+    this.pending = const [],
+    this.olderCursor,
+    this.loadingOlder = false,
+    this.reachedStart = false,
+  });
+
+  final ChatDetail? detail;
+
+  /// Messages the server has, newest first.
+  final List<Bubble> stored;
+
+  /// Waiting in the outbox, oldest first (they show after everything stored).
+  final List<Bubble> pending;
+  final String? olderCursor;
+  final bool loadingOlder;
+  final bool reachedStart;
+
+  /// Newest first, as the list shows them (bottom up).
+  List<Bubble> get bubbles => [...pending.reversed, ...stored];
+
+  ConversationState copyWith({
+    ChatDetail? detail,
+    List<Bubble>? stored,
+    List<Bubble>? pending,
+    String? olderCursor,
+    bool clearCursor = false,
+    bool? loadingOlder,
+    bool? reachedStart,
+  }) => ConversationState(
+    detail: detail ?? this.detail,
+    stored: stored ?? this.stored,
+    pending: pending ?? this.pending,
+    olderCursor: clearCursor ? null : (olderCursor ?? this.olderCursor),
+    loadingOlder: loadingOlder ?? this.loadingOlder,
+    reachedStart: reachedStart ?? this.reachedStart,
+  );
+}
+
+class ConversationController extends AsyncNotifier<ConversationState> {
+  ConversationController(this.chatId);
+  final String chatId;
+
+  AppDatabase get _db => ref.read(databaseProvider);
+  String get _me => ref.read(sessionProvider).user?.id ?? '';
+  bool _visible = true;
+
+  @override
+  Future<ConversationState> build() async {
+    ref.watch(sessionProvider.select((s) => s.user?.id));
+    // The outbox changed (sent, failed, retried): refresh the pending bubbles and what was stored.
+    ref.listen(outboxVersionProvider, (_, _) => unawaited(_reloadLocal()));
+    final sub = ref.read(realtimeEventsProvider).stream.listen(_onEvent);
+    ref.onDispose(sub.cancel);
+
+    final local = await _local();
+    unawaited(Future.microtask(() => refresh().catchError((Object _) {})));
+    return local;
+  }
+
+  Future<ConversationState> _local([ConversationState? base]) async {
+    final cached = await _db.readMessages(_me, chatId, limit: conversationPageSize);
+    final pending = await _db.outboxFor(_me, chatId);
+    final stored = [
+      for (final r in cached) Bubble.fromMessage(ChatMessage.fromJson((jsonDecode(r.json) as Map).cast<String, Object?>()), _me),
+    ];
+    return (base ?? const ConversationState()).copyWith(
+      stored: _merge(base?.stored ?? const [], stored),
+      pending: [for (final o in pending) Bubble.fromOutbox(o)],
+    );
+  }
+
+  Future<void> _reloadLocal() async {
+    final s = state.value;
+    final next = await _local(s);
+    if (ref.mounted) state = AsyncData(next);
+  }
+
+  /// Newest first, one bubble per server ID; [fresh] wins over [old].
+  static List<Bubble> _merge(List<Bubble> old, List<Bubble> fresh) {
+    final byKey = {for (final b in old) b.key: b, for (final b in fresh) b.key: b};
+    return byKey.values.toList()..sort((a, b) => b.seq.compareTo(a.seq));
+  }
+
+  /// The chat and the newest page from the server.
+  Future<void> refresh() async {
+    try {
+      final api = ref.read(apiProvider).chats;
+      final detail = (await api.getChat(id: chatId)).data!;
+      final page = (await api.getChatMessages(id: chatId, limit: conversationPageSize)).data!;
+      await _db.upsertMessages([for (final m in page.items) cachedMessage(_me, m)]);
+      final s = state.value ?? const ConversationState();
+      final fresh = [for (final m in page.items) Bubble.fromMessage(m, _me)];
+      if (!ref.mounted) return;
+      state = AsyncData(
+        s.copyWith(
+          detail: detail,
+          stored: _merge(s.stored, fresh),
+          olderCursor: page.nextCursor,
+          clearCursor: page.nextCursor == null,
+          reachedStart: page.nextCursor == null,
+        ),
+      );
+      await markRead();
+    } on DioException catch (e) {
+      // Offline: what is cached stays on screen.
+      if (state.value?.detail == null && state.value?.stored.isEmpty != false) {
+        state = AsyncError(ApiException.from(e), StackTrace.current);
+      }
+    }
+  }
+
+  Future<void> loadOlder() async {
+    final s = state.value;
+    if (s == null || s.loadingOlder || s.reachedStart || s.olderCursor == null) return;
+    state = AsyncData(s.copyWith(loadingOlder: true));
+    try {
+      final page =
+          (await ref.read(apiProvider).chats.getChatMessages(id: chatId, before: s.olderCursor, limit: conversationPageSize)).data!;
+      await _db.upsertMessages([for (final m in page.items) cachedMessage(_me, m)]);
+      state = AsyncData(
+        s.copyWith(
+          stored: _merge(s.stored, [for (final m in page.items) Bubble.fromMessage(m, _me)]),
+          olderCursor: page.nextCursor,
+          clearCursor: page.nextCursor == null,
+          loadingOlder: false,
+          reachedStart: page.nextCursor == null,
+        ),
+      );
+    } on DioException catch (_) {
+      state = AsyncData(s.copyWith(loadingOlder: false));
+    }
+  }
+
+  /// The screen is shown (true) or covered / backgrounded (false): only a shown chat marks read.
+  void setVisible(bool v) {
+    _visible = v;
+    if (v) unawaited(markRead());
+  }
+
+  Future<void> markRead() async {
+    final s = state.value;
+    if (!_visible || s == null) return;
+    final theirs = s.stored.where((b) => !b.mine);
+    if (theirs.isEmpty) return;
+    try {
+      await ref.read(apiProvider).chats.readChat(id: chatId, body: const ReadChatBody());
+    } on DioException catch (_) {
+      // Next time.
+    }
+  }
+
+  void _onEvent(RealtimeEvent e) {
+    if (e.data['chatId'] != chatId) return;
+    final s = state.value;
+    if (s == null) return;
+    switch (e.name) {
+      case 'message.new':
+        final m = ChatMessage.fromJson(e.data);
+        unawaited(_db.upsertMessages([cachedMessage(_me, m)]));
+        state = AsyncData(s.copyWith(stored: _merge(s.stored, [Bubble.fromMessage(m, _me)])));
+        if (m.senderId != _me) unawaited(markRead());
+      case 'message.delivered' || 'message.read':
+        final upTo = int.tryParse('${e.data['upTo']}') ?? 0;
+        // Your own read events (other devices) carry your userId: they don't change your ticks.
+        if (e.name == 'message.read' && e.data['userId'] == _me) return;
+        final to = e.name == 'message.read' ? BubbleState.read : BubbleState.delivered;
+        state = AsyncData(
+          s.copyWith(
+            stored: [
+              for (final b in s.stored)
+                if (b.mine &&
+                    b.seq <= upTo &&
+                    (b.state == BubbleState.sent || (to == BubbleState.read && b.state == BubbleState.delivered)))
+                  b.withState(to)
+                else
+                  b,
+            ],
+          ),
+        );
+    }
+  }
+
+  /// Saves [text] in the outbox; it shows at once and goes when it can.
+  Future<void> send(String text) async {
+    final t = text.trim();
+    if (t.isEmpty) return;
+    await ref.read(outboxProvider).enqueue(chatId, t);
+  }
+
+  Future<void> patch(ChatPatch patch) async {
+    try {
+      await ref.read(apiProvider).chats.updateChat(id: chatId, body: patch);
+    } on DioException catch (e) {
+      throw ApiException.from(e);
+    }
+    final d = (await ref.read(apiProvider).chats.getChat(id: chatId)).data!;
+    final s = state.value;
+    if (s != null && ref.mounted) state = AsyncData(s.copyWith(detail: d));
+  }
+}
+
+final conversationProvider = AsyncNotifierProvider.autoDispose.family<ConversationController, ConversationState, String>(
+  ConversationController.new,
+);

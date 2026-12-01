@@ -1,6 +1,8 @@
 // S12 · Message requests (prototype `requests`): "They won't know you've seen it until you accept.",
 // then a card per request (avatar with the online dot, flag, name and age, their first message in
-// quotes) with Accept and Decline. Block comes with S-01; opening the chat after Accept with C-04.
+// quotes) with Accept (then the chat opens) and Decline. Block comes with S-01.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -19,6 +21,7 @@ import '../../../core/ui/vibra_sub_header.dart';
 import '../../../core/ui/vibra_toast.dart';
 import '../../avatar/vibra_avatar.dart';
 import '../data/chats_controller.dart';
+import 'conversation_screen.dart';
 
 class RequestsScreen extends ConsumerWidget {
   const RequestsScreen({super.key});
@@ -95,7 +98,11 @@ class _RequestCardState extends ConsumerState<_RequestCard> {
     try {
       final n = ref.read(requestsProvider.notifier);
       await (accept ? n.accept(widget.request.id) : n.decline(widget.request.id));
-      if (accept && mounted) VibraToast.show(context, ok);
+      if (accept && mounted) {
+        VibraToast.show(context, ok);
+        // Accepted: straight into the chat (prototype acceptReq).
+        unawaited(context.push(chatRoute(widget.request.id)));
+      }
     } on ApiException catch (_) {
       if (mounted) {
         VibraToast.show(context, failed);
