@@ -30,6 +30,7 @@ import '../../tags/data/tag_catalog_repository.dart';
 import 'tags_section.dart';
 import '../../../core/ui/ui_state.dart';
 import '../../../core/ui/icon_text.dart';
+import '../../safety/safety.dart';
 
 /// The public share link for a username.
 String profileLink(String handle) => 'https://vibra.app/u/$handle';
@@ -170,7 +171,7 @@ class UserProfileScreen extends ConsumerWidget {
                   key: const Key('user-more'),
                   icon: VIcons.more,
                   label: context.t('userProfile.more'),
-                  onTap: () => _more(context, p),
+                  onTap: () => _more(context, ref, p),
                 ),
               ],
             ),
@@ -336,22 +337,49 @@ class UserProfileScreen extends ConsumerWidget {
 
   void _back(BuildContext context) => context.canPop() ? context.pop() : context.go('/');
 
-  Future<void> _more(BuildContext context, UserProfile p) => showVibraSheet<void>(
+  Future<void> _more(BuildContext context, WidgetRef ref, UserProfile p) => showVibraSheet<void>(
     context,
     builder: (sheet) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         VibraSheetOption(
           key: const Key('user-share'),
-          label: context.t('userProfile.share'),
+          label: sheet.t('userProfile.share'),
           onTap: () async {
             Navigator.of(sheet).pop();
             await Clipboard.setData(ClipboardData(text: profileLink(p.handle ?? '')));
             if (context.mounted) VibraToast.show(context, context.t('userProfile.linkCopied'));
           },
         ),
+        if (!p.isMe) ...[
+          VibraSheetOption(
+            key: const Key('user-report'),
+            label: sheet.t('report.action'),
+            onTap: () {
+              Navigator.of(sheet).pop();
+              showReportSheet(
+                context,
+                ref,
+                title: context.t('report.title', {'name': p.displayName ?? ''}),
+                targetType: ReportBodyTargetType.user,
+                targetId: p.id,
+              );
+            },
+          ),
+          VibraSheetOption(
+            key: const Key('user-block'),
+            label: sheet.t('block.action'),
+            danger: true,
+            onTap: () async {
+              Navigator.of(sheet).pop();
+              if (await blockUser(context, ref, userId: p.id, name: p.displayName ?? '') && context.mounted) {
+                Navigator.of(context).maybePop();
+              }
+            },
+          ),
+        ],
         const SizedBox(height: 14),
-        VibraButton(label: context.t('userProfile.cancel'), variant: VibraButtonVariant.white, onPressed: () => Navigator.of(sheet).pop()),
+        VibraButton(label: sheet.t('userProfile.cancel'), variant: VibraButtonVariant.white, onPressed: () => Navigator.of(sheet).pop()),
       ],
     ),
   );

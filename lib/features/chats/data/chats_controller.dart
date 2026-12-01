@@ -46,7 +46,7 @@ mixin _LiveRefresh {
 
   void listenLive(Ref ref, Future<void> Function() refresh) {
     final sub = ref.read(realtimeEventsProvider).stream.listen((e) {
-      if (e.name != 'message.new' && e.name != 'message.read') return;
+      if (e.name != 'message.new' && e.name != 'message.read' && e.name != 'chat.closed') return;
       _live?.cancel();
       _live = Timer(_liveDelay, () => unawaited(refresh().catchError((Object _) {})));
     });

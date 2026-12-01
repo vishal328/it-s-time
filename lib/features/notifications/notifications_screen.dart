@@ -214,6 +214,8 @@ class _Row extends ConsumerWidget {
         what = n.count > 1 ? context.t('notifications.visitorsMany', {'n': '${n.count}'}) : context.t('notifications.visitor');
       case 'achievement.unlocked':
         what = context.t('notifications.achievement', {'name': n.body ?? ''});
+      case 'report.handled':
+        what = context.t('notifications.reportHandled');
       case 'soulmate.letter':
         what = context.t('notifications.soulmate', {'letter': n.body ?? ''});
       default:

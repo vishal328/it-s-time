@@ -33,6 +33,7 @@ import '../data/voice.dart';
 import 'soulmate_widgets.dart';
 import '../../../core/ui/ui_state.dart';
 import '../../../core/ui/icon_text.dart';
+import '../../safety/safety.dart';
 
 String chatRoute(String chatId) => '/chats/$chatId';
 
@@ -500,6 +501,13 @@ class _Header extends ConsumerWidget {
             onTap: () => Navigator.pop(sheet, 'pin'),
           ),
           VibraSheetOption(key: const Key('more-mute'), label: sheet.t('conversation.mute'), onTap: () => Navigator.pop(sheet, 'mute')),
+          VibraSheetOption(key: const Key('more-report'), label: sheet.t('report.action'), onTap: () => Navigator.pop(sheet, 'report')),
+          VibraSheetOption(
+            key: const Key('more-block'),
+            label: sheet.t('block.action'),
+            danger: true,
+            onTap: () => Navigator.pop(sheet, 'block'),
+          ),
           VibraSheetOption(
             key: const Key('more-delete'),
             label: sheet.t('conversation.delete'),
@@ -511,6 +519,18 @@ class _Header extends ConsumerWidget {
     );
     if (!context.mounted || choice == null) return;
     switch (choice) {
+      case 'report':
+        await showReportSheet(
+          context,
+          ref,
+          title: context.t('report.title', {'name': d.other.displayName ?? ''}),
+          targetType: ReportBodyTargetType.chat,
+          targetId: chatId,
+        );
+      case 'block':
+        if (await blockUser(context, ref, userId: d.other.id, name: d.other.displayName ?? '') && context.mounted) {
+          Navigator.of(context).maybePop();
+        }
       case 'pin':
         await run(() => n.patch(ChatPatch(pinned: !d.pinned)), context.t(d.pinned ? 'conversation.unpinned' : 'conversation.pinned'));
         unawaited(ref.read(chatListProvider.notifier).refresh().catchError((Object _) {}));

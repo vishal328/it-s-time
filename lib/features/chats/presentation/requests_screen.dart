@@ -1,6 +1,6 @@
 // S12 · Message requests (prototype `requests`): "They won't know you've seen it until you accept.",
 // then a card per request (avatar with the online dot, flag, name and age, their first message in
-// quotes) with Accept (then the chat opens) and Decline. Block comes with S-01.
+// quotes) with Accept (then the chat opens), Decline and Block (S-01).
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -24,6 +24,7 @@ import '../../avatar/vibra_avatar.dart';
 import '../data/chats_controller.dart';
 import 'conversation_screen.dart';
 import '../../../core/ui/ui_state.dart';
+import '../../safety/safety.dart';
 
 class RequestsScreen extends ConsumerWidget {
   const RequestsScreen({super.key});
@@ -173,6 +174,16 @@ class _RequestCardState extends ConsumerState<_RequestCard> with UiStateMixin {
                     small: true,
                     onPressed: _busy ? null : () => _answer(false),
                   ),
+                ),
+                const SizedBox(width: 8),
+                // .btn.white.sm Block (S-01): blocks them and drops the request.
+                VibraButton(
+                  key: Key('request-block-${r.id}'),
+                  label: context.t('block.action'),
+                  variant: VibraButtonVariant.white,
+                  small: true,
+                  expand: false,
+                  onPressed: _busy ? null : () => blockUser(context, ref, userId: r.from.id, name: r.from.displayName ?? ''),
                 ),
               ],
             ),

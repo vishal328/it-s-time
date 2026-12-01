@@ -1,6 +1,6 @@
 // .post (prototype postCard): avatar, name and flag, time, Follow (others' posts), ⋯ (Delete on your
 // own), the text with its #hashtags in the primary colour, and the photos (one full width; more
-// swipe, with a counter). Like, comment, save and share come with E-05; Report with S-01.
+// swipe, with a counter). Like, comment, save and share come with E-05; Report post (S-01) in ⋯.
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,6 +21,7 @@ import '../../avatar/vibra_avatar.dart';
 import '../../follows/data/follows_controller.dart';
 import '../data/posts_controller.dart';
 import '../../../core/ui/ui_state.dart';
+import '../../safety/safety.dart';
 
 String postRoute(String id) => '/posts/$id';
 
@@ -132,12 +133,16 @@ class PostCard extends ConsumerWidget {
               onTap: () => Navigator.of(sheet).pop('not_interested'),
             ),
             VibraSheetOption(key: const Key('post-hide'), label: context.t('posts.hide'), onTap: () => Navigator.of(sheet).pop('hide')),
+            VibraSheetOption(key: const Key('post-report'), label: context.t('report.titlePost'), onTap: () => Navigator.of(sheet).pop('report')),
           ],
         ],
       ),
     );
     if (choice == null || !context.mounted) return;
     if (choice == 'save') return _save(context, ref, p);
+    if (choice == 'report') {
+      return showReportSheet(context, ref, title: context.t('report.titlePost'), targetType: ReportBodyTargetType.post, targetId: p.id);
+    }
     if (choice == 'hide' || choice == 'not_interested') {
       try {
         await ref.read(postActionsProvider).hide(p.id, notInterested: choice == 'not_interested');
