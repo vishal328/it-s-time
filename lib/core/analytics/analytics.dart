@@ -80,6 +80,12 @@ class AnalyticsClient {
   }
 }
 
+/// push.opened's props: the push type, and a campaign push's id so the server counts the open (H-04).
+Map<String, Object?> pushOpenedProps(Map<String, String> data) => {
+  'type': data['type'] ?? 'unknown',
+  if (data['campaignId'] case final String id) 'campaignId': id,
+};
+
 final analyticsProvider = Provider<AnalyticsClient>(AnalyticsClient.new);
 
 /// How often a batch goes while the app is open (tests: null, they flush by hand).
@@ -111,7 +117,7 @@ final analyticsRunnerProvider = Provider<void>((ref) {
     final m = push.state.value.lastOpened;
     if (m != null && !identical(m, last)) {
       last = m;
-      unawaited(a.track('push.opened', {'type': m.data['type'] ?? 'unknown'}));
+      unawaited(a.track('push.opened', pushOpenedProps(m.data)));
     }
   }
 

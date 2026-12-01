@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vibra_app/core/providers.dart';
 import 'package:vibra_app/core/router/router.dart';
 import 'package:vibra_app/features/chats/presentation/requests_screen.dart';
 
@@ -21,15 +22,17 @@ Map<String, Object?> notif(
   String route = '/requests',
   String? title,
   String? body,
+  String? campaignId,
 }) => {
   'id': id,
   'type': type,
   'category': 'activity',
-  'actor': type == 'broadcast' ? null : {'id': '00000000-0000-4000-8000-000000000409', 'displayName': 'Omar', 'avatar': _avatar},
+  'actor': type == 'broadcast' || type == 'campaign' ? null : {'id': '00000000-0000-4000-8000-000000000409', 'displayName': 'Omar', 'avatar': _avatar},
   'count': count,
   'title': title,
   'body': body,
   'route': route,
+  'campaignId': campaignId,
   'createdAt': '2026-12-01T09:00:00.000Z',
   'read': read,
 };
@@ -123,5 +126,24 @@ void main() {
     app.container.read(routerProvider).push('/notifications');
     await settle(tester);
     expect(find.text('Nothing here yet'), findsOneWidget);
+  });
+
+  testWidgets('H-04: a campaign row shows its title and text; a tap reports the open with the campaign', (tester) async {
+    const cid = '00000000-0000-4000-8000-000000000777';
+    final server = FakeNotifications([
+      notif('c1', 'campaign', title: 'Weekend vibes', body: 'Hi Leela, share your weekend!', route: '/explore/new', campaignId: cid),
+    ]);
+    final app = await open(tester, server);
+    app.container.read(routerProvider).push('/notifications');
+    await settle(tester);
+    expect(find.textContaining('Weekend vibes'), findsOneWidget);
+    expect(find.textContaining('share your weekend'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('notif-c1')));
+    await settle(tester);
+    final db = app.container.read(databaseProvider);
+    final queued = await tester.runAsync(() => db.select(db.analyticsQueue).get());
+    final opened = queued!.where((e) => e.name == 'push.opened').toList();
+    expect(opened, hasLength(1));
+    expect(jsonDecode(opened.single.propsJson), {'type': 'campaign', 'campaignId': cid, 'from': 'inbox'});
   });
 }

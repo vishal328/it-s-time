@@ -56,4 +56,10 @@ void main() {
     });
     expect(batches, hasLength(2));
   });
+
+  test('push.opened carries a campaign push\'s id (H-04), and only the type otherwise', () {
+    expect(pushOpenedProps({'type': 'campaign', 'route': '/', 'campaignId': 'c-1'}), {'type': 'campaign', 'campaignId': 'c-1'});
+    expect(pushOpenedProps({'type': 'post.like', 'route': '/posts/1'}), {'type': 'post.like'});
+    expect(pushOpenedProps({}), {'type': 'unknown'});
+  });
 }

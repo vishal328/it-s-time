@@ -15,7 +15,7 @@ import 'notifications_test.dart' show FakeNotifications, notif;
 class FakeSettings extends FakeNotifications {
   FakeSettings(super.items);
   Map<String, Object?> types = {
-    for (final t in ['follow', 'like', 'comment', 'reply', 'visitor', 'achievement', 'soulmate', 'request', 'message', 'call']) t: true,
+    for (final t in ['follow', 'like', 'comment', 'reply', 'visitor', 'achievement', 'soulmate', 'request', 'message', 'call', 'news']) t: true,
   };
   Map<String, Object?>? quiet;
   final puts = <Map>[];
@@ -95,5 +95,20 @@ void main() {
     expect(q['start'], '22:00');
     expect(q['tzOffsetMinutes'], DateTime.now().timeZoneOffset.inMinutes);
     expect(find.byKey(const Key('quiet-start')), findsOneWidget);
+  });
+
+  testWidgets('S26: News and offers (H-04 campaigns) can be switched off', (tester) async {
+    final server = FakeSettings([]);
+    final app = await pumpVibraApp(tester, server: FakeProfile().call, notifications: server.call);
+    await settle(tester);
+    app.container.read(routerProvider).push('/notifications');
+    await settle(tester);
+    await tapKey(tester, 'notification-settings');
+    await tester.ensureVisible(find.byKey(const Key('notify-news')));
+    expect(find.text('News and offers'), findsOneWidget);
+    await tapKey(tester, 'notify-news');
+    expect(server.puts.last, {
+      'types': {'news': false},
+    });
   });
 }

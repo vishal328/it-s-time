@@ -256,6 +256,7 @@ const Map<String, String> stringsEn = {
   'notifySettings.achievement': 'Achievements',
   'notifySettings.soulmate': 'SOULMATE letters',
   'notifySettings.call': 'Missed calls',
+  'notifySettings.news': 'News and offers',
   'notifySettings.quietTitle': 'Quiet hours',
   'notifySettings.quiet': 'Quiet hours',
   'notifySettings.from': 'From',

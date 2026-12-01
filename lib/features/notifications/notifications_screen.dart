@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/analytics/analytics.dart';
 import '../../core/api/generated/vibra_api.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/l10n/time_ago.dart';
@@ -225,6 +226,10 @@ class _Row extends ConsumerWidget {
         key: Key('notif-${n.id}'),
         onTap: () {
           if (!n.read) ref.read(notificationsProvider(null).notifier).markRead([n.id]);
+          // H-04: opening a campaign row counts as opening the campaign (same event as its push).
+          if (n.campaignId case final String id) {
+            ref.read(analyticsProvider).track('push.opened', {'type': 'campaign', 'campaignId': id, 'from': 'inbox'});
+          }
           context.push(n.route);
         },
         child: Padding(

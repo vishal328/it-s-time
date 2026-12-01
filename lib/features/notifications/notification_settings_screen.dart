@@ -20,7 +20,7 @@ import '../../core/ui/vibra_toggle.dart';
 const notificationSettingsRoute = '/settings/notifications';
 
 /// The switches, in S26's order.
-const notifyTypes = ['message', 'like', 'follow', 'visitor', 'comment', 'reply', 'request', 'achievement', 'soulmate', 'call'];
+const notifyTypes = ['message', 'like', 'follow', 'visitor', 'comment', 'reply', 'request', 'achievement', 'soulmate', 'call', 'news'];
 
 class NotificationSettingsController extends AsyncNotifier<Map<String, Object?>> {
   @override

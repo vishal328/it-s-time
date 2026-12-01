@@ -93,6 +93,7 @@ class NotificationsController extends AsyncNotifier<NotificationsState> {
     count: n.count,
     title: n.title,
     body: n.body,
+    campaignId: n.campaignId,
     route: n.route,
     createdAt: n.createdAt,
     read: true,
