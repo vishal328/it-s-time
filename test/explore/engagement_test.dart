@@ -123,6 +123,38 @@ void main() {
     expect(find.text('my thought'), findsNothing);
   });
 
+  testWidgets('E-06: a running challenge is pinned on Explore and opens its hashtag; none, nothing shows', (tester) async {
+    final posts = FakePosts();
+    posts.challenges = [
+      {
+        'id': '11111111-1111-4111-8111-111111111111',
+        'tag': 'ididittoday',
+        'banner': 'Share what you did today!',
+        'endsAt': '2026-12-09T00:00:00.000Z',
+        'pinned': true,
+      },
+      {
+        'id': '22222222-2222-4222-8222-222222222222',
+        'tag': 'thisweekswish',
+        'banner': 'Your wish',
+        'endsAt': '2026-12-09T00:00:00.000Z',
+        'pinned': false,
+      },
+    ];
+    posts.tagged['ididittoday'] = [postJson('t1', text: 'I ran 5 km #ididittoday')];
+    await openExplore(tester, posts);
+    expect(find.text('Share what you did today!'), findsOneWidget);
+    expect(find.byKey(const Key('challenge-chip-thisweekswish')), findsOneWidget);
+    await tapKey(tester, 'challenge-banner-ididittoday');
+    expect(find.text('I ran 5 km #ididittoday'), findsOneWidget);
+  });
+
+  testWidgets('no challenge running: no banner', (tester) async {
+    await openExplore(tester, FakePosts());
+    expect(find.byKey(const Key('challenge-banner-ididittoday')), findsNothing);
+    expect(find.text('Share what you did today!'), findsNothing);
+  });
+
   testWidgets('a hashtag opens its posts', (tester) async {
     final posts = FakePosts();
     posts.feeds['for-you'] = [

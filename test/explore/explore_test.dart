@@ -78,6 +78,9 @@ class FakePosts {
   final comments = <String, List<Map<String, Object?>>>{};
   final saved = <Map<String, Object?>>[];
   final tagged = <String, List<Map<String, Object?>>>{};
+
+  /// E-06: challenges running now.
+  List<Map<String, Object?>> challenges = [];
   bool failLikes = false;
   int _c = 0;
 
@@ -178,6 +181,7 @@ class FakePosts {
       return const FakeResponse(204);
     }
     if (path == '/me/saved') return page(saved);
+    if (path == '/challenges') return FakeResponse(200, {'items': challenges});
     final tag = RegExp(r'^/hashtags/([^/]+)/posts$').firstMatch(path);
     if (tag != null) return page(tagged[Uri.decodeComponent(tag.group(1)!)] ?? const []);
     final feed = RegExp(r'^/feed/(for-you|following|latest)$').firstMatch(path);

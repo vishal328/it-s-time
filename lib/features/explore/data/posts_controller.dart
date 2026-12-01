@@ -262,6 +262,16 @@ class PostActions {
   }
 }
 
+/// E-06: the challenges running now (pinned on Explore); refreshed with the feed.
+final challengesProvider = FutureProvider<List<ActiveChallengesItemsItem>>((ref) async {
+  ref.watch(sessionProvider.select((s) => s.user?.id));
+  try {
+    return (await ref.read(apiProvider).challenges.getChallenges()).data!.items;
+  } on DioException catch (e) {
+    throw ApiException.from(e);
+  }
+}, retry: retryOnlyTransient);
+
 final postActionsProvider = Provider<PostActions>(PostActions.new);
 
 /// E-05: the latest copy of each post you liked or saved this session (shown at once; the server's

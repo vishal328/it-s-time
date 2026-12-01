@@ -160,7 +160,7 @@ Future<({FakeAdapter adapter, AppDatabase db, ProviderContainer container, FakeR
     if (RegExp(r'/(chats|requests)(/|$)|/me/soulmate$').hasMatch(o.path)) {
       return chats?.call(o) ?? const FakeResponse(200, {'items': [], 'nextCursor': null});
     }
-    if (RegExp(r'/feed/|/posts(/|$)|/users/[^/]+/posts$|/comments/|/me/saved$|/hashtags/').hasMatch(o.path)) {
+    if (RegExp(r'/feed/|/posts(/|$)|/users/[^/]+/posts$|/comments/|/me/saved$|/hashtags/|/challenges$').hasMatch(o.path)) {
       return posts?.call(o) ?? const FakeResponse(200, {'items': [], 'nextCursor': null});
     }
     if (o.path.contains('/discover')) {

@@ -1,7 +1,8 @@
 // S08 · Explore (prototype `explore`): "Stories from everywhere" over the title, the For You /
 // Following / Latest segment, the "What's on your mind?" card and the posts, with the + button for
 // S09. Each tab opens from Drift at once, refreshes when shown and on pull, and loads the next page
-// near the end. The bell (E-10) and the challenge hashtags (E-06) come with their tickets.
+// near the end. Challenges running now (E-06) are pinned above the composer: the first pinned one as a
+// banner, all of them as #chips; each opens its hashtag. The bell comes with E-10.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -88,7 +89,10 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
         child: Stack(
           children: [
             RefreshIndicator(
-              onRefresh: () => ref.read(postListProvider(source).notifier).refresh(),
+              onRefresh: () {
+                ref.invalidate(challengesProvider);
+                return ref.read(postListProvider(source).notifier).refresh();
+              },
               child: NotificationListener<ScrollNotification>(
                 onNotification: (n) {
                   if (n.metrics.extentAfter < 800) ref.read(postListProvider(source).notifier).loadMore();
@@ -124,6 +128,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                       ),
                     ),
                     const SizedBox(height: 12),
+                    const _Challenges(),
                     // .composer-card
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
@@ -181,6 +186,68 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// E-06: the pinned challenge's banner and the running challenges' #chips (nothing when none run).
+class _Challenges extends ConsumerWidget {
+  const _Challenges();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    final items = ref.watch(challengesProvider).value ?? const [];
+    if (items.isEmpty) return const SizedBox.shrink();
+    final pinned = items.where((x) => x.pinned).firstOrNull;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (pinned != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: Material(
+              color: c.lav,
+              borderRadius: BorderRadius.circular(kVibraRadius),
+              child: InkWell(
+                key: Key('challenge-banner-${pinned.tag}'),
+                borderRadius: BorderRadius.circular(kVibraRadius),
+                onTap: () => context.push(hashtagRoute(pinned.tag)),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  child: Row(
+                    children: [
+                      const Text('🏆', style: VibraType.titleMedium),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('#${pinned.tag}', style: VibraType.bodyStrong.copyWith(color: c.primary)),
+                            Text(pinned.banner, style: VibraType.bodySmall.copyWith(color: c.ink)),
+                          ],
+                        ),
+                      ),
+                      VIcon(VIcons.chev, size: 20, color: c.primary),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        VibraChipRow(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+          children: [
+            for (final ch in items)
+              VibraChip(
+                key: Key('challenge-chip-${ch.tag}'),
+                label: '#${ch.tag}',
+                selected: false,
+                onTap: () => context.push(hashtagRoute(ch.tag)),
+              ),
+          ],
+        ),
+      ],
     );
   }
 }
