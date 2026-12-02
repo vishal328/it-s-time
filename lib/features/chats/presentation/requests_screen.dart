@@ -25,6 +25,7 @@ import '../data/chats_controller.dart';
 import 'conversation_screen.dart';
 import '../../../core/ui/ui_state.dart';
 import '../../safety/safety.dart';
+import '../../../core/ui/verified_badge.dart';
 
 class RequestsScreen extends ConsumerWidget {
   const RequestsScreen({super.key});
@@ -139,7 +140,12 @@ class _RequestCardState extends ConsumerState<_RequestCard> with UiStateMixin {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(who.trim(), style: VibraType.bodyStrong.copyWith(color: c.ink)),
+                      Row(
+                        children: [
+                          Flexible(child: Text(who.trim(), style: VibraType.bodyStrong.copyWith(color: c.ink))),
+                          if (r.from.verified) ...[const SizedBox(width: 5), const VerifiedBadge(size: 15)],
+                        ],
+                      ),
                       if (r.message != null)
                         Text(
                           context.t('requests.message', {'text': r.message!}),

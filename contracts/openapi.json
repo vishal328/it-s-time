@@ -829,6 +829,11 @@
                 "default": true,
                 "description": "E-09 SOULMATE journey in chats"
               },
+              "verification": {
+                "type": "boolean",
+                "default": true,
+                "description": "G-03 selfie verification and the Verified badge"
+              },
               "gifts": {
                 "type": "boolean",
                 "default": false,
@@ -1305,6 +1310,24 @@
                 "maximum": 5000,
                 "default": 500,
                 "description": "Pushes per second at most (inside FCM quotas)"
+              }
+            },
+            "default": {}
+          },
+          "verification": {
+            "type": "object",
+            "properties": {
+              "faceCheck": {
+                "type": "boolean",
+                "default": false,
+                "description": "Run the image-moderation face check on each selfie (shown to the reviewer)"
+              },
+              "selfieRetentionDays": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 90,
+                "default": 30,
+                "description": "Days after a decision before the selfie is deleted"
               }
             },
             "default": {}
@@ -2111,6 +2134,13 @@
             "type": "integer",
             "minimum": 1,
             "description": "Exact size of the file to upload."
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "selfie"
+            ],
+            "description": "G-03: a verification selfie goes to a private folder and is never shown."
           }
         },
         "required": [
@@ -4260,6 +4290,10 @@
               "null"
             ]
           },
+          "verified": {
+            "type": "boolean",
+            "description": "G-03: has the Verified badge."
+          },
           "bio": {
             "type": [
               "string",
@@ -4420,6 +4454,7 @@
           "id",
           "handle",
           "displayName",
+          "verified",
           "bio",
           "country",
           "avatar",
@@ -4454,6 +4489,10 @@
               "string",
               "null"
             ]
+          },
+          "verified": {
+            "type": "boolean",
+            "description": "G-03: has the Verified badge."
           },
           "age": {
             "type": [
@@ -4572,6 +4611,7 @@
           "id",
           "handle",
           "displayName",
+          "verified",
           "age",
           "bio",
           "city",
@@ -4716,6 +4756,10 @@
               "null"
             ]
           },
+          "verified": {
+            "type": "boolean",
+            "description": "G-03: has the Verified badge."
+          },
           "age": {
             "type": [
               "integer",
@@ -4803,6 +4847,7 @@
           "id",
           "handle",
           "displayName",
+          "verified",
           "age",
           "gender",
           "country",
@@ -4926,6 +4971,10 @@
                   "null"
                 ]
               },
+              "verified": {
+                "type": "boolean",
+                "description": "G-03: has the Verified badge."
+              },
               "age": {
                 "type": [
                   "integer",
@@ -5036,6 +5085,7 @@
               "id",
               "handle",
               "displayName",
+              "verified",
               "age",
               "gender",
               "country",
@@ -5100,6 +5150,10 @@
                   "null"
                 ]
               },
+              "verified": {
+                "type": "boolean",
+                "description": "G-03: has the Verified badge."
+              },
               "flag": {
                 "type": [
                   "string",
@@ -5115,6 +5169,7 @@
               "id",
               "handle",
               "displayName",
+              "verified",
               "flag",
               "avatar"
             ]
@@ -5225,6 +5280,10 @@
                       "null"
                     ]
                   },
+                  "verified": {
+                    "type": "boolean",
+                    "description": "G-03: has the Verified badge."
+                  },
                   "flag": {
                     "type": [
                       "string",
@@ -5240,6 +5299,7 @@
                   "id",
                   "handle",
                   "displayName",
+                  "verified",
                   "flag",
                   "avatar"
                 ]
@@ -5287,6 +5347,10 @@
                   "null"
                 ]
               },
+              "verified": {
+                "type": "boolean",
+                "description": "G-03: has the Verified badge."
+              },
               "flag": {
                 "type": [
                   "string",
@@ -5308,6 +5372,7 @@
               "id",
               "handle",
               "displayName",
+              "verified",
               "flag",
               "avatar",
               "age"
@@ -5594,6 +5659,10 @@
                   "null"
                 ]
               },
+              "verified": {
+                "type": "boolean",
+                "description": "G-03: has the Verified badge."
+              },
               "flag": {
                 "type": [
                   "string",
@@ -5608,6 +5677,7 @@
               "id",
               "handle",
               "displayName",
+              "verified",
               "flag",
               "avatar"
             ]
@@ -5885,6 +5955,10 @@
                   "null"
                 ]
               },
+              "verified": {
+                "type": "boolean",
+                "description": "G-03: has the Verified badge."
+              },
               "flag": {
                 "type": [
                   "string",
@@ -5899,6 +5973,7 @@
               "id",
               "handle",
               "displayName",
+              "verified",
               "flag",
               "avatar"
             ]
@@ -6530,6 +6605,274 @@
           "nextCursor"
         ]
       },
+      "MyVerification": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "none",
+              "pending",
+              "approved",
+              "rejected"
+            ]
+          },
+          "verifiedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why the last selfie was rejected."
+          },
+          "pose": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "key",
+              "label"
+            ],
+            "description": "Do this pose in the selfie (when you may send one)."
+          }
+        },
+        "required": [
+          "status",
+          "verifiedAt",
+          "reason",
+          "pose"
+        ]
+      },
+      "VerificationSubmitBody": {
+        "type": "object",
+        "properties": {
+          "poseKey": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "mediaId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A ready upload made with purpose \"selfie\"."
+          }
+        },
+        "required": [
+          "poseKey",
+          "mediaId"
+        ]
+      },
+      "AdminVerification": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected",
+              "cancelled"
+            ]
+          },
+          "pose": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "key",
+              "label"
+            ]
+          },
+          "selfieUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A 10-minute private link; null once deleted."
+          },
+          "faceCheck": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "faces": {
+                "type": "integer"
+              },
+              "minor": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "faces",
+              "minor"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "user": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "handle": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "displayName": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "avatar": {},
+              "age": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "handle",
+              "displayName",
+              "age"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "pose",
+          "selfieUrl",
+          "faceCheck",
+          "reason",
+          "createdAt",
+          "user"
+        ]
+      },
+      "AdminVerificationPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminVerification"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
+      "VerificationDecisionBody": {
+        "type": "object",
+        "properties": {
+          "approve": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "approve"
+        ]
+      },
+      "AdminVerificationPose": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]{2,40}$"
+          },
+          "labels": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 120
+            },
+            "description": "Per language; en is required."
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "sortOrder": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "labels",
+          "active",
+          "sortOrder"
+        ]
+      },
+      "AdminVerificationPoses": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminVerificationPose"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
       "SegmentRules": {
         "type": "object",
         "properties": {
@@ -6606,6 +6949,10 @@
           "onboarded": {
             "type": "boolean",
             "description": "Finished onboarding (true) or not (false)"
+          },
+          "verified": {
+            "type": "boolean",
+            "description": "Has the Verified badge (true) or not (false) (G-03)"
           },
           "platforms": {
             "type": "array",
@@ -16555,6 +16902,16 @@
           },
           {
             "schema": {
+              "type": "boolean",
+              "description": "G-03: Verified only."
+            },
+            "required": false,
+            "description": "G-03: Verified only.",
+            "name": "verified",
+            "in": "query"
+          },
+          {
+            "schema": {
               "type": "string",
               "maxLength": 200
             },
@@ -16733,6 +17090,16 @@
             "required": false,
             "description": "Online now only.",
             "name": "online",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "boolean",
+              "description": "G-03: Verified only."
+            },
+            "required": false,
+            "description": "G-03: Verified only.",
+            "name": "verified",
             "in": "query"
           }
         ],
@@ -18965,6 +19332,480 @@
           },
           "401": {
             "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/verification": {
+      "get": {
+        "tags": [
+          "verification"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "operationId": "getVerification",
+        "summary": "Your verification status, and a pose to do when you may send a selfie.",
+        "responses": {
+          "200": {
+            "description": "Status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyVerification"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "verification"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "operationId": "submitVerification",
+        "summary": "Send a live selfie (private, never shown to anyone but the reviewers).",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerificationSubmitBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyVerification"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict with the current state (e.g. EMAIL_TAKEN, LAST_SUPER_ADMIN)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/verifications": {
+      "get": {
+        "tags": [
+          "admin-verification"
+        ],
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "operationId": "adminListVerifications",
+        "summary": "Selfies to review (oldest first), or the decided ones.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 512,
+              "description": "nextCursor from the previous page."
+            },
+            "required": false,
+            "description": "nextCursor from the previous page.",
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "decided"
+              ],
+              "default": "pending"
+            },
+            "required": false,
+            "name": "status",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminVerificationPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/verifications/{id}/decision": {
+      "post": {
+        "tags": [
+          "admin-verification"
+        ],
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "operationId": "adminDecideVerification",
+        "summary": "Approve (the Verified badge shows) or reject with a reason the person sees.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerificationDecisionBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Decided"
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict with the current state (e.g. EMAIL_TAKEN, LAST_SUPER_ADMIN)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/verification-poses": {
+      "get": {
+        "tags": [
+          "admin-verification"
+        ],
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "operationId": "adminListVerificationPoses",
+        "summary": "The pose prompts.",
+        "responses": {
+          "200": {
+            "description": "Poses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminVerificationPoses"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/verification-poses/{key}": {
+      "put": {
+        "tags": [
+          "admin-verification"
+        ],
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "operationId": "adminSaveVerificationPose",
+        "summary": "Add or change a pose prompt.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9_]{2,40}$"
+            },
+            "required": true,
+            "name": "key",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "labels": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string",
+                      "maxLength": 120
+                    },
+                    "description": "Per language; en is required."
+                  },
+                  "active": {
+                    "type": "boolean"
+                  },
+                  "sortOrder": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "labels",
+                  "active",
+                  "sortOrder"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Poses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminVerificationPoses"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
             "content": {
               "application/json": {
                 "schema": {

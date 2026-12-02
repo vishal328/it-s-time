@@ -22,7 +22,7 @@ class FakeDiscover {
       all.add({
         'id': '00000000-0000-4000-8000-${(1000 + i).toString().padLeft(12, '0')}',
         'handle': 'p$i',
-        'displayName': 'Person $i',
+        'displayName': 'Person $i', 'verified': i < 3,
         'age': 20 + i % 20,
         'gender': i.isEven ? 'woman' : 'man',
         'country': i % 3 == 0 ? {'code': 'JP', 'name': 'Japan', 'flag': '🇯🇵'} : {'code': 'IN', 'name': 'India', 'flag': '🇮🇳'},
@@ -56,6 +56,7 @@ class FakeDiscover {
       if (countries.isNotEmpty && !countries.contains((p['country']! as Map)['code'])) return false;
       if (maxAge != null && (p['age']! as int) > maxAge) return false;
       if (q['online'] == true && p['online'] != true) return false;
+      if (q['verified'] == true && p['verified'] != true) return false;
       return true;
     }).toList();
   }
@@ -77,7 +78,7 @@ class FakeDiscover {
   static String _describe(Map<String, dynamic> q) => [
     for (final k in ['genders', 'countries'])
       if (qList(q[k]).isNotEmpty) '$k=${qList(q[k])}',
-    for (final k in ['maxAge', 'nearby'])
+    for (final k in ['maxAge', 'nearby', 'verified'])
       if (q[k] != null) '$k=${q[k]}',
   ].join('&');
 }
@@ -303,5 +304,20 @@ void main() {
     final profile = FakeProfile()..me['newVisitors'] = 4;
     await openDiscover(tester, profile: profile);
     expect(find.descendant(of: find.byType(HomeShell), matching: find.text('4')), findsWidgets);
+  });
+
+  testWidgets('G-03: verified people show the badge; Verified only asks the server for them', (tester) async {
+    final r = await openDiscover(tester);
+    expect(find.byKey(const Key('verified-badge')), findsNWidgets(3));
+    await tapKey(tester, 'discover-filter');
+    await tester.ensureVisible(find.byKey(const Key('filter-verified')));
+    await tapKey(tester, 'filter-verified');
+    await tester.pump(const Duration(milliseconds: 400));
+    await settle(tester);
+    expect(find.text('Show 3 people'), findsOneWidget);
+    await tapKey(tester, 'filter-show');
+    expect(r.discover.calls, contains('page 0 maxAge=40&verified=true'));
+    expect(rows(tester), 3);
+    expect(find.text('Verified only'), findsWidgets); // the applied-filter chip
   });
 }

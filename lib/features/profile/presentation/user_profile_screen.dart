@@ -31,6 +31,7 @@ import 'tags_section.dart';
 import '../../../core/ui/ui_state.dart';
 import '../../../core/ui/icon_text.dart';
 import '../../safety/safety.dart';
+import '../../../core/ui/verified_badge.dart';
 
 /// The public share link for a username.
 String profileLink(String handle) => 'https://vibra.app/u/$handle';
@@ -201,6 +202,7 @@ class UserProfileScreen extends ConsumerWidget {
                           textAlign: TextAlign.center,
                         ),
                       ),
+                      if (p.verified) ...[const SizedBox(width: 8), const VerifiedBadge(size: 20)],
                       if (gender != null) ...[const SizedBox(width: 8), GenderSign(gender)],
                     ],
                   ),

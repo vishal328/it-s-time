@@ -18,7 +18,7 @@ const _avatar = {'body': 'blob', 'color': '#B9A3F5', 'eyes': 'dots', 'mouth': 's
 Map<String, Object?> person(int n, String name, {List<Map<String, Object?>> tags = const []}) => {
   'id': uid(500 + n),
   'handle': name.toLowerCase(),
-  'displayName': name,
+  'displayName': name, 'verified': false,
   'age': 24,
   'gender': 'woman',
   'country': {'code': 'IN', 'name': 'India', 'flag': '🇮🇳'},
@@ -63,7 +63,7 @@ Future<({FakeMatch match, FakeChats chats})> openDiscover(WidgetTester tester, F
             'status': 'request',
             'startedBy': testUser.id,
             'expiresAt': null,
-            'other': {'id': body['userId'], 'handle': 'x', 'displayName': 'X', 'flag': null, 'avatar': _avatar},
+            'other': {'id': body['userId'], 'handle': 'x', 'displayName': 'X', 'verified': false, 'flag': null, 'avatar': _avatar},
           },
         });
       }

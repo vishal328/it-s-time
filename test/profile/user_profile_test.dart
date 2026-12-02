@@ -18,7 +18,7 @@ const omarId = '33333333-3333-4333-8333-333333333333';
 Map<String, Object?> omar() => {
   'id': omarId,
   'handle': 'omar.k',
-  'displayName': 'Omar',
+  'displayName': 'Omar', 'verified': false,
   'age': 27,
   'bio': 'Coffee first ☕',
   'city': 'Pune',

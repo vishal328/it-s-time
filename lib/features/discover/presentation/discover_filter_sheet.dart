@@ -12,12 +12,14 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/vibra_typography.dart';
+import '../../../core/ui/verified_badge.dart';
 import '../../../core/ui/vibra_button.dart';
 import '../../../core/ui/vibra_chips.dart';
 import '../../../core/ui/vibra_icons.dart';
 import '../../../core/ui/vibra_loader.dart';
 import '../../../core/ui/vibra_sheet.dart';
 import '../../../core/ui/vibra_text_field.dart';
+import '../../../core/ui/vibra_toggle.dart';
 import '../../location/presentation/nearby_permission.dart';
 import '../../profile/data/countries_repository.dart';
 import '../../tags/data/tag_catalog_repository.dart';
@@ -69,6 +71,7 @@ List<String> filterSummary(BuildContext context, WidgetRef ref, DiscoverFilters 
     for (final g in f.genders) context.t('filter.gender.$g'),
     for (final o in f.orientations) orientationLabel(ref, o),
     if (f.maxAge != discoverDefaultMaxAge) context.t('filter.ageChip', {'max': ageLabel(f.maxAge)}),
+    if (f.verified) context.t('filter.verified'),
   ];
 }
 
@@ -310,6 +313,26 @@ class _DiscoverFilterSheetState extends ConsumerState<DiscoverFilterSheet> with 
                     onChanged: (v) => _set(d.copyWith(maxAge: v.round())),
                   ),
                 ),
+                // G-03: Verified only (hidden while verification is off).
+                if (ref.watch(configProvider).value?.config.features['verification'] ?? true)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: Row(
+                      children: [
+                        const VerifiedBadge(size: 18),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(context.t('filter.verified'), style: VibraType.bodyStrong.copyWith(color: c.ink)),
+                        ),
+                        VibraToggle(
+                          key: const Key('filter-verified'),
+                          label: context.t('filter.verified'),
+                          value: d.verified,
+                          onChanged: (v) => _set(d.copyWith(verified: v)),
+                        ),
+                      ],
+                    ),
+                  ),
               ],
             ),
           ),

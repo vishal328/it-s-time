@@ -37,9 +37,15 @@ class MediaUploader {
   final Duration Function(int attempt) _backoff;
 
   /// Resizes and encodes the file at [path], then uploads it. [onProgress] gets 0..1.
-  Future<Media> uploadFile(String path, {void Function(double progress)? onProgress, CancelToken? cancel}) async {
+  /// [purpose] selfie (G-03): stored privately and never linked.
+  Future<Media> uploadFile(
+    String path, {
+    void Function(double progress)? onProgress,
+    CancelToken? cancel,
+    MediaUploadUrlBodyPurpose? purpose,
+  }) async {
     final image = await encoder.toWebp(path, maxSide: kUploadMaxSide, maxBytes: maxBytes);
-    return uploadBytes(image.bytes, contentType: kWebp, onProgress: onProgress, cancel: cancel);
+    return uploadBytes(image.bytes, contentType: kWebp, onProgress: onProgress, cancel: cancel, purpose: purpose);
   }
 
   Future<Media> uploadBytes(
@@ -47,12 +53,13 @@ class MediaUploader {
     required String contentType,
     void Function(double progress)? onProgress,
     CancelToken? cancel,
+    MediaUploadUrlBodyPurpose? purpose,
   }) async {
     if (bytes.length > maxBytes) throw const MediaUploadException('MEDIA_TOO_LARGE', 'The file is too large');
     MediaUploadUrl? target;
     for (var attempt = 1; ; attempt++) {
       try {
-        target ??= await _createUrl(contentType, bytes.length);
+        target ??= await _createUrl(contentType, bytes.length, purpose);
         await storage.put<void>(
           target.uploadUrl,
           // Chunks, so progress moves smoothly.
@@ -79,10 +86,10 @@ class MediaUploader {
     }
   }
 
-  Future<MediaUploadUrl> _createUrl(String contentType, int size) async {
+  Future<MediaUploadUrl> _createUrl(String contentType, int size, MediaUploadUrlBodyPurpose? purpose) async {
     try {
       final res = await api.media.createMediaUploadUrl(
-        body: MediaUploadUrlBody(contentType: contentType, sizeBytes: size),
+        body: MediaUploadUrlBody(contentType: contentType, sizeBytes: size, purpose: purpose),
       );
       return res.data!;
     } on DioException catch (e) {

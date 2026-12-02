@@ -22,6 +22,7 @@ class DiscoverFilters {
     this.genders = const [],
     this.orientations = const [],
     this.maxAge = discoverDefaultMaxAge,
+    this.verified = false,
   });
 
   final bool nearby;
@@ -30,19 +31,23 @@ class DiscoverFilters {
   final List<String> orientations;
   final int maxAge;
 
+  /// G-03: Verified only.
+  final bool verified;
+
   static const initial = DiscoverFilters();
 
   /// The number on the filter button (prototype activeFilters()).
   int get activeCount =>
-      genders.length + orientations.length + countries.length + (nearby ? 1 : 0) + (maxAge != discoverDefaultMaxAge ? 1 : 0);
+      genders.length + orientations.length + countries.length + (nearby ? 1 : 0) + (maxAge != discoverDefaultMaxAge ? 1 : 0) + (verified ? 1 : 0);
 
-  DiscoverFilters copyWith({bool? nearby, List<String>? countries, List<String>? genders, List<String>? orientations, int? maxAge}) =>
+  DiscoverFilters copyWith({bool? nearby, List<String>? countries, List<String>? genders, List<String>? orientations, int? maxAge, bool? verified}) =>
       DiscoverFilters(
         nearby: nearby ?? this.nearby,
         countries: countries ?? this.countries,
         genders: genders ?? this.genders,
         orientations: orientations ?? this.orientations,
         maxAge: maxAge ?? this.maxAge,
+        verified: verified ?? this.verified,
       );
 
   /// Worldwide: no Nearby, no countries.
@@ -66,6 +71,7 @@ class DiscoverFilters {
     'genders': genders,
     'orientations': orientations,
     'maxAge': maxAge,
+    'verified': verified,
   };
 
   /// Unknown or broken saved values fall back to the defaults.
@@ -79,6 +85,7 @@ class DiscoverFilters {
       genders: strings(json['genders'], showMeOptions),
       orientations: strings(json['orientations'], orientationOptions),
       maxAge: age is int && age >= discoverMinAge && age <= discoverAgeCap ? age : discoverDefaultMaxAge,
+      verified: json['verified'] == true,
     );
   }
 
@@ -87,10 +94,11 @@ class DiscoverFilters {
       other is DiscoverFilters &&
       other.nearby == nearby &&
       other.maxAge == maxAge &&
+      other.verified == verified &&
       listEquals(other.countries, countries) &&
       listEquals(other.genders, genders) &&
       listEquals(other.orientations, orientations);
 
   @override
-  int get hashCode => Object.hash(nearby, maxAge, Object.hashAll(countries), Object.hashAll(genders), Object.hashAll(orientations));
+  int get hashCode => Object.hash(nearby, maxAge, verified, Object.hashAll(countries), Object.hashAll(genders), Object.hashAll(orientations));
 }

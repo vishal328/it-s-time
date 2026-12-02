@@ -30,6 +30,7 @@ import 'conversation_screen.dart';
 import 'soulmate_widgets.dart';
 import '../../../core/ui/ui_state.dart';
 import '../../../core/ui/icon_text.dart';
+import '../../../core/ui/verified_badge.dart';
 
 /// Where a chat row goes: the conversation (S13).
 String chatRowRoute(ChatListItem c) => chatRoute(c.id);
@@ -355,6 +356,7 @@ class _ChatRow extends ConsumerWidget {
                             style: VibraType.button.copyWith(color: c.ink),
                           ),
                         ),
+                        if (chat.other.verified) ...[const SizedBox(width: 5), const VerifiedBadge(size: 15)],
                         if (chat.other.flag != null) ...[const SizedBox(width: 6), Text(chat.other.flag!, style: VibraType.bodySmall)],
                         if ((chat.soulmateLetters ?? 0) >= 8) ...[const SizedBox(width: 6), SoulBadge(key: Key('soul-badge-${chat.id}'))],
                         if (chat.pinned) ...[

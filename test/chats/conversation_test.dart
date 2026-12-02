@@ -212,7 +212,7 @@ void main() {
                 {
                   'id': uid(201),
                   'handle': 'leela',
-                  'displayName': 'Leela',
+                  'displayName': 'Leela', 'verified': false,
                   'age': 24,
                   'gender': 'woman',
                   'country': null,

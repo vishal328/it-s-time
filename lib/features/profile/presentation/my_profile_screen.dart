@@ -29,6 +29,9 @@ import '../../../core/ui/empty_state.dart';
 import '../../../core/ui/icon_text.dart';
 import 'my_posts_carousel.dart';
 import '../../settings/settings_screen.dart';
+import '../../../core/ui/verified_badge.dart';
+import '../../verification/verification_screen.dart';
+import '../../../core/providers.dart';
 
 /// Shows a refused edit once (offline edits the server turned down).
 void showRefused(BuildContext context, WidgetRef ref, MeView? v) {
@@ -148,7 +151,19 @@ class MyProfileScreen extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(height: 10),
-                    Text(me.displayName ?? context.t('profile.you'), style: VibraType.titleMedium.copyWith(color: c.ink), textAlign: TextAlign.center),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            me.displayName ?? context.t('profile.you'),
+                            style: VibraType.titleMedium.copyWith(color: c.ink),
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                        if (me.verified) ...[const SizedBox(width: 8), const VerifiedBadge(size: 20)],
+                      ],
+                    ),
                     const SizedBox(height: 2),
                     Text(
                       [
@@ -407,7 +422,7 @@ class _MyPosts extends ConsumerWidget {
   }
 }
 
-/// .gt "Activity" and its card: 🏆 Achievements with "N/8" (E-08). Gifts and Wallet join in phase 2.
+/// .gt "Activity" and its card: Achievements with "N/8" (E-08) and Verification (G-03). Gifts and Wallet join in phase 2.
 class _Activity extends ConsumerWidget {
   const _Activity();
 
@@ -415,6 +430,7 @@ class _Activity extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
     final a = ref.watch(achievementsProvider).value;
+    final verified = ref.watch(meProvider).value?.me.verified ?? false;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -428,28 +444,62 @@ class _Activity extends ConsumerWidget {
             color: c.card,
             borderRadius: BorderRadius.circular(22),
             clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              key: const Key('profile-achievements'),
-              onTap: () => context.push(achievementsRoute),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 36,
-                      height: 36,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(color: AppColors.achievementTint, borderRadius: BorderRadius.circular(11)),
-                      child: const VIcon(VIcons.trophy, size: 20, color: AppColors.achievementIcon),
+            child: Column(
+              children: [
+                InkWell(
+                  key: const Key('profile-achievements'),
+                  onTap: () => context.push(achievementsRoute),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 36,
+                          height: 36,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(color: AppColors.achievementTint, borderRadius: BorderRadius.circular(11)),
+                          child: const VIcon(VIcons.trophy, size: 20, color: AppColors.achievementIcon),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(child: Text(context.t('achievements.title'), style: VibraType.bodyStrong.copyWith(color: c.ink))),
+                        if (a != null) Text('${a.unlocked}/${a.total}', style: VibraType.label.copyWith(color: c.subtle, fontWeight: FontWeight.w600)),
+                        const SizedBox(width: 6),
+                        VIcon(VIcons.chev, size: 18, color: c.subtle),
+                      ],
                     ),
-                    const SizedBox(width: 14),
-                    Expanded(child: Text(context.t('achievements.title'), style: VibraType.bodyStrong.copyWith(color: c.ink))),
-                    if (a != null) Text('${a.unlocked}/${a.total}', style: VibraType.label.copyWith(color: c.subtle, fontWeight: FontWeight.w600)),
-                    const SizedBox(width: 6),
-                    VIcon(VIcons.chev, size: 18, color: c.subtle),
-                  ],
+                  ),
                 ),
-              ),
+                // G-03: Get verified (hidden while the feature is off).
+                if (ref.watch(configProvider).value?.config.features['verification'] ?? true) ...[
+                  Divider(height: 1, thickness: 1, color: c.rowDivider),
+                  InkWell(
+                    key: const Key('profile-verification'),
+                    onTap: () => context.push(verificationRoute),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 36,
+                            height: 36,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(color: c.lav2, borderRadius: BorderRadius.circular(11)),
+                            child: const VerifiedBadge(size: 20),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(child: Text(context.t('verification.row'), style: VibraType.bodyStrong.copyWith(color: c.ink))),
+                          Text(
+                            context.t(verified ? 'verification.status.approved' : 'verification.status.none'),
+                            style: VibraType.label.copyWith(color: verified ? c.primary : c.subtle, fontWeight: FontWeight.w600),
+                          ),
+                          const SizedBox(width: 6),
+                          VIcon(VIcons.chev, size: 18, color: c.subtle),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
         ),

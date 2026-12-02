@@ -32,6 +32,7 @@ import '../data/discover_filters.dart';
 import '../../match/match_screen.dart';
 import 'discover_filter_sheet.dart';
 import '../../../core/ui/icon_text.dart';
+import '../../../core/ui/verified_badge.dart';
 
 class DiscoverScreen extends ConsumerWidget {
   const DiscoverScreen({super.key});
@@ -307,6 +308,7 @@ class _PersonRow extends ConsumerWidget {
                           style: VibraType.button.copyWith(color: c.ink),
                         ),
                       ),
+                      if (p.verified) ...[const SizedBox(width: 5), const VerifiedBadge()],
                       if (g != null) ...[const SizedBox(width: 5), GenderSign(g)],
                       if (p.country != null) ...[const SizedBox(width: 5), Text(p.country!.flag, style: VibraType.label)],
                     ],

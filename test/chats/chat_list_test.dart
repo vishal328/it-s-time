@@ -31,7 +31,7 @@ Map<String, Object?> chatItem(
   'id': uid(100 + n),
   'status': status,
   'startedBy': testUser.id,
-  'other': {'id': uid(200 + n), 'handle': name.toLowerCase(), 'displayName': name, 'flag': '🇮🇳', 'avatar': _avatar},
+  'other': {'id': uid(200 + n), 'handle': name.toLowerCase(), 'displayName': name, 'verified': false, 'flag': '🇮🇳', 'avatar': _avatar},
   'lastMessage': text == null
       ? null
       : {
@@ -56,7 +56,7 @@ Map<String, Object?> chatItem(
 
 Map<String, Object?> requestItem(int n, {String name = 'Omar', String message = 'Hi! Can we be friends? 😊'}) => {
   'id': uid(300 + n),
-  'from': {'id': uid(400 + n), 'handle': name.toLowerCase(), 'displayName': name, 'flag': '🇯🇵', 'avatar': _avatar, 'age': 27},
+  'from': {'id': uid(400 + n), 'handle': name.toLowerCase(), 'displayName': name, 'verified': false, 'flag': '🇯🇵', 'avatar': _avatar, 'age': 27},
   'message': message,
   'createdAt': '2026-12-01T08:00:00.000Z',
   'expiresAt': '2026-12-31T08:00:00.000Z',
@@ -105,7 +105,7 @@ class FakeChats {
         'id': id,
         'status': 'active',
         'startedBy': testUser.id,
-        'other': {'id': uid(201), 'handle': 'leela', 'displayName': 'Leela', 'flag': '🇮🇳', 'avatar': _avatar},
+        'other': {'id': uid(201), 'handle': 'leela', 'displayName': 'Leela', 'verified': false, 'flag': '🇮🇳', 'avatar': _avatar},
         'pinned': false,
         'mutedUntil': null,
         'canSend': true,
@@ -226,7 +226,7 @@ class FakeChats {
         'status': 'active',
         'startedBy': uid(409),
         'expiresAt': null,
-        'other': {'id': uid(409), 'handle': 'omar', 'displayName': 'Omar', 'flag': '🇯🇵', 'avatar': _avatar},
+        'other': {'id': uid(409), 'handle': 'omar', 'displayName': 'Omar', 'verified': false, 'flag': '🇯🇵', 'avatar': _avatar},
       });
     }
     if (o.path.endsWith('/chats')) {

@@ -81,7 +81,13 @@ class FakeEngine implements VoiceEngine {
 class FakeUploader implements MediaUploader {
   final types = <String>[];
   @override
-  Future<Media> uploadBytes(Uint8List bytes, {required String contentType, void Function(double p)? onProgress, dynamic cancel}) async {
+  Future<Media> uploadBytes(
+    Uint8List bytes, {
+    required String contentType,
+    void Function(double p)? onProgress,
+    dynamic cancel,
+    MediaUploadUrlBodyPurpose? purpose,
+  }) async {
     types.add(contentType);
     return Media.fromJson({
       'id': 'voice-${types.length}',

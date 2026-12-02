@@ -15,7 +15,7 @@ class FakeProfile {
   Map<String, Object?> me = {
     'id': testUser.id,
     'handle': 'aarav204',
-    'displayName': 'Aarav',
+    'displayName': 'Aarav', 'verified': false,
     'bio': 'New here, say hi 👋',
     'country': {'code': 'IN', 'name': 'India', 'flag': '🇮🇳'},
     'avatar': {'body': 'blob', 'color': '#B9A3F5', 'eyes': 'dots', 'mouth': 'smile', 'top': 'none', 'extra': 'none', 'bg': '#EDE7FF'},

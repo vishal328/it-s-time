@@ -34,6 +34,7 @@ import 'soulmate_widgets.dart';
 import '../../../core/ui/ui_state.dart';
 import '../../../core/ui/icon_text.dart';
 import '../../safety/safety.dart';
+import '../../../core/ui/verified_badge.dart';
 
 String chatRoute(String chatId) => '/chats/$chatId';
 
@@ -442,11 +443,18 @@ class _Header extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          d?.other.displayName ?? '',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: VibraType.bodyStrong.copyWith(color: c.ink),
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                d?.other.displayName ?? '',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: VibraType.bodyStrong.copyWith(color: c.ink),
+                              ),
+                            ),
+                            if (d?.other.verified ?? false) ...[const SizedBox(width: 5), const VerifiedBadge(size: 15)],
+                          ],
                         ),
                         if (d != null)
                           Text(

@@ -21,7 +21,7 @@ class FakeUploader implements MediaUploader {
   bool offline = false;
 
   @override
-  Future<Media> uploadFile(String path, {void Function(double progress)? onProgress, dynamic cancel}) async {
+  Future<Media> uploadFile(String path, {void Function(double progress)? onProgress, dynamic cancel, MediaUploadUrlBodyPurpose? purpose}) async {
     if (offline) throw const MediaUploadException('OFFLINE', 'no network');
     uploaded.add(path);
     return Media.fromJson({

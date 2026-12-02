@@ -76,6 +76,7 @@ class DiscoverApi {
             genders: _genders(f),
             orientations: f.orientations.isEmpty ? null : f.orientations,
             maxAge: f.maxAgeQuery,
+            verified: f.verified ? true : null,
             cursor: cursor,
           );
       return res.data!;
@@ -97,6 +98,7 @@ class DiscoverApi {
             orientations: f.orientations.isEmpty ? null : f.orientations,
             maxAge: f.maxAgeQuery,
             online: online ? true : null,
+            verified: f.verified ? true : null,
           );
       return res.data!.count;
     } on DioException catch (e) {

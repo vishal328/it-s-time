@@ -13,7 +13,7 @@
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Vibra uses the microphone when you hold the mic button to record a voice message.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Vibra uses the camera when you take a photo to share.</string>
+	<string>Vibra uses the camera when you take a photo to share or a selfie to get verified.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Vibra opens your photos when you choose one to share.</string>
 		<key>CADisableMinimumFrameDurationOnPhone</key>
