@@ -87,6 +87,13 @@ class AppColors extends ThemeExtension<AppColors> {
   static const settingsBlockIcon = Color(0xFFE11D48);
   static const settingsNeutralTint = Color(0xFFF3F4F6);
   static const settingsNeutralIcon = Color(0xFF55516B);
+  /// Edit profile (#EDE9FE), Change avatar / About (#FCE7F3), My tags (#E0F2FE), Help center (#F3E8FF).
+  static const settingsLavTint = Color(0xFFEDE9FE);
+  static const settingsPinkTint = Color(0xFFFCE7F3);
+  static const settingsBlueTint = Color(0xFFE0F2FE);
+  static const settingsBlueIcon = Color(0xFF0284C7);
+  static const settingsPurpleTint = Color(0xFFF3E8FF);
+  static const settingsPurpleIcon = Color(0xFF9333EA);
 
   /// E-08: S20's progress track on the gradient (white 30 %) and the profile row's 🏆 square (#FEF3C7).
   /// Same in both themes.

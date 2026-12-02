@@ -18,6 +18,12 @@ class MediaImageCache {
 
   final _inflight = <String, Future<File>>{};
 
+  /// S-04 Clear cache: every downloaded photo (they download again when shown).
+  Future<void> clear() async {
+    final d = Directory('${(await dir()).path}/img');
+    if (await d.exists()) await d.delete(recursive: true);
+  }
+
   /// The file for [mediaId], downloading it from [url] the first time.
   Future<File> fileFor(String mediaId, String url) => _inflight.putIfAbsent(mediaId, () async {
     try {

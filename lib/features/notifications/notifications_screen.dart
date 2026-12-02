@@ -218,6 +218,8 @@ class _Row extends ConsumerWidget {
         what = context.t('notifications.verificationApproved');
       case 'verification.rejected':
         what = context.t('notifications.verificationRejected', {'reason': n.body ?? ''});
+      case 'support.reply':
+        what = context.t('notifications.supportReply', {'subject': n.body ?? ''});
       case 'report.handled':
         what = context.t('notifications.reportHandled');
       case 'soulmate.letter':

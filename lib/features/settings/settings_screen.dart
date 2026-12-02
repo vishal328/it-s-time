@@ -1,5 +1,7 @@
-// S24 · Settings (prototype `settings`): Preferences (Privacy, Notifications, S-02), Account (Block
-// list, Account, S-03) and Log out with a confirmation. The Profile and Support cards come with S-04.
+// S24 · Settings (prototype `settings`): Profile (Edit profile, Change avatar, My tags), Preferences
+// (Privacy, Notifications), Support & safety (Help center, Safety center, Community guidelines, Terms
+// of use, About Vibra), Account (Block list, Clear cache, Account) and Log out with a confirmation.
+// The Language row joins with S-07.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -14,7 +16,14 @@ import '../../core/theme/vibra_typography.dart';
 import '../../core/ui/vibra_card.dart';
 import '../../core/ui/vibra_icons.dart';
 import '../../core/ui/vibra_sub_header.dart';
+import '../../core/providers.dart';
+import '../../core/ui/vibra_toast.dart';
+import '../../core/media/media_image.dart';
+import '../avatar/vibra_avatar.dart';
+import '../help/about_and_legal.dart';
+import '../help/help_screens.dart';
 import '../notifications/notification_settings_screen.dart';
+import '../profile/data/me_controller.dart';
 import 'account_screen.dart';
 import 'block_list_screen.dart';
 import 'privacy_screen.dart';
@@ -31,7 +40,7 @@ class SettingsScreen extends ConsumerWidget {
       padding: const EdgeInsets.fromLTRB(8, 20, 8, 8),
       child: Text(text.toUpperCase(), style: VibraType.overline.copyWith(color: c.muted)),
     );
-    Widget item(Key key, VIconData icon, Color tint, Color iconColor, String label, VoidCallback onTap) => InkWell(
+    Widget item(Key key, VIconData icon, Color tint, Color iconColor, String label, VoidCallback onTap, {Widget? trailing}) => InkWell(
       key: key,
       onTap: onTap,
       child: Padding(
@@ -49,10 +58,25 @@ class SettingsScreen extends ConsumerWidget {
             Expanded(
               child: Text(label, style: VibraType.bodyStrong.copyWith(color: c.ink)),
             ),
+            if (trailing != null) ...[trailing, const SizedBox(width: 6)],
             VIcon(VIcons.chev, size: 18, color: c.subtle),
           ],
         ),
       ),
+    );
+    Widget card(List<Widget> rows) => VibraCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        children: [
+          for (final (i, r) in rows.indexed) ...[if (i > 0) Divider(height: 1, thickness: 1, color: c.rowDivider), r],
+        ],
+      ),
+    );
+    final me = ref.watch(meProvider).value?.me;
+    final version = ref.watch(appVersionProvider).value;
+    Widget muted(String text) => Text(
+      text,
+      style: VibraType.label.copyWith(color: c.subtle, fontWeight: FontWeight.w600),
     );
     return Scaffold(
       backgroundColor: c.bg,
@@ -66,57 +90,134 @@ class SettingsScreen extends ConsumerWidget {
                 children: [
                   Padding(
                     padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
-                    child: Text(context.t('settings.preferences').toUpperCase(), style: VibraType.overline.copyWith(color: c.muted)),
+                    child: Text(context.t('settings.profile').toUpperCase(), style: VibraType.overline.copyWith(color: c.muted)),
                   ),
-                  VibraCard(
-                    padding: EdgeInsets.zero,
-                    child: Column(
-                      children: [
-                        item(
-                          const Key('settings-privacy'),
-                          VIcons.lock,
-                          AppColors.settingsPrivacyTint,
-                          AppColors.settingsPrivacyIcon,
-                          context.t('privacy.title'),
-                          () => context.push(privacyRoute),
-                        ),
-                        Divider(height: 1, thickness: 1, color: c.rowDivider),
-                        item(
-                          const Key('settings-notifications'),
-                          VIcons.bell,
-                          AppColors.settingsNotifyTint,
-                          AppColors.settingsNotifyIcon,
-                          context.t('notifications.title'),
-                          () => context.push(notificationSettingsRoute),
-                        ),
-                      ],
+                  card([
+                    item(
+                      const Key('settings-edit-profile'),
+                      VIcons.user,
+                      AppColors.settingsLavTint,
+                      c.primary,
+                      context.t('profile.edit.title'),
+                      () => context.push('/profile/edit'),
                     ),
-                  ),
+                    item(
+                      const Key('settings-avatar'),
+                      VIcons.sparkle,
+                      AppColors.settingsPinkTint,
+                      c.pink,
+                      context.t('settings.changeAvatar'),
+                      () => context.push('/me/avatar'),
+                      trailing: me == null ? null : VibraAvatar(AvatarConfig.fromJson(me.avatar.toJson()), size: 26),
+                    ),
+                    item(
+                      const Key('settings-tags'),
+                      VIcons.tag,
+                      AppColors.settingsBlueTint,
+                      AppColors.settingsBlueIcon,
+                      context.t('settings.myTags'),
+                      () => context.push('/profile/tags'),
+                      trailing: me == null ? null : muted('${me.tagIds.length}'),
+                    ),
+                  ]),
+                  heading(context.t('settings.preferences')),
+                  card([
+                    item(
+                      const Key('settings-privacy'),
+                      VIcons.lock,
+                      AppColors.settingsPrivacyTint,
+                      AppColors.settingsPrivacyIcon,
+                      context.t('privacy.title'),
+                      () => context.push(privacyRoute),
+                    ),
+                    item(
+                      const Key('settings-notifications'),
+                      VIcons.bell,
+                      AppColors.settingsNotifyTint,
+                      AppColors.settingsNotifyIcon,
+                      context.t('notifications.title'),
+                      () => context.push(notificationSettingsRoute),
+                    ),
+                  ]),
+                  heading(context.t('settings.support')),
+                  card([
+                    item(
+                      const Key('settings-help'),
+                      VIcons.comment,
+                      AppColors.settingsPurpleTint,
+                      AppColors.settingsPurpleIcon,
+                      context.t('help.center'),
+                      () => context.push(helpRoute),
+                    ),
+                    item(
+                      const Key('settings-safety'),
+                      VIcons.shield,
+                      AppColors.settingsPrivacyTint,
+                      AppColors.settingsPrivacyIcon,
+                      context.t('settings.safety'),
+                      () => context.push(pageRoute('safety')),
+                    ),
+                    item(
+                      const Key('settings-guidelines'),
+                      VIcons.check,
+                      AppColors.settingsNeutralTint,
+                      AppColors.settingsNeutralIcon,
+                      context.t('settings.guidelines'),
+                      () => context.push(pageRoute('guidelines')),
+                    ),
+                    item(
+                      const Key('settings-terms'),
+                      VIcons.lock,
+                      AppColors.settingsNeutralTint,
+                      AppColors.settingsNeutralIcon,
+                      context.t('settings.terms'),
+                      () => context.push(pageRoute('terms')),
+                    ),
+                    item(
+                      const Key('settings-privacy-policy'),
+                      VIcons.eye,
+                      AppColors.settingsNeutralTint,
+                      AppColors.settingsNeutralIcon,
+                      context.t('settings.privacyPolicy'),
+                      () => context.push(pageRoute('privacy')),
+                    ),
+                    item(
+                      const Key('settings-about'),
+                      VIcons.heartF,
+                      AppColors.settingsPinkTint,
+                      c.pink,
+                      context.t('settings.about'),
+                      () => showAboutVibra(context),
+                      trailing: version == null ? null : muted(version),
+                    ),
+                  ]),
                   heading(context.t('settings.account')),
-                  VibraCard(
-                    padding: EdgeInsets.zero,
-                    child: Column(
-                      children: [
-                        item(
-                          const Key('settings-blocked'),
-                          VIcons.block,
-                          AppColors.settingsBlockTint,
-                          AppColors.settingsBlockIcon,
-                          context.t('blockList.title'),
-                          () => context.push(blockListRoute),
-                        ),
-                        Divider(height: 1, thickness: 1, color: c.rowDivider),
-                        item(
-                          const Key('settings-account'),
-                          VIcons.gear,
-                          AppColors.settingsNeutralTint,
-                          AppColors.settingsNeutralIcon,
-                          context.t('account.title'),
-                          () => context.push(accountRoute),
-                        ),
-                      ],
+                  card([
+                    item(
+                      const Key('settings-blocked'),
+                      VIcons.block,
+                      AppColors.settingsBlockTint,
+                      AppColors.settingsBlockIcon,
+                      context.t('blockList.title'),
+                      () => context.push(blockListRoute),
                     ),
-                  ),
+                    item(
+                      const Key('settings-clear-cache'),
+                      VIcons.bolt,
+                      AppColors.settingsNeutralTint,
+                      AppColors.settingsNeutralIcon,
+                      context.t('settings.clearCache'),
+                      () => _clearCache(context, ref),
+                    ),
+                    item(
+                      const Key('settings-account'),
+                      VIcons.gear,
+                      AppColors.settingsNeutralTint,
+                      AppColors.settingsNeutralIcon,
+                      context.t('account.title'),
+                      () => context.push(accountRoute),
+                    ),
+                  ]),
                   const SizedBox(height: 20),
                   VibraButton(
                     key: const Key('settings-logout'),
@@ -159,5 +260,16 @@ class SettingsScreen extends ConsumerWidget {
     );
     // Revokes the refresh token and stops pushes to this phone (server), then back to Welcome.
     if (sure == true) await ref.read(sessionProvider.notifier).signOut();
+  }
+
+  /// Clear cache: downloaded photos, Flutter's decoded images and the Drift caches (lists refill on open).
+  Future<void> _clearCache(BuildContext context, WidgetRef ref) async {
+    // Each part on its own: a missing folder must not stop the rest.
+    try {
+      await ref.read(mediaImageCacheProvider).clear();
+    } on Object catch (_) {}
+    PaintingBinding.instance.imageCache.clear();
+    await ref.read(databaseProvider).clearCaches();
+    if (context.mounted) VibraToast.show(context, context.t('settings.cacheCleared'), icon: VIcons.sparkle);
   }
 }

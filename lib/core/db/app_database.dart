@@ -174,6 +174,14 @@ class AppDatabase extends _$AppDatabase {
   Future<void> writeSetting(String key, String value) =>
       into(appSettings).insertOnConflictUpdate(AppSettingsCompanion.insert(key: key, value: value));
 
+  /// S-04 Clear cache: cached chats and messages, feeds, requests and catalogs. The outbox (messages
+  /// still to send), the profile outbox, settings and the session stay.
+  Future<void> clearCaches() => transaction(() async {
+    await delete(cachedChats).go();
+    await delete(cachedMessages).go();
+    await (delete(appSettings)..where((s) => s.key.like('feed.%') | s.key.like('requests.%') | s.key.like('catalog.%'))).go();
+  });
+
   Future<void> addOutbox(OutboxCompanion row) => into(outbox).insert(row);
 
   /// The oldest message still to send (failed ones wait for Retry).

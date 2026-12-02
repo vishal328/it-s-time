@@ -11,6 +11,7 @@ import '../../features/achievements/achievements_screen.dart';
 import '../../features/avatar/presentation/avatar_studio_screen.dart';
 import '../../features/notifications/notification_settings_screen.dart';
 import '../../features/settings/account_screen.dart';
+import '../../features/help/help_screens.dart';
 import '../../features/verification/verification_screen.dart';
 import '../../features/settings/block_list_screen.dart';
 import '../../features/settings/privacy_screen.dart';
@@ -202,6 +203,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: blockListRoute, builder: (_, _) => const BlockListScreen()),
       GoRoute(path: accountRoute, builder: (_, _) => const AccountScreen()),
       GoRoute(path: verificationRoute, builder: (_, _) => const VerificationScreen()),
+      GoRoute(path: helpRoute, builder: (_, _) => const HelpScreen()),
+      GoRoute(path: contactRoute, builder: (_, _) => const ContactScreen()),
+      GoRoute(path: ticketsRoute, builder: (_, _) => const TicketsScreen()),
+      GoRoute(path: '/help/tickets/:id', builder: (_, s) => TicketScreen(id: s.pathParameters['id']!)),
+      GoRoute(path: '/help/articles/:id', builder: (_, s) => ArticleScreen(id: int.parse(s.pathParameters['id']!))),
+      GoRoute(path: '/pages/:key', builder: (_, s) => PageScreen(pageKey: s.pathParameters['key']!)),
       GoRoute(path: achievementsRoute, builder: (_, _) => const AchievementsScreen()),
       GoRoute(path: '/profile/visitors', builder: (_, _) => const VisitorsScreen(kind: VisitsKind.viewedMe)),
       GoRoute(path: '/profile/views', builder: (_, _) => const VisitorsScreen(kind: VisitsKind.myViews)),

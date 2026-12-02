@@ -1,6 +1,7 @@
 // S-03 in the app: S24's Account card and Log out, S30 Account (method, date of birth, Download my
 // data, Delete account) and S28 Block list (Unblock, empty state).
 import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vibra_app/core/auth/session.dart';
 import 'package:vibra_app/core/router/router.dart';
@@ -69,7 +70,7 @@ void main() {
 
   testWidgets('S30: method and date of birth; Download my data asks the server and says it will email', (tester) async {
     final (:server, :app) = await openSettings(tester);
-    await tapKey(tester, 'settings-account');
+    await tapSetting(tester, 'settings-account');
     expect(find.text('Google'), findsOneWidget);
     expect(find.textContaining('2000'), findsOneWidget);
     await tapKey(tester, 'account-export');
@@ -80,7 +81,7 @@ void main() {
 
   testWidgets('S30: Delete account asks first, then signs this phone out', (tester) async {
     final (:server, :app) = await openSettings(tester);
-    await tapKey(tester, 'settings-account');
+    await tapSetting(tester, 'settings-account');
     await tapKey(tester, 'account-delete');
     expect(find.text('Delete account?'), findsOneWidget);
     expect(server.calls, isNot(contains('POST /me/delete')));
@@ -93,9 +94,9 @@ void main() {
 
   testWidgets('S24: Log out asks first, ends the session on the server and on the phone', (tester) async {
     final (:server, :app) = await openSettings(tester);
-    await tapKey(tester, 'settings-logout');
+    await tapSetting(tester, 'settings-logout');
     expect(find.text('Log out?'), findsOneWidget);
-    await tapKey(tester, 'settings-logout-confirm');
+    await tapSetting(tester, 'settings-logout-confirm');
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
     await settle(tester);
     expect(server.calls, contains('POST /auth/logout'));
@@ -104,7 +105,7 @@ void main() {
 
   testWidgets('S28: the people you blocked; Unblock removes them; then the empty state', (tester) async {
     final (:server, :app) = await openSettings(tester);
-    await tapKey(tester, 'settings-blocked');
+    await tapSetting(tester, 'settings-blocked');
     expect(find.text('🇮🇳 Leela'), findsOneWidget);
     await tapKey(tester, 'unblock-$_leela');
     expect(server.calls, contains('DELETE /blocks/$_leela'));
@@ -112,4 +113,10 @@ void main() {
     expect(find.text('No blocked users'), findsOneWidget);
     await tester.pump(const Duration(seconds: 3));
   });
+}
+
+/// Settings is longer than the test screen: scroll to the row, then tap it.
+Future<void> tapSetting(WidgetTester tester, String key) async {
+  await tester.scrollUntilVisible(find.byKey(Key(key)), 200, scrollable: find.byType(Scrollable).last);
+  await tapKey(tester, key);
 }

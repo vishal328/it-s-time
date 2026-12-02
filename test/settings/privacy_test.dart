@@ -51,7 +51,7 @@ void main() {
     await settle(tester);
     await tapKey(tester, 'profile-settings');
     expect(find.text('Settings'), findsOneWidget);
-    await tapKey(tester, 'settings-privacy');
+    await tapSetting(tester, 'settings-privacy');
     expect(find.text('Show online status'), findsOneWidget);
     return server;
   }
@@ -93,4 +93,10 @@ void main() {
     expect(server.visibility.last, {'identity': true});
     expect(find.text('Visible to others'), findsOneWidget);
   });
+}
+
+/// Settings is longer than the test screen: scroll to the row, then tap it.
+Future<void> tapSetting(WidgetTester tester, String key) async {
+  await tester.scrollUntilVisible(find.byKey(Key(key)), 200, scrollable: find.byType(Scrollable).last);
+  await tapKey(tester, key);
 }
