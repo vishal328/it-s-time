@@ -1103,56 +1103,112 @@
                     "key": "wanna-chat",
                     "emoji": "💬",
                     "label": "Wanna Chat",
-                    "labelI18n": {},
+                    "labelI18n": {
+                      "hi": "बात करनी है",
+                      "gu": "વાત કરવી છે",
+                      "fil": "Gustong Mag-chat",
+                      "es": "Con ganas de hablar",
+                      "pt": "A fim de conversar",
+                      "ja": "おしゃべりしたい"
+                    },
                     "active": true
                   },
                   {
                     "key": "new-friends",
                     "emoji": "👋",
                     "label": "New Friends",
-                    "labelI18n": {},
+                    "labelI18n": {
+                      "hi": "नए दोस्त",
+                      "gu": "નવા મિત્રો",
+                      "fil": "Bagong Kaibigan",
+                      "es": "Nuevos amigos",
+                      "pt": "Novos amigos",
+                      "ja": "新しい友達"
+                    },
                     "active": true
                   },
                   {
                     "key": "romantic-mood",
                     "emoji": "💕",
                     "label": "Romantic Mood",
-                    "labelI18n": {},
+                    "labelI18n": {
+                      "hi": "रोमांटिक मूड",
+                      "gu": "રોમેન્ટિક મૂડ",
+                      "fil": "Romantikong Mood",
+                      "es": "Modo romántico",
+                      "pt": "Clima romântico",
+                      "ja": "ロマンチック気分"
+                    },
                     "active": true
                   },
                   {
                     "key": "low-mood",
                     "emoji": "🌧️",
                     "label": "Low Mood",
-                    "labelI18n": {},
+                    "labelI18n": {
+                      "hi": "मूड ठीक नहीं",
+                      "gu": "મૂડ ઠીક નથી",
+                      "fil": "Malungkot",
+                      "es": "Bajón",
+                      "pt": "Meio pra baixo",
+                      "ja": "落ち込み気味"
+                    },
                     "active": true
                   },
                   {
                     "key": "super-bored",
                     "emoji": "🥱",
                     "label": "Super Bored",
-                    "labelI18n": {},
+                    "labelI18n": {
+                      "hi": "बहुत बोर",
+                      "gu": "ખૂબ કંટાળો",
+                      "fil": "Sobrang Bored",
+                      "es": "Súper aburrido",
+                      "pt": "Muito entediado",
+                      "ja": "すごく暇"
+                    },
                     "active": true
                   },
                   {
                     "key": "overthinking",
                     "emoji": "🤯",
                     "label": "Overthinking",
-                    "labelI18n": {},
+                    "labelI18n": {
+                      "hi": "ज़्यादा सोच रहे",
+                      "gu": "વધુ વિચારું છું",
+                      "fil": "Overthinking",
+                      "es": "Pensando de más",
+                      "pt": "Pensando demais",
+                      "ja": "考えすぎ"
+                    },
                     "active": true
                   },
                   {
                     "key": "party-mood",
                     "emoji": "🎉",
                     "label": "Party Mood",
-                    "labelI18n": {},
+                    "labelI18n": {
+                      "hi": "पार्टी मूड",
+                      "gu": "પાર્ટી મૂડ",
+                      "fil": "Party Mood",
+                      "es": "Modo fiesta",
+                      "pt": "Clima de festa",
+                      "ja": "パーティー気分"
+                    },
                     "active": true
                   },
                   {
                     "key": "deep-talks",
                     "emoji": "🌙",
                     "label": "Deep Talks",
-                    "labelI18n": {},
+                    "labelI18n": {
+                      "hi": "गहरी बातें",
+                      "gu": "ઊંડી વાતો",
+                      "fil": "Malalim na Usapan",
+                      "es": "Charlas profundas",
+                      "pt": "Papos profundos",
+                      "ja": "深い話"
+                    },
                     "active": true
                   }
                 ],

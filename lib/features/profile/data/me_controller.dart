@@ -12,6 +12,7 @@ import '../../../core/api/api_client.dart';
 import '../../../core/api/generated/vibra_api.dart';
 import '../../../core/auth/session.dart';
 import '../../../core/db/app_database.dart';
+import '../../../core/l10n/language.dart';
 import '../../../core/providers.dart';
 
 class MeView {
@@ -38,6 +39,12 @@ class MeController extends AsyncNotifier<MeView> {
 
   @override
   Future<MeView> build() async {
+    // A language switch (S-07) refetches in the background so server labels (vibe) follow it; the
+    // first value at start-up is not a switch, so it adds no call.
+    ref.listen(appLanguageProvider, (prev, next) {
+      final was = prev?.value;
+      if (was != null && next.value != null && next.value != was) unawaited(sync());
+    });
     final cached = await _readCache();
     final outbox = await _readOutbox();
     if (cached != null) {

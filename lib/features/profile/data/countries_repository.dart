@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/generated/vibra_api.dart';
+import '../../../core/l10n/language.dart';
 import '../../../core/providers.dart';
 
 class CountryItem {
@@ -24,7 +25,7 @@ GetCountriesLang countriesLanguage([String? code]) {
 final countriesProvider = FutureProvider<List<CountryItem>>((ref) async {
   final api = ref.watch(apiProvider);
   final db = ref.watch(databaseProvider);
-  final lang = countriesLanguage();
+  final lang = countriesLanguage(ref.watch(appLanguageProvider).value ?? deviceLanguage());
   final key = 'catalog.countries.${lang.value}';
   final raw = await db.readSetting(key);
   Map<String, Object?>? cached;

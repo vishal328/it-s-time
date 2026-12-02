@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/api/generated/vibra_api.dart';
 import '../../../core/db/app_database.dart';
+import '../../../core/l10n/language.dart';
 import '../../../core/providers.dart';
 
 class CatalogTag {
@@ -72,7 +73,7 @@ class TagCatalogData {
   }
 }
 
-/// The catalog language: the phone's language when Vibra has it, else English.
+/// The catalog language for [languageCode] (default: the phone's language) when Vibra has it, else English.
 GetTagCatalogLang catalogLanguage([String? languageCode]) {
   final code = languageCode ?? PlatformDispatcher.instance.locale.languageCode;
   final mapped = code == 'tl' ? 'fil' : code;
@@ -116,7 +117,8 @@ final tagCatalogRepositoryProvider = Provider<TagCatalogRepository>(
   (ref) => TagCatalogRepository(api: ref.watch(apiProvider), db: ref.watch(databaseProvider)),
 );
 
-/// Null only when the API was never reached and nothing is saved.
+/// Null only when the API was never reached and nothing is saved. In the language chosen in Settings
+/// (S-07), so the tags switch with the rest of the app.
 final tagCatalogProvider = FutureProvider<TagCatalogData?>(
-  (ref) => ref.watch(tagCatalogRepositoryProvider).load(catalogLanguage()),
+  (ref) => ref.watch(tagCatalogRepositoryProvider).load(catalogLanguage(ref.watch(appLanguageProvider).value ?? deviceLanguage())),
 );

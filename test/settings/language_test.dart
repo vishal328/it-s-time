@@ -15,9 +15,13 @@ class FakeStrings {
   final profile = FakeProfile();
   final languages = <String?>[];
   final patches = <Map>[];
+  final catalogLangs = <String?>[];
+  var meReads = 0;
 
   FakeResponse call(RequestOptions o) {
     languages.add(o.headers['Accept-Language'] as String?);
+    if (o.path.endsWith('/catalog/tags')) catalogLangs.add(o.queryParameters['lang']?.toString());
+    if (o.path.endsWith('/me') && o.method == 'GET') meReads++;
     if (o.path.endsWith('/strings')) {
       final lang = o.queryParameters['lang'];
       return FakeResponse(200, {
@@ -49,6 +53,7 @@ void main() {
       expect(find.text(name), findsOneWidget);
     }
 
+    final meBefore = server.meReads;
     await tapKey(tester, 'language-hi');
     // Drift read, download, cache write, rebuild: a few real async turns.
     for (var i = 0; i < 5; i++) {
@@ -59,6 +64,10 @@ void main() {
     expect(find.text('भाषा'), findsOneWidget); // this screen's title, from the server table
     expect(server.patches.single, {'language': 'hi'});
     expect(server.languages.last, 'hi');
+    // Q-01: server-made labels follow the app language, not the phone's: the tag catalog is fetched in
+    // Hindi and the profile (vibe label) is read again.
+    expect(server.catalogLangs.last, 'hi');
+    expect(server.meReads, greaterThan(meBefore));
     // A key the Hindi table lacks falls back to English.
     Navigator.of(tester.element(find.text('भाषा'))).pop();
     await settle(tester);
