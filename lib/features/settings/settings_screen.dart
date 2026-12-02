@@ -1,7 +1,7 @@
 // S24 · Settings (prototype `settings`): Profile (Edit profile, Change avatar, My tags), Preferences
 // (Privacy, Notifications), Support & safety (Help center, Safety center, Community guidelines, Terms
 // of use, About Vibra), Account (Block list, Clear cache, Account) and Log out with a confirmation.
-// The Language row joins with S-07.
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -24,7 +24,9 @@ import '../help/about_and_legal.dart';
 import '../help/help_screens.dart';
 import '../notifications/notification_settings_screen.dart';
 import '../profile/data/me_controller.dart';
+import '../../core/l10n/language.dart';
 import 'account_screen.dart';
+import 'language_screen.dart';
 import 'block_list_screen.dart';
 import 'privacy_screen.dart';
 
@@ -137,6 +139,15 @@ class SettingsScreen extends ConsumerWidget {
                       AppColors.settingsNotifyIcon,
                       context.t('notifications.title'),
                       () => context.push(notificationSettingsRoute),
+                    ),
+                    item(
+                      const Key('settings-language'),
+                      VIcons.globe,
+                      AppColors.settingsBlueTint,
+                      AppColors.settingsBlueIcon,
+                      context.t('language.title'),
+                      () => context.push(languageRoute),
+                      trailing: muted(context.t('language.name.${ref.watch(appLanguageProvider).value ?? deviceLanguage()}')),
                     ),
                   ]),
                   heading(context.t('settings.support')),

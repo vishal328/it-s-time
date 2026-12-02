@@ -15,6 +15,7 @@ import 'env.dart';
 import 'media/image_encoder.dart';
 import 'media/media_uploader.dart';
 import 'storage/secure_store.dart';
+import 'l10n/language.dart';
 
 final envProvider = Provider<Env>((_) => Env.fromEnvironment());
 
@@ -37,6 +38,7 @@ final Provider<Dio> dioProvider = Provider<Dio>((ref) {
     adapter: ref.watch(httpAdapterProvider),
     store: store,
     refresher: (refreshToken) => refreshSessionTokens(VibraApi(dio), store, refreshToken),
+    language: () => currentLanguage(ref),
   );
   return dio;
 });

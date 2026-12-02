@@ -1,6 +1,6 @@
 // The app's own string table: no package. Every visible string is a key looked up with
-// context.t('key'); {name} placeholders are filled from params. English for now; other languages add a
-// map and an entry in _tables.
+// context.t('key'); {name} placeholders are filled from params. English is bundled (stringsEn); the other
+// six languages come from the server (S-07, core/l10n/language.dart) and fall back to English per key.
 import 'package:flutter/widgets.dart';
 
 import 'strings_en.dart';
@@ -11,14 +11,14 @@ class L10n {
   final Locale locale;
   final Map<String, String> _strings;
 
-  static const supported = ['en'];
-  static const Map<String, Map<String, String>> _tables = {'en': stringsEn};
+  static const supported = ['en', 'hi', 'gu', 'fil', 'es', 'pt', 'ja'];
 
-  /// The device language when supported, else English.
-  factory L10n.forLocale(Locale device) {
-    final code = supported.contains(device.languageCode) ? device.languageCode : 'en';
-    return L10n(Locale(code), _tables[code]!);
-  }
+  /// English only (bundled): tests and the first frame before the chosen language loads.
+  factory L10n.forLocale(Locale device) => L10n(const Locale('en'), stringsEn);
+
+  /// [lang] with the server's table [server] (English: server edits over the bundled table).
+  factory L10n.of(String lang, Map<String, String> server) =>
+      L10n(Locale(lang), lang == 'en' ? {...stringsEn, ...server} : server);
 
   /// The string for [key] with {placeholders} replaced; the key itself when missing (easy to spot).
   String t(String key, [Map<String, String> params = const {}]) {
@@ -39,7 +39,8 @@ class L10nScope extends InheritedWidget {
       context.dependOnInheritedWidgetOfExactType<L10nScope>()?.l10n ?? L10n.forLocale(const Locale('en'));
 
   @override
-  bool updateShouldNotify(L10nScope old) => old.l10n.locale != l10n.locale;
+  // A new language, or its server table arriving (same locale, new texts).
+  bool updateShouldNotify(L10nScope old) => old.l10n.locale != l10n.locale || !identical(old.l10n._strings, l10n._strings);
 }
 
 extension L10nX on BuildContext {

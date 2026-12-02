@@ -116,6 +116,7 @@ Dio createDio({
   required TokenRefresher refresher,
   void Function()? onSignedOut,
   HttpClientAdapter? adapter,
+  String Function()? language,
 }) {
   final dio = Dio(
     BaseOptions(
@@ -129,6 +130,17 @@ Dio createDio({
     ),
   );
   if (adapter != null) dio.httpClientAdapter = adapter;
+  // S-07: every request says the app language (server texts, catalogs, pushes).
+  if (language != null) {
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          options.headers['Accept-Language'] = language();
+          handler.next(options);
+        },
+      ),
+    );
+  }
   dio.interceptors.add(AuthInterceptor(dio: dio, store: store, refresher: refresher, onSignedOut: onSignedOut));
   return dio;
 }

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/l10n/l10n.dart';
+import 'core/l10n/language.dart';
 import 'core/providers.dart';
 import 'core/push/push_providers.dart';
 import 'core/realtime/realtime_manager.dart';
@@ -22,7 +24,13 @@ class VibraApp extends ConsumerWidget {
     // One Socket.IO connection while signed in and in the foreground (D-01).
     ref.watch(realtimeProvider);
     final themeMode = ref.watch(themeModeProvider).value ?? ThemeMode.system;
+    // S-07: the chosen language and its server texts (a switch rebuilds every screen, no restart).
+    final lang = ref.watch(appLanguageProvider).value ?? deviceLanguage();
+    final l10n = L10n.of(lang, ref.watch(stringsTableProvider(lang)).value ?? const {});
     return MaterialApp.router(
+      locale: Locale(lang),
+      supportedLocales: [for (final l in L10n.supported) Locale(l)],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       title: 'Vibra',
       debugShowCheckedModeBanner: false,
       theme: vibraTheme(Brightness.light, _textTheme),
@@ -30,7 +38,6 @@ class VibraApp extends ConsumerWidget {
       themeMode: themeMode,
       routerConfig: router,
       builder: (context, child) {
-        final l10n = L10n.forLocale(View.of(context).platformDispatcher.locale);
         final theme = Theme.of(context);
         return L10nScope(
           l10n: l10n,
