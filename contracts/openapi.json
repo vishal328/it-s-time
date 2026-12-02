@@ -10311,6 +10311,33 @@
           "share"
         ]
       },
+      "WebPageView": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "maxLength": 200,
+            "pattern": "^\\/[\\w\\-./]*$",
+            "description": "The page path, without query or hash."
+          },
+          "lang": {
+            "type": "string",
+            "enum": [
+              "en",
+              "hi",
+              "gu",
+              "fil",
+              "es",
+              "pt",
+              "ja"
+            ]
+          }
+        },
+        "required": [
+          "path",
+          "lang"
+        ]
+      },
       "DailyMetrics": {
         "type": "object",
         "properties": {
@@ -23150,7 +23177,7 @@
           "strings"
         ],
         "operationId": "getStrings",
-        "summary": "The app's texts in one language (ETag; English is bundled in the app).",
+        "summary": "The app's (or the website's) texts in one language (ETag; English is bundled in the app).",
         "parameters": [
           {
             "schema": {
@@ -23159,6 +23186,21 @@
             },
             "required": true,
             "name": "lang",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "app",
+                "web"
+              ],
+              "default": "app",
+              "description": "app (default) or web: the website's `web.*` texts (W-01)."
+            },
+            "required": false,
+            "description": "app (default) or web: the website's `web.*` texts (W-01).",
+            "name": "scope",
             "in": "query"
           }
         ],
@@ -25961,6 +26003,39 @@
           },
           "401": {
             "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/analytics/web": {
+      "post": {
+        "tags": [
+          "analytics"
+        ],
+        "operationId": "sendWebPageView",
+        "summary": "W-01: one website page view, only after the visitor allowed it (anonymous, no cookies).",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WebPageView"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Counted"
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
             "content": {
               "application/json": {
                 "schema": {
