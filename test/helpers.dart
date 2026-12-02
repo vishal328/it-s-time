@@ -92,6 +92,7 @@ Map<String, Object?> publicConfig({
     'privacyUrl': 'https://vibra.test/privacy',
     'guidelinesUrl': 'https://vibra.test/guidelines',
     'supportUrl': 'https://vibra.test/support',
+    'deleteAccountUrl': 'https://vibra.test/delete-account',
   },
   'chat': {
     'reactions': ['❤️', '😂', '😮', '😢', '🙏', '👍'],

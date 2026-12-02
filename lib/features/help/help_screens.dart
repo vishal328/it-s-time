@@ -24,6 +24,7 @@ import '../../core/ui/vibra_loader.dart';
 import '../../core/ui/vibra_sub_header.dart';
 import '../../core/ui/vibra_text_field.dart';
 import '../../core/ui/vibra_toast.dart';
+import '../auth/presentation/welcome_screen.dart' show legalLinkOpenerProvider;
 import '../profile/data/me_controller.dart';
 
 const helpRoute = '/help';
@@ -189,6 +190,45 @@ class HelpScreen extends ConsumerWidget {
             variant: VibraButtonVariant.white,
             onPressed: () => context.push(ticketsRoute),
           ),
+          // BR-09: the public pages (the same ones the stores link to), in an in-app browser.
+          if (ref.watch(launchStateProvider.select((s) => s.config?.config.legal)) case final legal?) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 22, 8, 8),
+              child: Text(context.t('help.policies').toUpperCase(), style: VibraType.overline.copyWith(color: c.muted)),
+            ),
+            VibraCard(
+              padding: EdgeInsets.zero,
+              child: Column(
+                children: [
+                  for (final (i, (key, label, url)) in [
+                    ('support', 'help.link.support', legal.supportUrl),
+                    ('privacy', 'settings.privacyPolicy', legal.privacyUrl),
+                    ('terms', 'settings.terms', legal.termsUrl),
+                    ('guidelines', 'settings.guidelines', legal.guidelinesUrl),
+                    ('delete', 'help.link.delete', legal.deleteAccountUrl),
+                  ].indexed) ...[
+                    if (i > 0) Divider(height: 1, thickness: 1, color: c.rowDivider),
+                    InkWell(
+                      key: Key('help-link-$key'),
+                      onTap: () async {
+                        final ok = await ref.read(legalLinkOpenerProvider)(Uri.parse(url)).catchError((Object _) => false);
+                        if (!ok && context.mounted) VibraToast.show(context, context.t('auth.error.link'));
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                        child: Row(
+                          children: [
+                            Expanded(child: Text(context.t(label), style: VibraType.bodyStrong.copyWith(color: c.ink))),
+                            VIcon(VIcons.chev, size: 18, color: c.subtle),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );

@@ -664,13 +664,17 @@
               },
               "supportUrl": {
                 "type": "string"
+              },
+              "deleteAccountUrl": {
+                "type": "string"
               }
             },
             "required": [
               "termsUrl",
               "privacyUrl",
               "guidelinesUrl",
-              "supportUrl"
+              "supportUrl",
+              "deleteAccountUrl"
             ]
           },
           "chat": {
@@ -1179,6 +1183,33 @@
                 "type": "string",
                 "format": "uri",
                 "default": "https://vibra.app/support"
+              },
+              "deleteAccountUrl": {
+                "type": "string",
+                "format": "uri",
+                "default": "https://vibra.app/delete-account"
+              },
+              "companyName": {
+                "type": "string",
+                "maxLength": 120,
+                "default": "",
+                "description": "Company legal name"
+              },
+              "registeredAddress": {
+                "type": "string",
+                "maxLength": 300,
+                "default": ""
+              },
+              "countryOfIncorporation": {
+                "type": "string",
+                "maxLength": 80,
+                "default": ""
+              },
+              "domain": {
+                "type": "string",
+                "pattern": "^[a-z0-9.-]+$",
+                "default": "vibra.app",
+                "description": "Production domain (support@ and privacy@ emails use it)"
               }
             },
             "default": {}

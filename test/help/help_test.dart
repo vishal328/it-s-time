@@ -8,6 +8,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vibra_app/core/db/app_database.dart';
 import 'package:vibra_app/core/providers.dart';
 import 'package:vibra_app/core/router/router.dart';
+import 'package:vibra_app/features/auth/presentation/welcome_screen.dart' show legalLinkOpenerProvider;
+import 'package:vibra_app/features/help/help_screens.dart' show HelpScreen;
 
 import '../helpers.dart';
 import '../profile/profile_test.dart' show FakeProfile, tapKey;
@@ -114,7 +116,7 @@ void main() {
     expect(find.text('Accept to start chatting.'), findsOneWidget);
     Navigator.of(tester.element(find.text('Accept to start chatting.'))).pop();
     await settle(tester);
-    Navigator.of(tester.element(find.text('How can we help?'))).pop();
+    Navigator.of(tester.element(find.byType(HelpScreen))).pop();
     await settle(tester);
     await tapSetting(tester, 'settings-terms');
     expect(find.text('You must be 18 or older.'), findsOneWidget);
@@ -172,4 +174,27 @@ void main() {
     expect(find.textContaining('Cache cleared'), findsOneWidget);
     await tester.pump(const Duration(seconds: 3));
   });
+
+  testWidgets('BR-09: Help links open the public pages in an in-app browser', (tester) async {
+    final opened = <Uri>[];
+    final app = await pumpVibraApp(
+      tester,
+      server: FakeHelp().call,
+      overrides: [
+        legalLinkOpenerProvider.overrideWithValue((uri) async {
+          opened.add(uri);
+          return true;
+        }),
+      ],
+    );
+    await settle(tester);
+    app.container.read(routerProvider).push(helpRouteForTest);
+    await settle(tester);
+    await tester.scrollUntilVisible(find.byKey(const Key('help-link-delete')), 200, scrollable: find.byType(Scrollable).last);
+    await tapKey(tester, 'help-link-privacy');
+    await tapKey(tester, 'help-link-delete');
+    expect(opened.map((u) => '$u'), ['https://vibra.test/privacy', 'https://vibra.test/delete-account']);
+  });
 }
+
+const helpRouteForTest = '/help';

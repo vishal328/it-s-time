@@ -39,6 +39,7 @@ final PublicConfig kDefaultConfig = PublicConfig.fromJson(const {
     'privacyUrl': 'https://vibra.app/privacy',
     'guidelinesUrl': 'https://vibra.app/guidelines',
     'supportUrl': 'https://vibra.app/support',
+    'deleteAccountUrl': 'https://vibra.app/delete-account',
   },
   'chat': {
     // emoji-ok: the reaction set is chat content people send, not UI.
