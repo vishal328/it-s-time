@@ -7101,6 +7101,993 @@
           "imageVersion"
         ]
       },
+      "WebsiteSettings": {
+        "type": "object",
+        "properties": {
+          "stores": {
+            "type": "object",
+            "properties": {
+              "appStore": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "googlePlay": {
+                "type": "string",
+                "maxLength": 500
+              }
+            },
+            "required": [
+              "appStore",
+              "googlePlay"
+            ]
+          },
+          "social": {
+            "type": "object",
+            "properties": {
+              "instagram": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "x": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "tiktok": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "youtube": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "linkedin": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "facebook": {
+                "type": "string",
+                "maxLength": 500
+              }
+            }
+          },
+          "banner": {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "text": {
+                "type": "object",
+                "properties": {
+                  "en": {
+                    "type": "string",
+                    "maxLength": 140
+                  },
+                  "hi": {
+                    "type": "string",
+                    "maxLength": 140
+                  },
+                  "gu": {
+                    "type": "string",
+                    "maxLength": 140
+                  },
+                  "fil": {
+                    "type": "string",
+                    "maxLength": 140
+                  },
+                  "es": {
+                    "type": "string",
+                    "maxLength": 140
+                  },
+                  "pt": {
+                    "type": "string",
+                    "maxLength": 140
+                  },
+                  "ja": {
+                    "type": "string",
+                    "maxLength": 140
+                  }
+                }
+              },
+              "link": {
+                "type": "string",
+                "maxLength": 500
+              }
+            },
+            "required": [
+              "enabled",
+              "text",
+              "link"
+            ]
+          },
+          "seo": {
+            "type": "object",
+            "properties": {
+              "home": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "object",
+                    "properties": {
+                      "en": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "hi": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "gu": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "fil": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "es": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "pt": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "ja": {
+                        "type": "string",
+                        "maxLength": 70
+                      }
+                    }
+                  },
+                  "description": {
+                    "type": "object",
+                    "properties": {
+                      "en": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "hi": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "gu": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "fil": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "es": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "pt": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "ja": {
+                        "type": "string",
+                        "maxLength": 170
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "title",
+                  "description"
+                ]
+              },
+              "features": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "object",
+                    "properties": {
+                      "en": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "hi": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "gu": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "fil": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "es": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "pt": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "ja": {
+                        "type": "string",
+                        "maxLength": 70
+                      }
+                    }
+                  },
+                  "description": {
+                    "type": "object",
+                    "properties": {
+                      "en": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "hi": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "gu": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "fil": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "es": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "pt": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "ja": {
+                        "type": "string",
+                        "maxLength": 170
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "title",
+                  "description"
+                ]
+              },
+              "about": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "object",
+                    "properties": {
+                      "en": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "hi": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "gu": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "fil": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "es": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "pt": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "ja": {
+                        "type": "string",
+                        "maxLength": 70
+                      }
+                    }
+                  },
+                  "description": {
+                    "type": "object",
+                    "properties": {
+                      "en": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "hi": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "gu": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "fil": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "es": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "pt": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "ja": {
+                        "type": "string",
+                        "maxLength": 170
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "title",
+                  "description"
+                ]
+              },
+              "get": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "object",
+                    "properties": {
+                      "en": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "hi": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "gu": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "fil": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "es": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "pt": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "ja": {
+                        "type": "string",
+                        "maxLength": 70
+                      }
+                    }
+                  },
+                  "description": {
+                    "type": "object",
+                    "properties": {
+                      "en": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "hi": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "gu": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "fil": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "es": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "pt": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "ja": {
+                        "type": "string",
+                        "maxLength": 170
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "title",
+                  "description"
+                ]
+              },
+              "support": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "object",
+                    "properties": {
+                      "en": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "hi": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "gu": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "fil": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "es": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "pt": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "ja": {
+                        "type": "string",
+                        "maxLength": 70
+                      }
+                    }
+                  },
+                  "description": {
+                    "type": "object",
+                    "properties": {
+                      "en": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "hi": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "gu": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "fil": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "es": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "pt": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "ja": {
+                        "type": "string",
+                        "maxLength": 170
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "title",
+                  "description"
+                ]
+              },
+              "terms": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "object",
+                    "properties": {
+                      "en": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "hi": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "gu": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "fil": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "es": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "pt": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "ja": {
+                        "type": "string",
+                        "maxLength": 70
+                      }
+                    }
+                  },
+                  "description": {
+                    "type": "object",
+                    "properties": {
+                      "en": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "hi": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "gu": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "fil": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "es": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "pt": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "ja": {
+                        "type": "string",
+                        "maxLength": 170
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "title",
+                  "description"
+                ]
+              },
+              "privacy": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "object",
+                    "properties": {
+                      "en": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "hi": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "gu": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "fil": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "es": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "pt": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "ja": {
+                        "type": "string",
+                        "maxLength": 70
+                      }
+                    }
+                  },
+                  "description": {
+                    "type": "object",
+                    "properties": {
+                      "en": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "hi": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "gu": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "fil": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "es": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "pt": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "ja": {
+                        "type": "string",
+                        "maxLength": 170
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "title",
+                  "description"
+                ]
+              },
+              "guidelines": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "object",
+                    "properties": {
+                      "en": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "hi": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "gu": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "fil": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "es": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "pt": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "ja": {
+                        "type": "string",
+                        "maxLength": 70
+                      }
+                    }
+                  },
+                  "description": {
+                    "type": "object",
+                    "properties": {
+                      "en": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "hi": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "gu": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "fil": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "es": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "pt": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "ja": {
+                        "type": "string",
+                        "maxLength": 170
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "title",
+                  "description"
+                ]
+              },
+              "safety": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "object",
+                    "properties": {
+                      "en": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "hi": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "gu": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "fil": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "es": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "pt": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "ja": {
+                        "type": "string",
+                        "maxLength": 70
+                      }
+                    }
+                  },
+                  "description": {
+                    "type": "object",
+                    "properties": {
+                      "en": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "hi": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "gu": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "fil": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "es": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "pt": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "ja": {
+                        "type": "string",
+                        "maxLength": 170
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "title",
+                  "description"
+                ]
+              },
+              "delete-account": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "object",
+                    "properties": {
+                      "en": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "hi": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "gu": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "fil": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "es": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "pt": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "ja": {
+                        "type": "string",
+                        "maxLength": 70
+                      }
+                    }
+                  },
+                  "description": {
+                    "type": "object",
+                    "properties": {
+                      "en": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "hi": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "gu": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "fil": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "es": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "pt": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "ja": {
+                        "type": "string",
+                        "maxLength": 170
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "title",
+                  "description"
+                ]
+              }
+            }
+          },
+          "faqOrder": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "q1",
+                "q2",
+                "q3",
+                "q4",
+                "q5",
+                "q6"
+              ]
+            },
+            "maxItems": 6
+          }
+        },
+        "required": [
+          "stores",
+          "social",
+          "banner",
+          "seo",
+          "faqOrder"
+        ]
+      },
+      "WebsiteSettingsView": {
+        "type": "object",
+        "properties": {
+          "settings": {
+            "$ref": "#/components/schemas/WebsiteSettings"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "updatedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "settings",
+          "version",
+          "updatedAt"
+        ]
+      },
+      "WebsiteBundle": {
+        "type": "object",
+        "properties": {
+          "settings": {
+            "$ref": "#/components/schemas/WebsiteSettings"
+          },
+          "languages": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "strings": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                },
+                "pages": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "object",
+                    "properties": {
+                      "title": {
+                        "type": "string"
+                      },
+                      "body": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "title",
+                      "body"
+                    ]
+                  }
+                },
+                "faq": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "title": {
+                        "type": "string"
+                      },
+                      "articles": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "title": {
+                              "type": "string"
+                            },
+                            "body": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "title",
+                            "body"
+                          ]
+                        }
+                      }
+                    },
+                    "required": [
+                      "title",
+                      "articles"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "strings",
+                "pages",
+                "faq"
+              ]
+            }
+          }
+        },
+        "required": [
+          "settings",
+          "languages"
+        ]
+      },
       "CmsPage": {
         "type": "object",
         "properties": {
@@ -22241,6 +23228,202 @@
           },
           "404": {
             "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/website": {
+      "get": {
+        "tags": [
+          "website"
+        ],
+        "operationId": "getWebsiteSettings",
+        "summary": "The website settings the site build uses (links, banner, SEO, FAQ order).",
+        "responses": {
+          "200": {
+            "description": "Settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebsiteSettingsView"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified"
+          }
+        }
+      }
+    },
+    "/website/bundle": {
+      "get": {
+        "tags": [
+          "website"
+        ],
+        "operationId": "getWebsiteBundle",
+        "summary": "Everything one website build needs in one call: settings, web texts, CMS pages, help center (7 languages).",
+        "responses": {
+          "200": {
+            "description": "Bundle",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebsiteBundle"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified"
+          }
+        }
+      }
+    },
+    "/admin/website": {
+      "get": {
+        "tags": [
+          "admin-website"
+        ],
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "operationId": "adminGetWebsiteSettings",
+        "summary": "The website settings.",
+        "responses": {
+          "200": {
+            "description": "Settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebsiteSettingsView"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "admin-website"
+        ],
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "operationId": "adminSaveWebsiteSettings",
+        "summary": "Save the website settings; the site rebuilds.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WebsiteSettings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebsiteSettingsView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/website/rebuild": {
+      "post": {
+        "tags": [
+          "admin-website"
+        ],
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "operationId": "adminRebuildWebsite",
+        "summary": "Rebuild the website now (calls the Cloudflare Pages deploy hook).",
+        "responses": {
+          "204": {
+            "description": "Requested"
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
             "content": {
               "application/json": {
                 "schema": {
