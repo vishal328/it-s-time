@@ -4479,6 +4479,88 @@
               "updatedAt"
             ],
             "description": "Coarse location for Nearby (null: not shared, Worldwide only)."
+          },
+          "announcements": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "banner",
+                    "popup"
+                  ]
+                },
+                "slot": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "discover",
+                    "explore",
+                    "chats",
+                    null
+                  ]
+                },
+                "title": {
+                  "type": "string"
+                },
+                "body": {
+                  "type": "string"
+                },
+                "button": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "imageUrl": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "route": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "dismissible": {
+                  "type": "boolean"
+                },
+                "frequency": {
+                  "type": "string",
+                  "enum": [
+                    "once",
+                    "every_launch"
+                  ]
+                },
+                "priority": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "id",
+                "kind",
+                "slot",
+                "title",
+                "body",
+                "button",
+                "imageUrl",
+                "route",
+                "dismissible",
+                "frequency",
+                "priority"
+              ]
+            },
+            "description": "H-06: live banners and launch popups for you, best first."
           }
         },
         "required": [
@@ -4499,7 +4581,8 @@
           "privateTagsVisible",
           "usernameChangeableAt",
           "newVisitors",
-          "location"
+          "location",
+          "announcements"
         ]
       },
       "UserProfile": {
@@ -7662,6 +7745,273 @@
         },
         "required": [
           "body"
+        ]
+      },
+      "AnnouncementBody": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "banner",
+              "popup"
+            ]
+          },
+          "slot": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "discover",
+              "explore",
+              "chats",
+              null
+            ]
+          },
+          "texts": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "maxLength": 80
+                },
+                "body": {
+                  "type": "string",
+                  "maxLength": 300
+                },
+                "button": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 30
+                }
+              },
+              "required": [
+                "title",
+                "body"
+              ]
+            },
+            "description": "Per language; en is required."
+          },
+          "imageUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri"
+          },
+          "route": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^\\/[A-Za-z0-9/_\\-.%]*$",
+            "description": "The app screen the button opens."
+          },
+          "segmentId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "priority": {
+            "type": "integer",
+            "minimum": -100,
+            "maximum": 100
+          },
+          "dismissible": {
+            "type": "boolean"
+          },
+          "frequency": {
+            "type": "string",
+            "enum": [
+              "once",
+              "every_launch"
+            ]
+          },
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "slot",
+          "texts",
+          "imageUrl",
+          "route",
+          "segmentId",
+          "startsAt",
+          "endsAt",
+          "priority",
+          "dismissible",
+          "frequency",
+          "active"
+        ]
+      },
+      "AdminAnnouncement": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "banner",
+              "popup"
+            ]
+          },
+          "slot": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "discover",
+              "explore",
+              "chats",
+              null
+            ]
+          },
+          "texts": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "maxLength": 80
+                },
+                "body": {
+                  "type": "string",
+                  "maxLength": 300
+                },
+                "button": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 30
+                }
+              },
+              "required": [
+                "title",
+                "body"
+              ]
+            },
+            "description": "Per language; en is required."
+          },
+          "imageUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri"
+          },
+          "route": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^\\/[A-Za-z0-9/_\\-.%]*$",
+            "description": "The app screen the button opens."
+          },
+          "segmentId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "priority": {
+            "type": "integer",
+            "minimum": -100,
+            "maximum": 100
+          },
+          "dismissible": {
+            "type": "boolean"
+          },
+          "frequency": {
+            "type": "string",
+            "enum": [
+              "once",
+              "every_launch"
+            ]
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "seen": {
+            "type": "integer"
+          },
+          "tapped": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "slot",
+          "texts",
+          "imageUrl",
+          "route",
+          "segmentId",
+          "startsAt",
+          "endsAt",
+          "priority",
+          "dismissible",
+          "frequency",
+          "active",
+          "id",
+          "seen",
+          "tapped"
+        ]
+      },
+      "AdminAnnouncements": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminAnnouncement"
+            }
+          }
+        },
+        "required": [
+          "items"
         ]
       },
       "SegmentRules": {
@@ -21761,6 +22111,211 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SupportTicketDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/announcements": {
+      "get": {
+        "tags": [
+          "admin-announcements"
+        ],
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "operationId": "adminListAnnouncements",
+        "summary": "Banners and popups, newest first, with seen and tapped counts.",
+        "responses": {
+          "200": {
+            "description": "List",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminAnnouncements"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin-announcements"
+        ],
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "operationId": "adminCreateAnnouncement",
+        "summary": "Schedule a banner or a launch popup.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnnouncementBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "List",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminAnnouncements"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/announcements/{id}": {
+      "put": {
+        "tags": [
+          "admin-announcements"
+        ],
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "operationId": "adminUpdateAnnouncement",
+        "summary": "Change, pause or end an announcement.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnnouncementBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "List",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminAnnouncements"
                 }
               }
             }

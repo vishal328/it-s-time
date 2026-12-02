@@ -274,6 +274,8 @@ const Map<String, String> stringsEn = {
   'settings.cacheCleared': 'Cache cleared',
   'help.title': 'Help & support',
   'help.center': 'Help center',
+  'announcement.close': 'Close',
+  'announcement.ok': 'OK',
   'help.policies': 'Policies',
   'help.link.support': 'Support page',
   'help.link.delete': 'Delete my account',

@@ -31,6 +31,7 @@ import 'soulmate_widgets.dart';
 import '../../../core/ui/ui_state.dart';
 import '../../../core/ui/icon_text.dart';
 import '../../../core/ui/verified_badge.dart';
+import '../../announcements/announcements.dart';
 
 /// Where a chat row goes: the conversation (S13).
 String chatRowRoute(ChatListItem c) => chatRoute(c.id);
@@ -208,6 +209,8 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> with UiStateMix
                         ),
                     ],
                   ),
+                // H-06: the Chat list banner slot.
+                const AnnouncementBanner(MeAnnouncementsItemSlot.chats),
                 body,
                 if (s?.loadingMore ?? false)
                   const Padding(

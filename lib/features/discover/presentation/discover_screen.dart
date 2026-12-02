@@ -33,6 +33,7 @@ import '../../match/match_screen.dart';
 import 'discover_filter_sheet.dart';
 import '../../../core/ui/icon_text.dart';
 import '../../../core/ui/verified_badge.dart';
+import '../../announcements/announcements.dart';
 
 class DiscoverScreen extends ConsumerWidget {
   const DiscoverScreen({super.key});
@@ -105,6 +106,8 @@ class DiscoverScreen extends ConsumerWidget {
                 )
                 : null,
             children: [
+              // H-06: the Discover banner slot.
+              const AnnouncementBanner(MeAnnouncementsItemSlot.discover),
               if (s.items.isNotEmpty)
                 Container(
                   margin: const EdgeInsets.symmetric(horizontal: 16),

@@ -29,6 +29,7 @@ class FakeProfile {
     'privateTagsVisible': {'identity': false},
     'usernameChangeableAt': null,
     'newVisitors': 0,
+    'announcements': <Map<String, Object?>>[],
     'location': null,
   };
   final writes = <String>[];

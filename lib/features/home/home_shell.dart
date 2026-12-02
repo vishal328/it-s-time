@@ -20,6 +20,7 @@ import '../explore/presentation/explore_screen.dart';
 import '../profile/data/me_controller.dart';
 import '../profile/presentation/my_profile_screen.dart';
 import '../help/about_and_legal.dart';
+import '../announcements/announcements.dart';
 
 class HomeTab extends Notifier<int> {
   @override
@@ -52,30 +53,32 @@ class HomeShell extends ConsumerWidget {
     ];
     final tab = ref.watch(homeTabProvider).clamp(0, pages.length - 1);
     return LegalGate(
-      child: Scaffold(
-        backgroundColor: c.bg,
-        // The floating tab bar sits over the content; each tab pads its scroll end by the bar's height.
-        extendBody: true,
-        body: IndexedStack(index: tab, children: pages),
-        bottomNavigationBar: VibraTabBar(
-          currentIndex: tab,
-          onTap: (i) {
-            ref.read(homeTabProvider.notifier).select(i);
-            // H-05: a key screen view (the tab's name).
-            final names = ['home', if (exploreOn) 'explore', if (chatOn) 'chat', 'profile'];
-            ref.read(analyticsProvider).track('screen.view', {'screen': names[i.clamp(0, names.length - 1)]});
-          },
-          tabs: [
-            VibraTab(label: context.t('tab.home'), icon: const VIcon(VIcons.home, size: 23)),
-            if (exploreOn) VibraTab(label: context.t('tab.explore'), icon: const VIcon(VIcons.compass, size: 23)),
-            if (chatOn)
-              VibraTab(label: context.t('tab.chat'), icon: const VIcon(VIcons.chat, size: 23), badge: chatBadge > 0 ? chatBadge : null),
-            VibraTab(
-              label: context.t('tab.profile'),
-              icon: me == null ? const VIcon(VIcons.user, size: 23) : VibraAvatar(AvatarConfig.fromJson(me.avatar.toJson()), size: 26),
-              badge: (me?.newVisitors ?? 0) > 0 ? me!.newVisitors : null,
-            ),
-          ],
+      child: AnnouncementPopupGate(
+        child: Scaffold(
+          backgroundColor: c.bg,
+          // The floating tab bar sits over the content; each tab pads its scroll end by the bar's height.
+          extendBody: true,
+          body: IndexedStack(index: tab, children: pages),
+          bottomNavigationBar: VibraTabBar(
+            currentIndex: tab,
+            onTap: (i) {
+              ref.read(homeTabProvider.notifier).select(i);
+              // H-05: a key screen view (the tab's name).
+              final names = ['home', if (exploreOn) 'explore', if (chatOn) 'chat', 'profile'];
+              ref.read(analyticsProvider).track('screen.view', {'screen': names[i.clamp(0, names.length - 1)]});
+            },
+            tabs: [
+              VibraTab(label: context.t('tab.home'), icon: const VIcon(VIcons.home, size: 23)),
+              if (exploreOn) VibraTab(label: context.t('tab.explore'), icon: const VIcon(VIcons.compass, size: 23)),
+              if (chatOn)
+                VibraTab(label: context.t('tab.chat'), icon: const VIcon(VIcons.chat, size: 23), badge: chatBadge > 0 ? chatBadge : null),
+              VibraTab(
+                label: context.t('tab.profile'),
+                icon: me == null ? const VIcon(VIcons.user, size: 23) : VibraAvatar(AvatarConfig.fromJson(me.avatar.toJson()), size: 26),
+                badge: (me?.newVisitors ?? 0) > 0 ? me!.newVisitors : null,
+              ),
+            ],
+          ),
         ),
       ),
     );

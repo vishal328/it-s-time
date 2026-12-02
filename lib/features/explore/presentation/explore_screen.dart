@@ -23,6 +23,8 @@ import '../data/posts_controller.dart';
 import '../../notifications/notifications_screen.dart';
 import 'post_card.dart';
 import '../../../core/ui/ui_state.dart';
+import '../../announcements/announcements.dart';
+import '../../../core/api/generated/vibra_api.dart' show MeAnnouncementsItemSlot;
 
 const createPostRoute = '/explore/new';
 const savedRoute = '/saved';
@@ -167,6 +169,8 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> with UiStateMixin
                         ),
                       ),
                     ),
+                    // H-06: the Explore banner slot.
+                    const AnnouncementBanner(MeAnnouncementsItemSlot.explore),
                     ...posts,
                   ],
                 ),
