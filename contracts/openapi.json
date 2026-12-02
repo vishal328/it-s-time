@@ -7056,6 +7056,51 @@
           "items"
         ]
       },
+      "SharedProfile": {
+        "type": "object",
+        "properties": {
+          "handle": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "avatar": {
+            "description": "The avatar JSON (7 option names)."
+          },
+          "verified": {
+            "type": "boolean"
+          },
+          "vibe": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "emoji": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "emoji",
+              "label"
+            ]
+          },
+          "imageVersion": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "handle",
+          "displayName",
+          "verified",
+          "vibe",
+          "imageVersion"
+        ]
+      },
       "CmsPage": {
         "type": "object",
         "properties": {
@@ -7753,7 +7798,10 @@
             "type": "object",
             "properties": {
               "id": {
-                "type": "string",
+                "type": [
+                  "string",
+                  "null"
+                ],
                 "format": "uuid"
               },
               "handle": {
@@ -7767,6 +7815,34 @@
               "id",
               "handle"
             ]
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "app",
+              "web"
+            ]
+          },
+          "contact": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "email": {
+                "type": "string"
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "email",
+              "name"
+            ]
           }
         },
         "required": [
@@ -7775,7 +7851,125 @@
           "status",
           "createdAt",
           "updatedAt",
-          "user"
+          "user",
+          "source",
+          "contact"
+        ]
+      },
+      "AdminSupportTicketDetail": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/SupportTicketDetail"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "user": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "uuid"
+                  },
+                  "handle": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "handle"
+                ]
+              },
+              "source": {
+                "type": "string",
+                "enum": [
+                  "app",
+                  "web"
+                ]
+              },
+              "contact": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "email": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "email",
+                  "name"
+                ]
+              }
+            },
+            "required": [
+              "source",
+              "contact"
+            ]
+          }
+        ]
+      },
+      "SupportContactBody": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "default": ""
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 320,
+            "format": "email"
+          },
+          "subject": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "hi",
+              "gu",
+              "fil",
+              "es",
+              "pt",
+              "ja"
+            ]
+          },
+          "captcha": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048,
+            "description": "The Turnstile token."
+          }
+        },
+        "required": [
+          "email",
+          "subject",
+          "message",
+          "language",
+          "captcha"
         ]
       },
       "AdminSupportTicketPage": {
@@ -21971,6 +22165,93 @@
         }
       }
     },
+    "/share/{handle}": {
+      "get": {
+        "tags": [
+          "share"
+        ],
+        "operationId": "getSharedProfile",
+        "summary": "The public card behind a share link: avatar, name, username, vibe, Verified (404 if hidden).",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.]{3,30}$"
+            },
+            "required": true,
+            "name": "handle",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Card",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SharedProfile"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified"
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/share/{handle}/og.png": {
+      "get": {
+        "tags": [
+          "share"
+        ],
+        "operationId": "getSharedProfileImage",
+        "summary": "The 1200x630 preview image drawn from the avatar (404 if hidden).",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.]{3,30}$"
+            },
+            "required": true,
+            "name": "handle",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "PNG",
+            "content": {
+              "image/png": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/pages/{key}": {
       "get": {
         "tags": [
@@ -22127,13 +22408,8 @@
         "tags": [
           "help"
         ],
-        "security": [
-          {
-            "userBearer": []
-          }
-        ],
         "operationId": "getHelpCenter",
-        "summary": "Help center categories and article titles.",
+        "summary": "Help center categories and article titles, in your language (public).",
         "responses": {
           "200": {
             "description": "FAQ",
@@ -22141,16 +22417,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HelpCenter"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Sign in required",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -22163,13 +22429,8 @@
         "tags": [
           "help"
         ],
-        "security": [
-          {
-            "userBearer": []
-          }
-        ],
         "operationId": "getHelpArticle",
-        "summary": "One help article.",
+        "summary": "One help article (public).",
         "parameters": [
           {
             "schema": {
@@ -22202,8 +22463,57 @@
               }
             }
           },
-          "401": {
-            "description": "Sign in required",
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/support/contact": {
+      "post": {
+        "tags": [
+          "help"
+        ],
+        "operationId": "contactSupport",
+        "summary": "W-03: the website's contact form (no account; captcha; up to 3 a day per email). Replies go by email.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupportContactBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
             "content": {
               "application/json": {
                 "schema": {
@@ -22212,8 +22522,18 @@
               }
             }
           },
-          "404": {
-            "description": "Not found",
+          "429": {
+            "description": "Too many requests (RATE_LIMITED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is down (SERVICE_UNAVAILABLE)",
             "content": {
               "application/json": {
                 "schema": {
@@ -23037,7 +23357,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SupportTicketDetail"
+                  "$ref": "#/components/schemas/AdminSupportTicketDetail"
                 }
               }
             }
@@ -23123,7 +23443,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SupportTicketDetail"
+                  "$ref": "#/components/schemas/AdminSupportTicketDetail"
                 }
               }
             }
