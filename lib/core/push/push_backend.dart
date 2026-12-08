@@ -16,7 +16,12 @@ class PushMessage {
   String? get route => data['route'];
 
   static PushMessage fromRemote(RemoteMessage m) =>
-      PushMessage(title: m.notification?.title, body: m.notification?.body, data: {for (final e in m.data.entries) e.key: '${e.value}'});
+      PushMessage(
+        // AN-03: message pushes the app draws itself arrive as data (title and body inside).
+        title: m.notification?.title ?? m.data['title']?.toString(),
+        body: m.notification?.body ?? m.data['body']?.toString(),
+        data: {for (final e in m.data.entries) e.key: '${e.value}'},
+      );
 }
 
 abstract interface class PushBackend {

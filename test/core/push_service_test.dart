@@ -105,6 +105,8 @@ void main() {
     expect(body, containsPair('platform', 'android'));
     expect(body, containsPair('appVersion', '1.0.0'));
     expect(body['deviceId'], await store.deviceId());
+    // AN-03: this app draws message pushes itself.
+    expect(body['features'], ['chatNotifications']);
 
     backend.tokenCtl.add('fcm-2');
     await until(() => api.requests.length == 2);

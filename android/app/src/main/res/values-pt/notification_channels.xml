@@ -9,4 +9,6 @@
     <string name="channel_reminders_desc">O que você perdeu e novidades</string>
     <string name="channel_live">Ao vivo</string>
     <string name="channel_live_desc">Contagem regressiva das sequências e seu match com o app fechado</string>
+    <!-- AN-03: you, in a conversation notification. -->
+    <string name="notification_you">Você</string>
 </resources>

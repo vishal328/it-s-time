@@ -64,3 +64,11 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // AN-03: ChatNotificationService extends the firebase_messaging plugin's service. Compile-only: the
+    // plugin already ships Firebase Messaging (BOM from firebase_core's FirebaseSDKVersion); this only
+    // lets the app's code see its classes, so the plugin's version is always the one that runs.
+    compileOnly(platform("com.google.firebase:firebase-bom:35.2.0"))
+    compileOnly("com.google.firebase:firebase-messaging")
+}

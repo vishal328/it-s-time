@@ -14,6 +14,7 @@ import '../../../core/auth/session.dart';
 import '../../../core/db/app_database.dart';
 import '../../../core/media/crop_photo_screen.dart';
 import '../../../core/providers.dart';
+import '../../../core/push/chat_notifications.dart';
 import '../../../core/realtime/realtime_manager.dart';
 import '../../../core/router/router.dart';
 import 'outbox.dart';
@@ -358,6 +359,8 @@ class ConversationController extends AsyncNotifier<ConversationState> {
     _reading = true;
     try {
       await ref.read(apiProvider).chats.readChat(id: chatId, body: const ReadChatBody());
+      // AN-03: read here, so its notification on the phone goes.
+      if (ref.mounted) unawaited(ref.read(chatNotificationsProvider).clear(chatId));
       if (ref.mounted && ref.read(chatListProvider.exists)) await ref.read(chatListProvider.notifier).markReadLocally(chatId);
     } on DioException catch (_) {
       // Next time.

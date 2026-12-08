@@ -9,4 +9,6 @@
     <string name="channel_reminders_desc">留守中の出来事とお知らせ</string>
     <string name="channel_live">ライブ</string>
     <string name="channel_live_desc">アプリを閉じている間の連続記録のカウントダウンとマッチ</string>
+    <!-- AN-03: you, in a conversation notification. -->
+    <string name="notification_you">あなた</string>
 </resources>

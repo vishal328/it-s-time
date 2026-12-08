@@ -85,6 +85,8 @@ object LiveUpdates {
     }
 
     /** Opens the app; with a route, as the deep link vibra://app/<route> (go_router takes it). */
+    fun openIntent(context: Context, route: String?, request: Int): PendingIntent = openApp(context, route, request)
+
     private fun openApp(context: Context, route: String?, request: Int): PendingIntent {
         val intent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP

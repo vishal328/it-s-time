@@ -108,6 +108,8 @@ class PushService {
           osVersion: _osVersion(),
           locale: PlatformDispatcher.instance.locale.toLanguageTag(),
           timezone: await deviceTimezone(),
+          // AN-03: this app draws message pushes itself (sender's face, conversation).
+          features: const [DeviceRegisterBodyFeaturesItem.chatNotifications],
         ),
       );
       state.value = state.value.copyWith(registration: PushRegistration.registered);

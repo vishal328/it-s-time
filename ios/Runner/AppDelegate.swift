@@ -2,6 +2,7 @@ import Flutter
 import ImageIO
 import UIKit
 import UniformTypeIdentifiers
+import UserNotifications
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
@@ -24,6 +25,20 @@ import UniformTypeIdentifiers
     // vibra/live: Live Activities (AN-01).
     if let live = engineBridge.pluginRegistry.registrar(forPlugin: "VibraLive") {
       LiveActivityBridge.register(live.messenger())
+    }
+    // vibra/notify: a chat read in the app takes its notifications away (AN-03).
+    if let notify = engineBridge.pluginRegistry.registrar(forPlugin: "VibraNotify") {
+      FlutterMethodChannel(name: "vibra/notify", binaryMessenger: notify.messenger()).setMethodCallHandler {
+        call, result in
+        guard call.method == "clearChat", let chatId = (call.arguments as? [String: Any])?["chatId"] as? String
+        else { return result(FlutterMethodNotImplemented) }
+        let center = UNUserNotificationCenter.current()
+        center.getDeliveredNotifications { delivered in
+          let ids = delivered.filter { $0.request.content.threadIdentifier == "chat-\(chatId)" }.map(\.request.identifier)
+          center.removeDeliveredNotifications(withIdentifiers: ids)
+        }
+        result(nil)
+      }
     }
     // vibra/widgets: home-screen widgets (AN-02).
     if let widgets = engineBridge.pluginRegistry.registrar(forPlugin: "VibraWidgets") {

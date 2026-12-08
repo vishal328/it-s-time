@@ -2584,6 +2584,17 @@
               "null"
             ],
             "maxLength": 64
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "chatNotifications"
+              ]
+            },
+            "maxItems": 10,
+            "description": "AN-03: what this app can do with a push. chatNotifications: it draws message pushes itself (sent as data). Left out: none."
           }
         },
         "required": [
@@ -19625,6 +19636,102 @@
           },
           "404": {
             "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/avatar.png": {
+      "get": {
+        "operationId": "getAvatarImage",
+        "tags": [
+          "catalog"
+        ],
+        "summary": "AN-03: an avatar as a round 192 px PNG, named by its 7 options (colours without \"#\"). Cached for a year.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 16
+            },
+            "required": true,
+            "name": "body",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 16
+            },
+            "required": true,
+            "name": "color",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 16
+            },
+            "required": true,
+            "name": "eyes",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 16
+            },
+            "required": true,
+            "name": "mouth",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 16
+            },
+            "required": true,
+            "name": "top",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 16
+            },
+            "required": true,
+            "name": "extra",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 16
+            },
+            "required": true,
+            "name": "bg",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "PNG",
+            "content": {
+              "image/png": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
             "content": {
               "application/json": {
                 "schema": {

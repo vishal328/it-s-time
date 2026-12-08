@@ -64,6 +64,12 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+        // vibra/notify: a chat read in the app takes its notification away (AN-03).
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "vibra/notify").setMethodCallHandler { call, result ->
+            if (call.method != "clearChat") return@setMethodCallHandler result.notImplemented()
+            call.argument<String>("chatId")?.let { ConversationNotifications.clear(this, it) }
+            result.success(null)
+        }
         // vibra/widgets: home-screen widgets (AN-02, home_widgets.dart).
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "vibra/widgets").setMethodCallHandler { call, result ->
             when (call.method) {

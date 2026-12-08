@@ -20,5 +20,8 @@
 	<array>
 		<string>group.com.vibra.social</string>
 	</array>
+	<!-- AN-03: message pushes show the sender's face (communication notifications, VibraNotify). -->
+	<key>com.apple.developer.usernotifications.communication</key>
+	<true/>
 </dict>
 </plist>

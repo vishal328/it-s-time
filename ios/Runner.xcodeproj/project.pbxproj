@@ -16,6 +16,9 @@
 		28CC54DA9015576637C8C2DC /* Pods_RunnerTests.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 212F306786E3CCC2AC6E988F /* Pods_RunnerTests.framework */; };
 		331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331C807B294A618700263BE5 /* RunnerTests.swift */; };
 		3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */ = {isa = PBXBuildFile; fileRef = 3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */; };
+		4D14B8A14D09B9D41B2198B6 /* VibraNotify.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 10F7A87D44B1F34BCD3D1C50 /* VibraNotify.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		5205DDBA61EF9EC49BD262DE /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F0EA19DEE8220C37EC0FDC3 /* NotificationService.swift */; };
+		6A67ABF09482E84A9C13F1D4 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 77016F034960C223903A9B44 /* Foundation.framework */; };
 		74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74858FAE1ED2DC5600515810 /* AppDelegate.swift */; };
 		7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */; };
 		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
@@ -38,6 +41,13 @@
 			remoteGlobalIDString = 1A4DFC721B9D857DDA0506CE;
 			remoteInfo = VibraWidgets;
 		};
+		2750A59401A248B03BA8CF6F /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 97C146E61CF9000F007C117D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = AC01EE0839FAB94665E46226;
+			remoteInfo = VibraNotify;
+		};
 		331C8085294A63A400263BE5 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 97C146E61CF9000F007C117D /* Project object */;
@@ -55,6 +65,7 @@
 			dstSubfolderSpec = 13;
 			files = (
 				FF3B971CB966F7E846B7E11C /* VibraWidgets.appex in Embed Foundation Extensions */,
+				4D14B8A14D09B9D41B2198B6 /* VibraNotify.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -73,11 +84,13 @@
 
 /* Begin PBXFileReference section */
 		07DF86283B7713ADB9678481 /* gu */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = gu; path = gu.lproj/Localizable.strings; sourceTree = "<group>"; };
+		10F7A87D44B1F34BCD3D1C50 /* VibraNotify.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = VibraNotify.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		1325E0CAB4AA304CFC5637A8 /* Pods-Runner.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.debug.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.debug.xcconfig"; sourceTree = "<group>"; };
 		1498D2321E8E86230040F4C2 /* GeneratedPluginRegistrant.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = GeneratedPluginRegistrant.h; sourceTree = "<group>"; };
 		1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = GeneratedPluginRegistrant.m; sourceTree = "<group>"; };
 		1E7B5BBD46234C46C74FE184 /* hi */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = hi; path = hi.lproj/Localizable.strings; sourceTree = "<group>"; };
 		212F306786E3CCC2AC6E988F /* Pods_RunnerTests.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_RunnerTests.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+		222BA5A516F0BEFA6CD3C0E9 /* VibraNotify.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = VibraNotify.xcconfig; sourceTree = "<group>"; };
 		331C807B294A618700263BE5 /* RunnerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerTests.swift; sourceTree = "<group>"; };
 		331C8081294A63A400263BE5 /* RunnerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RunnerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = AppFrameworkInfo.plist; path = Flutter/AppFrameworkInfo.plist; sourceTree = "<group>"; };
@@ -105,6 +118,8 @@
 		97C147021CF9000F007C117D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		97DC7725E319C6D0F5FF43EF /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		9C148F15B3770F0B9474EA45 /* HomeWidgetsBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeWidgetsBridge.swift; sourceTree = "<group>"; };
+		9CB2B164665673CA3484DDAB /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		9F0EA19DEE8220C37EC0FDC3 /* NotificationService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NotificationService.swift; sourceTree = "<group>"; };
 		A805484760B531348D0E257A /* Pods-Runner.profile.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.profile.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.profile.xcconfig"; sourceTree = "<group>"; };
 		AB6EBB49A7E0FB37EC30A198 /* VibraShared.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VibraShared.swift; sourceTree = "<group>"; };
 		BD4AC079290F2C22189D01A7 /* VibraWidgets.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = VibraWidgets.xcconfig; sourceTree = "<group>"; };
@@ -144,6 +159,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		D7CE2508D350ACCF129D1AB5 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6A67ABF09482E84A9C13F1D4 /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -158,6 +181,17 @@
 				C1BE6B491A14240E9D1B4691 /* Pods-RunnerTests.profile.xcconfig */,
 			);
 			path = Pods;
+			sourceTree = "<group>";
+		};
+		1D9A33BBDB18BB5EBA83223F /* VibraNotify */ = {
+			isa = PBXGroup;
+			children = (
+				9F0EA19DEE8220C37EC0FDC3 /* NotificationService.swift */,
+				9CB2B164665673CA3484DDAB /* Info.plist */,
+				222BA5A516F0BEFA6CD3C0E9 /* VibraNotify.xcconfig */,
+			);
+			name = VibraNotify;
+			path = VibraNotify;
 			sourceTree = "<group>";
 		};
 		331C8082294A63A400263BE5 /* RunnerTests */ = {
@@ -201,6 +235,7 @@
 				991FAF890D0CBA496303370B /* Frameworks */,
 				47125C26C537A5E5D5258886 /* Shared */,
 				B13EAA050D486F1A0DF15FE1 /* VibraWidgets */,
+				1D9A33BBDB18BB5EBA83223F /* VibraNotify */,
 			);
 			sourceTree = "<group>";
 		};
@@ -210,6 +245,7 @@
 				97C146EE1CF9000F007C117D /* Runner.app */,
 				331C8081294A63A400263BE5 /* RunnerTests.xctest */,
 				D023C6F969F820B18676D446 /* VibraWidgets.appex */,
+				10F7A87D44B1F34BCD3D1C50 /* VibraNotify.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -321,6 +357,7 @@
 			);
 			dependencies = (
 				BFD303E61E98C2D929B5C362 /* PBXTargetDependency */,
+				06EBBC709962B9903F439A70 /* PBXTargetDependency */,
 			);
 			name = Runner;
 			packageProductDependencies = (
@@ -329,6 +366,23 @@
 			productName = Runner;
 			productReference = 97C146EE1CF9000F007C117D /* Runner.app */;
 			productType = "com.apple.product-type.application";
+		};
+		AC01EE0839FAB94665E46226 /* VibraNotify */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 688C674BF019F241DBE4B30A /* Build configuration list for PBXNativeTarget "VibraNotify" */;
+			buildPhases = (
+				1D8F2F6FF9BA482DA5721A93 /* Sources */,
+				D7CE2508D350ACCF129D1AB5 /* Frameworks */,
+				F320EB17E135545BB94C278A /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = VibraNotify;
+			productName = VibraNotify;
+			productReference = 10F7A87D44B1F34BCD3D1C50 /* VibraNotify.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -375,6 +429,7 @@
 				97C146ED1CF9000F007C117D /* Runner */,
 				331C8080294A63A400263BE5 /* RunnerTests */,
 				1A4DFC721B9D857DDA0506CE /* VibraWidgets */,
+				AC01EE0839FAB94665E46226 /* VibraNotify */,
 			);
 		};
 /* End PBXProject section */
@@ -403,6 +458,13 @@
 				3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */,
 				97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */,
 				97C146FC1CF9000F007C117D /* Main.storyboard in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F320EB17E135545BB94C278A /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -487,6 +549,14 @@
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		1D8F2F6FF9BA482DA5721A93 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5205DDBA61EF9EC49BD262DE /* NotificationService.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		331C807D294A63A400263BE5 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -522,6 +592,12 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		06EBBC709962B9903F439A70 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = VibraNotify;
+			target = AC01EE0839FAB94665E46226 /* VibraNotify */;
+			targetProxy = 2750A59401A248B03BA8CF6F /* PBXContainerItemProxy */;
+		};
 		331C8086294A63A400263BE5 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 97C146ED1CF9000F007C117D /* Runner */;
@@ -760,6 +836,31 @@
 			};
 			name = Profile;
 		};
+		8F015F722008CE02E4919D31 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 222BA5A516F0BEFA6CD3C0E9 /* VibraNotify.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = J444P6DFK8;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = VibraNotify/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.vibra.social.VibraNotify;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
 		97C147031CF9000F007C117D /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -956,6 +1057,58 @@
 			};
 			name = Debug;
 		};
+		EA787DACA63B115DB9F5A86D /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 222BA5A516F0BEFA6CD3C0E9 /* VibraNotify.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = J444P6DFK8;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = VibraNotify/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.vibra.social.VibraNotify;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		F7BE2628DC4E4C13464EC6DA /* Profile */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 222BA5A516F0BEFA6CD3C0E9 /* VibraNotify.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = J444P6DFK8;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = VibraNotify/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.vibra.social.VibraNotify;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Profile;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -975,6 +1128,16 @@
 				19B681279859C21E31EF7445 /* Release */,
 				D339C57BCB5C286DB4A16DE0 /* Debug */,
 				4E6EA834C60B85AA87FC1EE5 /* Profile */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		688C674BF019F241DBE4B30A /* Build configuration list for PBXNativeTarget "VibraNotify" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				EA787DACA63B115DB9F5A86D /* Release */,
+				8F015F722008CE02E4919D31 /* Debug */,
+				F7BE2628DC4E4C13464EC6DA /* Profile */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

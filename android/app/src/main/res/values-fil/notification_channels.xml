@@ -9,4 +9,6 @@
     <string name="channel_reminders_desc">Ang na-miss mo habang wala ka, at balita</string>
     <string name="channel_live">Live ngayon</string>
     <string name="channel_live_desc">Countdown ng streak at ang match mo habang sarado ang app</string>
+    <!-- AN-03: you, in a conversation notification. -->
+    <string name="notification_you">Ikaw</string>
 </resources>

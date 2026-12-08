@@ -9,4 +9,6 @@
     <string name="channel_reminders_desc">What you missed while away, and news</string>
     <string name="channel_live">Live now</string>
     <string name="channel_live_desc">Streak countdowns and your match, while the app is closed</string>
+    <!-- AN-03: you, in a conversation notification. -->
+    <string name="notification_you">You</string>
 </resources>
