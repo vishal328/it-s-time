@@ -19,6 +19,7 @@ import '../achievements/achievements_screen.dart';
 import '../chats/data/chats_controller.dart';
 import '../chats/data/conversation_controller.dart';
 import '../discover/data/discover_controller.dart';
+import '../discover/data/picks_controller.dart';
 import '../explore/data/posts_controller.dart';
 import '../explore/presentation/explore_screen.dart';
 import '../follows/data/follows_controller.dart';
@@ -85,6 +86,8 @@ class LiveSync {
     if (!_due('discover', gap: discoverGap, force: force)) return;
     ref.invalidate(discoverActiveNowProvider);
     ref.invalidate(discoverProvider);
+    // R-02: today's picks (a new day may have started since the last look).
+    if (ref.read(dailyPicksProvider.exists)) ref.invalidate(dailyPicksProvider);
   }
 
   /// A list of posts, when it is loaded.

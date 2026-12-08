@@ -63,7 +63,14 @@ class FakeDiscover {
     }).toList();
   }
 
+  /// R-02: today's picks (none by default).
+  List<Map<String, Object?>> picks = [];
+
   FakeResponse call(RequestOptions o) {
+    if (o.path.endsWith('/me/picks')) {
+      calls.add('picks');
+      return FakeResponse(200, {'day': '2026-12-08', 'items': picks});
+    }
     final q = o.queryParameters;
     final list = _filtered(q);
     if (o.path.endsWith('/discover/count')) {
@@ -167,6 +174,34 @@ void main() {
     Navigator.of(tester.element(find.byType(UserProfileScreen))).pop();
     await settle(tester);
     expect(find.byType(UserProfileScreen), findsNothing);
+  });
+
+  testWidgets("R-02: Today's picks shows over the list, opens a profile, and steps aside with filters", (tester) async {
+    final d = FakeDiscover();
+    d.picks = [d.all[0], d.all[2]];
+    await openDiscover(tester, discover: d);
+    expect(find.byKey(const Key('today-picks')), findsOneWidget);
+    expect(find.text("Today's picks"), findsOneWidget);
+    expect(find.text('3 tags'), findsOneWidget);
+    expect(find.text('1 tag'), findsOneWidget);
+    expect(d.calls.where((c) => c == 'picks'), hasLength(1));
+
+    // Pull to refresh reloads the picks with the list.
+    await tester.fling(find.byKey(const Key('discover-list')), const Offset(0, 400), 1000);
+    await settle(tester, frames: 40);
+    expect(d.calls.where((c) => c == 'picks'), hasLength(2));
+
+    await tapKey(tester, 'pick-${d.all[2]['id']}');
+    await settle(tester);
+    expect(find.byType(UserProfileScreen), findsOneWidget);
+    Navigator.of(tester.element(find.byType(UserProfileScreen))).pop();
+    await settle(tester);
+  });
+
+  testWidgets('R-02: no picks today, no card', (tester) async {
+    await openDiscover(tester);
+    expect(find.byKey(const Key('today-picks')), findsNothing);
+    expect(find.text('Person 0, 20'), findsOneWidget);
   });
 
   testWidgets('closing the sheet without Show leaves the list and the badge as they were', (tester) async {

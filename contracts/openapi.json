@@ -1621,6 +1621,27 @@
                 },
                 "default": {},
                 "description": "Each re-engagement hook on or off (admin > Engagement)"
+              },
+              "picksPerDay": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10,
+                "default": 5,
+                "description": "R-02: people in each day's picks"
+              },
+              "picksRepeatDays": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 90,
+                "default": 14,
+                "description": "R-02: days before someone can be picked again for the same person"
+              },
+              "picksActiveDays": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 30,
+                "default": 7,
+                "description": "R-02: the picks push goes to people who opened the app within this many days (older: nudges)"
               }
             },
             "default": {}
@@ -5220,6 +5241,26 @@
         },
         "required": [
           "count"
+        ]
+      },
+      "DailyPicks": {
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string",
+            "description": "Your local day (YYYY-MM-DD) these picks are for."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiscoverPerson"
+            },
+            "description": "Up to 5 people who share your tags; the same all day. Empty: none today."
+          }
+        },
+        "required": [
+          "day",
+          "items"
         ]
       },
       "MatchBody": {
@@ -21393,6 +21434,62 @@
           },
           "429": {
             "description": "MATCH_LIMIT: the matches for today are used up",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/picks": {
+      "get": {
+        "tags": [
+          "discover"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "operationId": "getDailyPicks",
+        "summary": "R-02: today's picks, people who share your tags (Today's picks on Discover).",
+        "responses": {
+          "200": {
+            "description": "Today's picks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyPicks"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
             "content": {
               "application/json": {
                 "schema": {

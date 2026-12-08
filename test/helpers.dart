@@ -153,7 +153,7 @@ Future<({FakeAdapter adapter, AppDatabase db, ProviderContainer container, FakeR
   FakeRealtimeTransport? realtime,
   LocationSource? location,
 
-  /// Answers GET /discover and /discover/count (D-04); by default an empty list.
+  /// Answers GET /discover and /discover/count (D-04) and GET /me/picks (R-02); by default empty.
   FakeResponse Function(RequestOptions)? discover,
 
   /// Answers /chats, /requests and chat calls (C-03); by default no chats and no requests.
@@ -197,9 +197,11 @@ Future<({FakeAdapter adapter, AppDatabase db, ProviderContainer container, FakeR
     if (o.path.endsWith('/me/achievements')) {
       return achievements?.call(o) ?? const FakeResponse(200, {'unlocked': 0, 'total': 0, 'items': []});
     }
-    if (o.path.contains('/discover')) {
+    if (o.path.contains('/discover') || o.path.endsWith('/me/picks')) {
       return discover?.call(o) ??
-          (isPath(o, 'discover/count')
+          (o.path.endsWith('/me/picks')
+              ? const FakeResponse(200, {'day': '2026-12-08', 'items': []})
+              : isPath(o, 'discover/count')
               ? const FakeResponse(200, {'count': 0})
               : const FakeResponse(200, {'items': [], 'nextCursor': null, 'count': 0}));
     }

@@ -35,6 +35,8 @@ import '../data/discover_controller.dart';
 import '../data/discover_filters.dart';
 import '../../match/match_screen.dart';
 import 'discover_filter_sheet.dart';
+import 'today_picks.dart';
+import '../data/picks_controller.dart';
 import '../../../core/ui/icon_text.dart';
 import '../../../core/ui/verified_badge.dart';
 import '../../announcements/announcements.dart';
@@ -44,6 +46,7 @@ class DiscoverScreen extends ConsumerWidget {
 
   Future<DiscoverState> _refresh(WidgetRef ref) {
     ref.invalidate(discoverActiveNowProvider);
+    ref.invalidate(dailyPicksProvider);
     return ref.refresh(discoverProvider.future);
   }
 
@@ -113,6 +116,8 @@ class DiscoverScreen extends ConsumerWidget {
             children: [
               // H-06: the Discover banner slot.
               const AnnouncementBanner(MeAnnouncementsItemSlot.discover),
+              // R-02: today's picks, over the list (only with no filters applied: it is not filtered).
+              if (nf == 0) const TodayPicks(),
               if (s.items.isNotEmpty)
                 Container(
                   margin: const EdgeInsets.symmetric(horizontal: 16),
