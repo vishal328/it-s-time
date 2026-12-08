@@ -32,11 +32,13 @@ object HomeWidgets {
         val json = JSONObject(args.filterKeys { it != "avatars" })
         snapshotFile(context).writeText(json.toString())
         redraw(context)
+        runCatching { AppShortcuts.update(context, json, folder) }
     }
 
     fun clear(context: Context) {
         dir(context).deleteRecursively()
         redraw(context)
+        AppShortcuts.clear(context)
     }
 
     fun read(context: Context): JSONObject? =

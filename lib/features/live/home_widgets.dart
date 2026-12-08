@@ -3,6 +3,9 @@
 // picks (up to 5 people, each opens their profile) and the chats (unread first, with streaks; names
 // and counts only, never message text). Words come in the person's language; avatars as PNGs. Signing
 // out clears them. Native side: HomeWidgets.kt and HomeWidgetsBridge.swift on vibra/widgets.
+//
+// AN-04: the same snapshot carries the app shortcuts (long-press the icon): Vibe Match, New post (when
+// Explore is on) and the two most recent chats, with their faces (AppShortcuts.kt, iPhone quick actions).
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -13,9 +16,11 @@ import '../../core/api/generated/vibra_api.dart';
 import '../../core/auth/session.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/l10n/language.dart';
+import '../../core/providers.dart';
 import '../avatar/vibra_avatar.dart';
 import '../chats/data/chats_controller.dart';
 import '../discover/data/picks_controller.dart';
+import '../explore/presentation/explore_screen.dart' show createPostRoute;
 import 'live_activities.dart' show liveAvatarProvider;
 
 /// Rows the Chats widget shows; unread chats come first.
@@ -118,11 +123,28 @@ class HomeWidgets {
       });
     }
     final unreadChats = chats?.where((c) => c.unreadCount > 0).length ?? 0;
+    final exploreOn = ref.read(configProvider).value?.config.features['explore'] ?? true;
+    final shortcuts = <Map<String, Object?>>[
+      {'id': 'match', 'label': t.t('match.vibe'), 'route': '/match/vibe', 'icon': 'match'},
+      if (exploreOn) {'id': 'post', 'label': t.t('compose.title'), 'route': createPostRoute, 'icon': 'post'},
+      for (final c in open.take(2))
+        {
+          'id': 'chat-${c.id}',
+          'label': _name(c.other.displayName, c.other.handle),
+          'route': '/chats/${c.id}',
+          'icon': 'chat',
+          'person': c.other.id,
+        },
+    ];
+    for (final c in open.take(2)) {
+      await avatar(c.other.id, c.other.avatar);
+    }
     final snapshot = <String, Object?>{
       'picks': pickRows,
       'chats': chatRows,
       'unreadChats': unreadChats,
       'chatOn': chatOn,
+      'shortcuts': shortcuts,
       'strings': {
         'picksTitle': t.t('picks.title'),
         'picksEmpty': t.t('widget.picksEmpty'),

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AN-04: app shortcut icon (VIcons on the brand colour). -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="oval">
+            <gradient android:angle="315" android:startColor="#895CF6" android:centerColor="#B57BF7" android:endColor="#F472B6" />
+            <size android:width="48dp" android:height="48dp" />
+        </shape>
+    </item>
+    <item android:drawable="@drawable/ic_shortcut_post_glyph" android:gravity="center" android:width="26dp" android:height="26dp" />
+</layer-list>

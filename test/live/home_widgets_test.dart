@@ -84,6 +84,11 @@ void main() {
     expect(strings['chatsTitle'], 'Chats');
     expect(strings['unread'], '2 unread');
     expect(strings['chatsEmpty'], "You're all caught up");
+    // AN-04: the app shortcuts: Vibe Match, New post, the two most recent chats with their faces.
+    final shortcuts = (s['shortcuts']! as List).cast<Map<String, Object?>>();
+    expect(shortcuts.map((x) => x['label']), ['Vibe Match', 'New post', 'Asha', 'Omar']);
+    expect(shortcuts.map((x) => x['route']), ['/match/vibe', '/explore/new', '/chats/${uid(101)}', '/chats/${uid(102)}']);
+    expect(shortcuts[2]['person'], uid(201));
   });
 
   testWidgets('the same data again sends nothing; signing out clears the widgets', (tester) async {
