@@ -7,7 +7,7 @@ import 'dart:io';
 import 'package:vibra_app/core/l10n/strings_en.dart';
 
 void main() {
-  final out = File('../vibra_server/api/src/db/seeders/data/app-strings.en.json');
+  final out = File('../Vibra_Backend/api/src/db/seeders/data/app-strings.en.json');
   final sorted = Map.fromEntries(stringsEn.entries.toList()..sort((a, b) => a.key.compareTo(b.key)));
   out.writeAsStringSync('${const JsonEncoder.withIndent(' ').convert(sorted)}\n');
   stdout.writeln('${sorted.length} strings -> ${out.path}');

@@ -1480,6 +1480,26 @@
                     "type": "boolean",
                     "default": true,
                     "description": "Re-engagement nudges to people who have not opened the app"
+                  },
+                  "picks": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "R-02 \"Your picks for today\""
+                  },
+                  "live": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "R-03 someone who shares your tags is online, or posted"
+                  },
+                  "streak": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "R-04 chat streak at risk"
+                  },
+                  "recap": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "R-05 weekly recap and the vibe reminder"
                   }
                 },
                 "default": {}
@@ -1535,6 +1555,72 @@
                 "maximum": 5000,
                 "default": 500,
                 "description": "Most nudges queued per hourly run"
+              },
+              "dailyCap": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 6,
+                "default": 2,
+                "description": "Most re-engagement pushes per person in any 24 hours"
+              },
+              "minGapHours": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 24,
+                "default": 4,
+                "description": "Least hours between two re-engagement pushes to one person"
+              },
+              "fatigueAfter": {
+                "type": "integer",
+                "minimum": 2,
+                "maximum": 20,
+                "default": 4,
+                "description": "After this many unopened pushes in a row (since their last visit), slow down to one per fatigueGapHours"
+              },
+              "fatigueGapHours": {
+                "type": "integer",
+                "minimum": 24,
+                "maximum": 336,
+                "default": 72,
+                "description": "Gap between pushes while someone ignores them"
+              },
+              "defaultHour": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 23,
+                "default": 19,
+                "description": "Local send hour when a person has no usual hour yet (inside the send window)"
+              },
+              "hooks": {
+                "type": "object",
+                "properties": {
+                  "nudge": {
+                    "type": "boolean",
+                    "default": true
+                  },
+                  "picks": {
+                    "type": "boolean",
+                    "default": true
+                  },
+                  "live": {
+                    "type": "boolean",
+                    "default": true
+                  },
+                  "streak": {
+                    "type": "boolean",
+                    "default": true
+                  },
+                  "recap": {
+                    "type": "boolean",
+                    "default": true
+                  },
+                  "vibe": {
+                    "type": "boolean",
+                    "default": true
+                  }
+                },
+                "default": {},
+                "description": "Each re-engagement hook on or off (admin > Engagement)"
               }
             },
             "default": {}
@@ -7157,6 +7243,241 @@
           "imageVersion"
         ]
       },
+      "ContentArticleBody": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "guide",
+              "vs",
+              "local"
+            ],
+            "description": "guide: /guides/{slug}/, vs: /vs/{slug}/, local: /city/{slug}/"
+          },
+          "slug": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 80,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "hi",
+              "gu",
+              "fil",
+              "es",
+              "pt",
+              "ja"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 120
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "The short answer shown at the top (and the meta description)."
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 40000,
+            "description": "Markdown."
+          },
+          "otherApp": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 60,
+            "description": "Comparisons only."
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "feature": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "vibra": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                "other": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                }
+              },
+              "required": [
+                "feature",
+                "vibra",
+                "other"
+              ]
+            },
+            "maxItems": 30,
+            "description": "Comparison table rows (comparisons only)."
+          },
+          "checkedOn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "When the comparison was checked."
+          },
+          "published": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind",
+          "slug",
+          "language",
+          "title",
+          "summary",
+          "body",
+          "otherApp",
+          "rows",
+          "checkedOn",
+          "published"
+        ]
+      },
+      "ContentArticle": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "guide",
+              "vs",
+              "local"
+            ],
+            "description": "guide: /guides/{slug}/, vs: /vs/{slug}/, local: /city/{slug}/"
+          },
+          "slug": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 80,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "hi",
+              "gu",
+              "fil",
+              "es",
+              "pt",
+              "ja"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 120
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "The short answer shown at the top (and the meta description)."
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 40000,
+            "description": "Markdown."
+          },
+          "otherApp": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 60,
+            "description": "Comparisons only."
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "feature": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "vibra": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                "other": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                }
+              },
+              "required": [
+                "feature",
+                "vibra",
+                "other"
+              ]
+            },
+            "maxItems": 30,
+            "description": "Comparison table rows (comparisons only)."
+          },
+          "checkedOn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "When the comparison was checked."
+          },
+          "published": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "publishedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "kind",
+          "slug",
+          "language",
+          "title",
+          "summary",
+          "body",
+          "otherApp",
+          "rows",
+          "checkedOn",
+          "published",
+          "id",
+          "publishedAt",
+          "updatedAt"
+        ]
+      },
       "WebsiteSettings": {
         "type": "object",
         "properties": {
@@ -8008,6 +8329,81 @@
                   "title",
                   "description"
                 ]
+              },
+              "press": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "object",
+                    "properties": {
+                      "en": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "hi": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "gu": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "fil": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "es": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "pt": {
+                        "type": "string",
+                        "maxLength": 70
+                      },
+                      "ja": {
+                        "type": "string",
+                        "maxLength": 70
+                      }
+                    }
+                  },
+                  "description": {
+                    "type": "object",
+                    "properties": {
+                      "en": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "hi": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "gu": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "fil": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "es": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "pt": {
+                        "type": "string",
+                        "maxLength": 170
+                      },
+                      "ja": {
+                        "type": "string",
+                        "maxLength": 170
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "title",
+                  "description"
+                ]
               }
             }
           },
@@ -8015,16 +8411,195 @@
             "type": "array",
             "items": {
               "type": "string",
-              "enum": [
-                "q1",
-                "q2",
-                "q3",
-                "q4",
-                "q5",
-                "q6"
-              ]
+              "pattern": "^[a-z0-9_]{1,60}$"
             },
-            "maxItems": 6
+            "maxItems": 30
+          },
+          "facts": {
+            "type": "object",
+            "properties": {
+              "updatedOn": {
+                "type": "string",
+                "format": "date",
+                "default": "2026-12-06"
+              },
+              "countries": {
+                "type": "object",
+                "properties": {
+                  "en": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "hi": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "gu": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "fil": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "es": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "pt": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "ja": {
+                    "type": "string",
+                    "maxLength": 200
+                  }
+                },
+                "default": {}
+              }
+            },
+            "default": {}
+          },
+          "ratings": {
+            "type": "object",
+            "properties": {
+              "appStore": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "value": {
+                    "type": "number",
+                    "minimum": 1,
+                    "maximum": 5
+                  },
+                  "count": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "default": null,
+                "required": [
+                  "value",
+                  "count"
+                ]
+              },
+              "googlePlay": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "value": {
+                    "type": "number",
+                    "minimum": 1,
+                    "maximum": 5
+                  },
+                  "count": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "default": null,
+                "required": [
+                  "value",
+                  "count"
+                ]
+              }
+            },
+            "default": {}
+          },
+          "verification": {
+            "type": "object",
+            "properties": {
+              "google": {
+                "type": "string",
+                "maxLength": 120,
+                "default": ""
+              },
+              "bing": {
+                "type": "string",
+                "maxLength": 120,
+                "default": ""
+              }
+            },
+            "default": {}
+          },
+          "indexNowKey": {
+            "type": "string",
+            "default": ""
+          },
+          "press": {
+            "type": "object",
+            "properties": {
+              "quote": {
+                "type": "object",
+                "properties": {
+                  "en": {
+                    "type": "string",
+                    "maxLength": 400
+                  },
+                  "hi": {
+                    "type": "string",
+                    "maxLength": 400
+                  },
+                  "gu": {
+                    "type": "string",
+                    "maxLength": 400
+                  },
+                  "fil": {
+                    "type": "string",
+                    "maxLength": 400
+                  },
+                  "es": {
+                    "type": "string",
+                    "maxLength": 400
+                  },
+                  "pt": {
+                    "type": "string",
+                    "maxLength": 400
+                  },
+                  "ja": {
+                    "type": "string",
+                    "maxLength": 400
+                  }
+                },
+                "default": {}
+              },
+              "quoteBy": {
+                "type": "string",
+                "maxLength": 80,
+                "default": ""
+              },
+              "email": {
+                "type": "string",
+                "maxLength": 254,
+                "default": ""
+              }
+            },
+            "default": {}
+          },
+          "searchSetup": {
+            "type": "object",
+            "properties": {
+              "done": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "google-verify",
+                    "google-sitemap",
+                    "bing-verify",
+                    "bing-sitemap",
+                    "rich-results",
+                    "ai-bots"
+                  ]
+                },
+                "default": []
+              }
+            },
+            "default": {}
           }
         },
         "required": [
@@ -8064,6 +8639,25 @@
           "settings": {
             "$ref": "#/components/schemas/WebsiteSettings"
           },
+          "company": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "contactEmail": {
+                "type": "string"
+              },
+              "domain": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "contactEmail",
+              "domain"
+            ]
+          },
           "languages": {
             "type": "object",
             "additionalProperties": {
@@ -8085,11 +8679,16 @@
                       },
                       "body": {
                         "type": "string"
+                      },
+                      "updatedAt": {
+                        "type": "string",
+                        "format": "date-time"
                       }
                     },
                     "required": [
                       "title",
-                      "body"
+                      "body",
+                      "updatedAt"
                     ]
                   }
                 },
@@ -8098,6 +8697,9 @@
                   "items": {
                     "type": "object",
                     "properties": {
+                      "key": {
+                        "type": "string"
+                      },
                       "title": {
                         "type": "string"
                       },
@@ -8109,6 +8711,9 @@
                             "id": {
                               "type": "string"
                             },
+                            "key": {
+                              "type": "string"
+                            },
                             "title": {
                               "type": "string"
                             },
@@ -8118,6 +8723,7 @@
                           },
                           "required": [
                             "id",
+                            "key",
                             "title",
                             "body"
                           ]
@@ -8125,8 +8731,91 @@
                       }
                     },
                     "required": [
+                      "key",
                       "title",
                       "articles"
+                    ]
+                  }
+                },
+                "articles": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "guide",
+                          "vs",
+                          "local"
+                        ]
+                      },
+                      "slug": {
+                        "type": "string"
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "summary": {
+                        "type": "string"
+                      },
+                      "body": {
+                        "type": "string"
+                      },
+                      "otherApp": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "rows": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "feature": {
+                              "type": "string"
+                            },
+                            "vibra": {
+                              "type": "string"
+                            },
+                            "other": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "feature",
+                            "vibra",
+                            "other"
+                          ]
+                        }
+                      },
+                      "checkedOn": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "publishedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "updatedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "slug",
+                      "title",
+                      "summary",
+                      "body",
+                      "otherApp",
+                      "rows",
+                      "checkedOn",
+                      "publishedAt",
+                      "updatedAt"
                     ]
                   }
                 }
@@ -8134,13 +8823,15 @@
               "required": [
                 "strings",
                 "pages",
-                "faq"
+                "faq",
+                "articles"
               ]
             }
           }
         },
         "required": [
           "settings",
+          "company",
           "languages"
         ]
       },
@@ -12053,6 +12744,18 @@
               },
               "reminders": {
                 "type": "boolean"
+              },
+              "picks": {
+                "type": "boolean"
+              },
+              "live": {
+                "type": "boolean"
+              },
+              "streak": {
+                "type": "boolean"
+              },
+              "recap": {
+                "type": "boolean"
               }
             },
             "required": [
@@ -12067,7 +12770,11 @@
               "message",
               "call",
               "news",
-              "reminders"
+              "reminders",
+              "picks",
+              "live",
+              "streak",
+              "recap"
             ]
           },
           "quietHours": {
@@ -12147,6 +12854,18 @@
                 "type": "boolean"
               },
               "reminders": {
+                "type": "boolean"
+              },
+              "picks": {
+                "type": "boolean"
+              },
+              "live": {
+                "type": "boolean"
+              },
+              "streak": {
+                "type": "boolean"
+              },
+              "recap": {
                 "type": "boolean"
               }
             }
@@ -23235,6 +23954,371 @@
               "image/png": {
                 "schema": {
                   "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/content-articles": {
+      "get": {
+        "tags": [
+          "admin-content-articles"
+        ],
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "operationId": "adminListContentArticles",
+        "summary": "Guides, comparisons and local pages, most recently changed first.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 512,
+              "description": "nextCursor from the previous page."
+            },
+            "required": false,
+            "description": "nextCursor from the previous page.",
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "guide",
+                "vs",
+                "local"
+              ]
+            },
+            "required": false,
+            "name": "kind",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "hi",
+                "gu",
+                "fil",
+                "es",
+                "pt",
+                "ja"
+              ]
+            },
+            "required": false,
+            "name": "language",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ContentArticle"
+                      }
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin-content-articles"
+        ],
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "operationId": "adminCreateContentArticle",
+        "summary": "Add a guide, comparison or local page in one language.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContentArticleBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentArticle"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict with the current state (e.g. EMAIL_TAKEN, LAST_SUPER_ADMIN)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/content-articles/{id}": {
+      "put": {
+        "tags": [
+          "admin-content-articles"
+        ],
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "operationId": "adminUpdateContentArticle",
+        "summary": "Change, publish or unpublish a page (shows after the next website deploy).",
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContentArticleBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentArticle"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict with the current state (e.g. EMAIL_TAKEN, LAST_SUPER_ADMIN)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "admin-content-articles"
+        ],
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "operationId": "adminDeleteContentArticle",
+        "summary": "Delete a page.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }

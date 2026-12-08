@@ -28,6 +28,10 @@ class FakeSettings extends FakeNotifications {
       'call',
       'news',
       'reminders',
+      'picks',
+      'live',
+      'streak',
+      'recap',
     ])
       t: true,
   };
@@ -102,7 +106,8 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
 
     server.fail = false;
-    await tester.ensureVisible(find.byKey(const Key('quiet-hours')));
+    await tester.dragUntilVisible(find.byKey(const Key('quiet-hours')), find.byType(ListView), const Offset(0, -300));
+    await tester.pumpAndSettle();
     await tapKey(tester, 'quiet-hours');
     final q = server.puts.last['quietHours'] as Map;
     expect(q['enabled'], true);
@@ -124,6 +129,28 @@ void main() {
     expect(server.puts.last, {
       'types': {'reminders': false},
     });
+  });
+
+  testWidgets('S26: the R-01 re-engagement switches show and each can be switched off', (tester) async {
+    final server = FakeSettings([]);
+    final app = await pumpVibraApp(tester, server: FakeProfile().call, notifications: server.call);
+    await settle(tester);
+    app.container.read(routerProvider).push('/notifications');
+    await settle(tester);
+    await tapKey(tester, 'notification-settings');
+    for (final (t, label) in [
+      ('picks', 'Daily picks'),
+      ('live', 'Live activity'),
+      ('streak', 'Chat streaks'),
+      ('recap', 'Weekly recap'),
+    ]) {
+      await tester.ensureVisible(find.byKey(Key('notify-$t')));
+      expect(find.text(label), findsOneWidget);
+      await tapKey(tester, 'notify-$t');
+      expect(server.puts.last, {
+        'types': {t: false},
+      });
+    }
   });
 
   testWidgets('S26: News and offers (H-04 campaigns) can be switched off', (tester) async {

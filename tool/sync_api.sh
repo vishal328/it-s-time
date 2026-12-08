@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Syncs the API contract from the server and regenerates code.
 #
-#   tool/sync_api.sh               copy ../vibra-server (or ../vibra_server) contracts/openapi.json,
+#   tool/sync_api.sh               copy ../Vibra_Backend (or ../vibra-server) contracts/openapi.json,
 #                                  or download $API_BASE_URL's /docs-json when the server repo isn't
 #                                  next to this one; then generate.
 #   tool/sync_api.sh --codegen-only  keep the committed contract; only generate (CI).
@@ -18,7 +18,7 @@ DART="${FLUTTER%flutter}dart"
 
 if [ "${1:-}" != "--codegen-only" ]; then
   server=""
-  for dir in "${VIBRA_SERVER_DIR:-}" ../vibra-server ../vibra_server; do
+  for dir in "${VIBRA_SERVER_DIR:-}" ../Vibra_Backend ../vibra-server ../vibra_server; do
     if [ -n "$dir" ] && [ -f "$dir/contracts/openapi.json" ]; then server="$dir"; break; fi
   done
 

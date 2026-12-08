@@ -80,10 +80,12 @@ class AnalyticsClient {
   }
 }
 
-/// push.opened's props: the push type, and a campaign push's id so the server counts the open (H-04).
+/// push.opened's props: the push type, a campaign push's id so the server counts the open (H-04), and
+/// a re-engagement push's id so the server knows it worked and eases off the ones that don't (R-01).
 Map<String, Object?> pushOpenedProps(Map<String, String> data) => {
   'type': data['type'] ?? 'unknown',
   if (data['campaignId'] case final String id) 'campaignId': id,
+  if (data['pushId'] case final String id) 'pushId': id,
 };
 
 final analyticsProvider = Provider<AnalyticsClient>(AnalyticsClient.new);
