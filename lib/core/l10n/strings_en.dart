@@ -660,6 +660,8 @@ const Map<String, String> stringsEn = {
   'discover.addTags': 'Add tags to get better matches →',
   'discover.common': '{n} tags in common',
   'discover.commonOne': '1 tag in common',
+  'streak.label': '{n}-day streak',
+  'streak.atRisk': '{n}-day streak. Write today to keep it.',
   'picks.title': "Today's picks",
   'picks.subtitle': 'People who share your tags. New picks every day.',
   'picks.tags': '{n} tags',

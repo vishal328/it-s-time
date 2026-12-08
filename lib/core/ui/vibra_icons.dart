@@ -365,6 +365,12 @@ abstract final class VIcons {
     filled: false,
     tone: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/>',
   );
+  static const flame = VIconData(
+    '<path d="M12 3c.6 3.2 5 5.4 5 10.5a5 5 0 0 1-10 0c0-2.2 1.1-3.8 2.3-4.8.1 2 1 3.2 2.2 3.4-.9-3.3.1-6.5.5-9.1z"/>',
+    2,
+    filled: false,
+    tone: '<path d="M12 3c.6 3.2 5 5.4 5 10.5a5 5 0 0 1-10 0c0-2.2 1.1-3.8 2.3-4.8.1 2 1 3.2 2.2 3.4-.9-3.3.1-6.5.5-9.1z"/>',
+  );
   static const bolt = VIconData('<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>', 2, filled: false, tone: '<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>');
   static const target = VIconData(
     '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>',

@@ -99,6 +99,8 @@ class AppColors extends ThemeExtension<AppColors> {
   /// "N tags in common" card (#F0FDF4, text #16A34A).
   static const commonCardBg = Color(0xFFF0FDF4);
   static const commonCardText = Color(0xFF16A34A);
+  // R-04: chat streak flame (a warm orange, readable on light and dark cards).
+  static const streakFlame = Color(0xFFF97316);
 
   /// "Online" after the place on S07 (#16A34A).
   static const onlineText = Color(0xFF16A34A);

@@ -5,6 +5,7 @@
 // updates live (message.new). SOULMATE (E-09): an 8-segment progress under each chat, the badge once
 // complete, and the Soulmates chip (hidden when the feature is off or you hid it). The support button
 // (S-04) and the ad (phase 2) come with their tickets. A row opens the conversation (S13).
+import 'streak_badge.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -349,6 +350,10 @@ class _ChatRow extends ConsumerWidget {
                         ),
                         if (chat.other.verified) ...[const SizedBox(width: 5), const VerifiedBadge(size: 15)],
                         if (chat.other.flag != null) ...[const SizedBox(width: 6), Text(chat.other.flag!, style: VibraType.bodySmall)],
+                        if (chat.streak case final st?) ...[
+                          const SizedBox(width: 6),
+                          StreakBadge(key: Key('streak-${chat.id}'), days: st.days, atRisk: st.atRisk),
+                        ],
                         if ((chat.soulmateLetters ?? 0) >= 8) ...[const SizedBox(width: 6), SoulBadge(key: Key('soul-badge-${chat.id}'))],
                         if (chat.pinned) ...[
                           const SizedBox(width: 6),

@@ -130,7 +130,10 @@ typedef ChatListPage = ChatList;
 /// A cached row; null when saved by an older app version (the server's answer replaces it).
 ChatListItem? _parseChat(String json) {
   try {
-    return ChatListItem.fromJson((jsonDecode(json) as Map).cast<String, Object?>());
+    final map = (jsonDecode(json) as Map).cast<String, Object?>()
+      // R-04: rows saved before streaks still open offline (no streak until the server answers).
+      ..putIfAbsent('streak', () => null);
+    return ChatListItem.fromJson(map);
   } on Object catch (_) {
     return null;
   }

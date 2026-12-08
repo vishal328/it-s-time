@@ -1636,6 +1636,41 @@
                 "default": 14,
                 "description": "R-02: days before someone can be picked again for the same person"
               },
+              "liveMinTags": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10,
+                "default": 3,
+                "description": "R-03: shared public tags for \"X, who shares N of your tags, is online now\""
+              },
+              "liveMaxRecipients": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 500,
+                "default": 50,
+                "description": "R-03: most people told about one live moment"
+              },
+              "liveRepeatDays": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 60,
+                "default": 7,
+                "description": "R-03: days before the same person is announced to you again"
+              },
+              "streakMinDays": {
+                "type": "integer",
+                "minimum": 2,
+                "maximum": 30,
+                "default": 3,
+                "description": "R-04: days in a row before a chat shows its streak"
+              },
+              "streakRemindHours": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 12,
+                "default": 6,
+                "description": "R-04: the streak-at-risk push goes in the chat day's last this-many hours"
+              },
               "picksActiveDays": {
                 "type": "integer",
                 "minimum": 1,
@@ -6248,6 +6283,25 @@
             "minimum": 0,
             "maximum": 8,
             "description": "E-09: SOULMATE letters unlocked; null when the feature is off or you hid it."
+          },
+          "streak": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "days": {
+                "type": "integer"
+              },
+              "atRisk": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "days",
+              "atRisk"
+            ],
+            "description": "R-04: days in a row you both wrote (shown from 3); atRisk: today is not done yet. Null: no streak."
           }
         },
         "required": [
@@ -6259,7 +6313,8 @@
           "unreadCount",
           "pinned",
           "mutedUntil",
-          "soulmateLetters"
+          "soulmateLetters",
+          "streak"
         ]
       },
       "ChatList": {
@@ -6386,6 +6441,25 @@
             "minimum": 0,
             "maximum": 8,
             "description": "E-09: SOULMATE letters unlocked; null when the feature is off or you hid it."
+          },
+          "streak": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "days": {
+                "type": "integer"
+              },
+              "atRisk": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "days",
+              "atRisk"
+            ],
+            "description": "R-04: days in a row you both wrote (shown from 3); atRisk: today is not done yet. Null: no streak."
           }
         },
         "required": [
@@ -6398,7 +6472,8 @@
           "canSend",
           "waitingFor",
           "commonTagIds",
-          "soulmateLetters"
+          "soulmateLetters",
+          "streak"
         ]
       },
       "SendMessageBody": {

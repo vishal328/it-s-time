@@ -9,6 +9,7 @@ import 'package:vibra_app/core/db/app_database.dart';
 import 'package:vibra_app/core/ui/vibra_tab_bar.dart';
 import 'package:vibra_app/features/chats/presentation/requests_screen.dart';
 import 'package:vibra_app/features/chats/presentation/conversation_screen.dart';
+import 'package:vibra_app/features/chats/presentation/streak_badge.dart';
 
 import '../helpers.dart';
 import '../profile/profile_test.dart' show FakeProfile, tapKey;
@@ -27,6 +28,7 @@ Map<String, Object?> chatItem(
   String status = 'active',
   String at = '2026-12-01T09:00:00.000Z',
   int? soul,
+  Map<String, Object?>? streak,
 }) => {
   'id': uid(100 + n),
   'status': status,
@@ -52,6 +54,7 @@ Map<String, Object?> chatItem(
   'pinned': pinned,
   'mutedUntil': null,
   'soulmateLetters': soul,
+  'streak': streak,
 };
 
 Map<String, Object?> requestItem(int n, {String name = 'Omar', String message = 'Hi! Can we be friends? 😊'}) => {
@@ -128,6 +131,7 @@ class FakeChats {
         'waitingFor': null,
         'commonTagIds': <int>[],
         'soulmateLetters': null,
+        'streak': null,
       };
 
   FakeResponse call(RequestOptions o) {
@@ -410,6 +414,33 @@ void main() {
   testWidgets('no chats: the empty state; a row opens the person', (tester) async {
     await openChats(tester, server: FakeChats(chats: []));
     expect(find.text('No chats here'), findsWidgets);
+  });
+
+  testWidgets('R-04: a streak shows a flame with its days on the row and in the conversation header', (tester) async {
+    final server = FakeChats(
+      chats: [
+        chatItem(1, streak: {'days': 5, 'atRisk': false}),
+        chatItem(2, name: 'Omar', streak: {'days': 3, 'atRisk': true}),
+        chatItem(3, name: 'Zoya'),
+      ],
+    );
+    server.details[uid(101)] = {
+      ...server.detailOf(uid(101)),
+      'streak': {'days': 5, 'atRisk': false},
+    };
+    await openChats(tester, server: server);
+    final five = tester.widget<StreakBadge>(find.byKey(Key('streak-${uid(101)}')));
+    expect((five.days, five.atRisk), (5, false));
+    final three = tester.widget<StreakBadge>(find.byKey(Key('streak-${uid(102)}')));
+    expect((three.days, three.atRisk), (3, true));
+    // The row reads it out with the rest of the row.
+    expect(find.bySemanticsLabel(RegExp('3-day streak. Write today to keep it.')), findsOneWidget);
+    expect(find.byKey(Key('streak-${uid(103)}')), findsNothing);
+
+    await tapKey(tester, 'chat-row-${uid(101)}');
+    expect(find.byKey(const Key('conversation-streak')), findsOneWidget);
+    Navigator.of(tester.element(find.byType(ConversationScreen))).pop();
+    await settle(tester);
   });
 
   testWidgets('a row opens the conversation', (tester) async {

@@ -4,6 +4,7 @@
 // note, and the composer. Older messages load on scroll. ⋯: Pin, Mute (8 hours, 1 week, always),
 // Delete chat; Report and Block come with S-01. Gifts come in phase 2. Under the header, the SOULMATE
 // letters (E-09, a small word after the status) open the journey sheet; each unlock shows as a system row.
+import 'streak_badge.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
@@ -635,6 +636,10 @@ class _Header extends ConsumerWidget {
                                 ),
                               ),
                               if (d?.other.verified ?? false) ...[const SizedBox(width: 5), const VerifiedBadge(size: 15)],
+                              if (d?.streak case final st?) ...[
+                                const SizedBox(width: 6),
+                                StreakBadge(key: const Key('conversation-streak'), days: st.days, atRisk: st.atRisk),
+                              ],
                             ],
                           ),
                           if (d != null)
