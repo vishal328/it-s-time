@@ -31,6 +31,7 @@ import '../discover/data/discover_filters.dart';
 import '../discover/presentation/discover_filter_sheet.dart';
 import '../profile/data/me_controller.dart';
 import '../../core/ui/ui_state.dart';
+import '../live/live_activities.dart';
 import '../../../core/ui/icon_text.dart';
 
 enum MatchMode { vibe, tags }
@@ -57,6 +58,9 @@ class _MatchScreenState extends ConsumerState<MatchScreen> with TickerProviderSt
   MatchResultPerson? _person;
   int _run = 0;
 
+  /// AN-01: the match stays live on the lock screen and in the status bar while the app is away.
+  late final LiveMatch _live = ref.read(liveMatchProvider.notifier);
+
   @override
   void initState() {
     super.initState();
@@ -65,6 +69,8 @@ class _MatchScreenState extends ConsumerState<MatchScreen> with TickerProviderSt
 
   @override
   void dispose() {
+    final live = _live;
+    Future.microtask(() => live.show(null));
     _pulse.dispose();
     _spin.dispose();
     super.dispose();
@@ -76,6 +82,7 @@ class _MatchScreenState extends ConsumerState<MatchScreen> with TickerProviderSt
       _phase = _Phase.search;
       _person = null;
     });
+    _live.show(null);
     final f = ref.read(discoverFiltersProvider).value ?? DiscoverFilters.initial;
     final body = MatchBody(
       nearby: f.nearby ? true : null,
@@ -102,6 +109,7 @@ class _MatchScreenState extends ConsumerState<MatchScreen> with TickerProviderSt
       _phase = phase;
       _person = person;
     });
+    _live.show(person);
   }
 
   void _close() => context.canPop() ? context.pop() : context.go('/');

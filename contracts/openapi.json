@@ -1671,6 +1671,13 @@
                 "default": 6,
                 "description": "R-04: the streak-at-risk push goes in the chat day's last this-many hours"
               },
+              "vibeRemindHour": {
+                "type": "integer",
+                "minimum": 6,
+                "maximum": 14,
+                "default": 10,
+                "description": "R-05: local hour of the \"set today's vibe\" reminder"
+              },
               "picksActiveDays": {
                 "type": "integer",
                 "minimum": 1,
@@ -6295,11 +6302,20 @@
               },
               "atRisk": {
                 "type": "boolean"
+              },
+              "endsAt": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time",
+                "description": "AN-01: when the chat's day ends; an at-risk streak breaks then (live countdown)."
               }
             },
             "required": [
               "days",
-              "atRisk"
+              "atRisk",
+              "endsAt"
             ],
             "description": "R-04: days in a row you both wrote (shown from 3); atRisk: today is not done yet. Null: no streak."
           }
@@ -6453,11 +6469,20 @@
               },
               "atRisk": {
                 "type": "boolean"
+              },
+              "endsAt": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time",
+                "description": "AN-01: when the chat's day ends; an at-risk streak breaks then (live countdown)."
               }
             },
             "required": [
               "days",
-              "atRisk"
+              "atRisk",
+              "endsAt"
             ],
             "description": "R-04: days in a row you both wrote (shown from 3); atRisk: today is not done yet. Null: no streak."
           }
@@ -15051,6 +15076,86 @@
         "required": [
           "count",
           "items"
+        ]
+      },
+      "EngagementStats": {
+        "type": "object",
+        "properties": {
+          "last7Days": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "nudge",
+                    "picks",
+                    "live",
+                    "streak",
+                    "recap",
+                    "vibe"
+                  ]
+                },
+                "sent": {
+                  "type": "integer"
+                },
+                "opened": {
+                  "type": "integer"
+                },
+                "openRate": {
+                  "type": "number",
+                  "description": "opened / sent, 0 to 1 (0 when nothing was sent)."
+                }
+              },
+              "required": [
+                "kind",
+                "sent",
+                "opened",
+                "openRate"
+              ]
+            },
+            "description": "Every hook, in a fixed order."
+          },
+          "last30Days": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "nudge",
+                    "picks",
+                    "live",
+                    "streak",
+                    "recap",
+                    "vibe"
+                  ]
+                },
+                "sent": {
+                  "type": "integer"
+                },
+                "opened": {
+                  "type": "integer"
+                },
+                "openRate": {
+                  "type": "number",
+                  "description": "opened / sent, 0 to 1 (0 when nothing was sent)."
+                }
+              },
+              "required": [
+                "kind",
+                "sent",
+                "opened",
+                "openRate"
+              ]
+            }
+          }
+        },
+        "required": [
+          "last7Days",
+          "last30Days"
         ]
       }
     },
@@ -32264,6 +32369,53 @@
           },
           "429": {
             "description": "Too many requests (RATE_LIMITED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/engagement/stats": {
+      "get": {
+        "tags": [
+          "engagement"
+        ],
+        "description": "Permission: config.edit",
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "operationId": "adminEngagementStats",
+        "summary": "Re-engagement pushes sent and opened per hook (R-06).",
+        "responses": {
+          "200": {
+            "description": "Per hook",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngagementStats"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
             "content": {
               "application/json": {
                 "schema": {

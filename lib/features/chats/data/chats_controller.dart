@@ -133,6 +133,8 @@ ChatListItem? _parseChat(String json) {
     final map = (jsonDecode(json) as Map).cast<String, Object?>()
       // R-04: rows saved before streaks still open offline (no streak until the server answers).
       ..putIfAbsent('streak', () => null);
+    // AN-01: streaks saved before the countdown have no end time.
+    if (map['streak'] case final Map<Object?, Object?> streak) map['streak'] = {...streak, 'endsAt': streak['endsAt']};
     return ChatListItem.fromJson(map);
   } on Object catch (_) {
     return null;

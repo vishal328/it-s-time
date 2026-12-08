@@ -15,5 +15,10 @@
 	<array>
 		<string>applinks:vibra.app</string>
 	</array>
+	<!-- AN-01/AN-02: a folder shared with the widget extension (avatars, widget data). -->
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.com.vibra.social</string>
+	</array>
 </dict>
 </plist>

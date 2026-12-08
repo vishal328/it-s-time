@@ -41,6 +41,9 @@ class MainActivity : FlutterActivity() {
                 channel("messages", R.string.channel_messages, R.string.channel_messages_desc, NotificationManager.IMPORTANCE_HIGH),
                 channel("activity", R.string.channel_activity, R.string.channel_activity_desc, NotificationManager.IMPORTANCE_DEFAULT),
                 channel("reminders", R.string.channel_reminders, R.string.channel_reminders_desc, NotificationManager.IMPORTANCE_DEFAULT),
+                // AN-01: Live Updates make no sound; Android 16 promotes them (not allowed on a MIN channel).
+                channel(LiveUpdates.CHANNEL, R.string.channel_live, R.string.channel_live_desc, NotificationManager.IMPORTANCE_DEFAULT)
+                    .apply { setSound(null, null); enableVibration(false); setShowBadge(false) },
             ),
         )
     }
@@ -50,6 +53,16 @@ class MainActivity : FlutterActivity() {
         // vibra/device: the phone's IANA time zone (e.g. Asia/Kolkata) for local-time pushes.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "vibra/device").setMethodCallHandler { call, result ->
             if (call.method == "timezone") result.success(TimeZone.getDefault().id) else result.notImplemented()
+        }
+        // vibra/live: Live Updates (AN-01, live_activities.dart).
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "vibra/live").setMethodCallHandler { call, result ->
+            @Suppress("UNCHECKED_CAST")
+            val args = call.arguments as Map<String, Any?>
+            when (call.method) {
+                "show" -> { LiveUpdates.show(this, args); result.success(null) }
+                "end" -> { LiveUpdates.end(this, args["kind"] as String); result.success(null) }
+                else -> result.notImplemented()
+            }
         }
         // vibra/image: resize a photo and encode it as WebP under a size limit (lib/core/media).
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "vibra/image").setMethodCallHandler { call, result ->

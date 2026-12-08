@@ -419,14 +419,14 @@ void main() {
   testWidgets('R-04: a streak shows a flame with its days on the row and in the conversation header', (tester) async {
     final server = FakeChats(
       chats: [
-        chatItem(1, streak: {'days': 5, 'atRisk': false}),
-        chatItem(2, name: 'Omar', streak: {'days': 3, 'atRisk': true}),
+        chatItem(1, streak: {'days': 5, 'atRisk': false, 'endsAt': null}),
+        chatItem(2, name: 'Omar', streak: {'days': 3, 'atRisk': true, 'endsAt': null}),
         chatItem(3, name: 'Zoya'),
       ],
     );
     server.details[uid(101)] = {
       ...server.detailOf(uid(101)),
-      'streak': {'days': 5, 'atRisk': false},
+      'streak': {'days': 5, 'atRisk': false, 'endsAt': null},
     };
     await openChats(tester, server: server);
     final five = tester.widget<StreakBadge>(find.byKey(Key('streak-${uid(101)}')));

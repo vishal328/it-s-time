@@ -7,4 +7,6 @@
     <string name="channel_activity_desc">લાઇક્સ, ફોલો, કોમેન્ટ્સ અને મુલાકાતીઓ</string>
     <string name="channel_reminders">રિમાઇન્ડર</string>
     <string name="channel_reminders_desc">તમે દૂર હતા ત્યારે શું થયું, અને સમાચાર</string>
+    <string name="channel_live">હમણાં લાઇવ</string>
+    <string name="channel_live_desc">એપ બંધ હોય ત્યારે સ્ટ્રીકનું કાઉન્ટડાઉન અને તમારો મેચ</string>
 </resources>

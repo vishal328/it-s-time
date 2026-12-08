@@ -7,4 +7,6 @@
     <string name="channel_activity_desc">Me gusta, seguidores, comentarios y visitas</string>
     <string name="channel_reminders">Recordatorios</string>
     <string name="channel_reminders_desc">Lo que te perdiste y novedades</string>
+    <string name="channel_live">En vivo</string>
+    <string name="channel_live_desc">Cuenta atrás de rachas y tu match mientras la app está cerrada</string>
 </resources>

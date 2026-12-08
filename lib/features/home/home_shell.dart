@@ -22,6 +22,7 @@ import '../profile/presentation/my_avatar.dart';
 import '../profile/presentation/my_profile_screen.dart';
 import '../help/about_and_legal.dart';
 import '../announcements/announcements.dart';
+import '../live/live_activities.dart';
 import 'live_sync.dart';
 
 class HomeTab extends Notifier<int> {
@@ -48,6 +49,8 @@ class HomeShell extends ConsumerWidget {
     ref.watch(analyticsRunnerProvider);
     // Fresh data on return to the front and on socket reconnect (live_sync.dart).
     ref.watch(liveSyncRunnerProvider);
+    // AN-01: the streak countdown and the match on the lock screen and status bar while away.
+    if (chatOn) ref.watch(liveActivitiesProvider);
     final chatBadge = chatOn ? ref.watch(chatBadgeProvider) : 0;
     final pages = <Widget>[
       const DiscoverScreen(),

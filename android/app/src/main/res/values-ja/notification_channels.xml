@@ -7,4 +7,6 @@
     <string name="channel_activity_desc">いいね、フォロー、コメント、訪問者</string>
     <string name="channel_reminders">リマインダー</string>
     <string name="channel_reminders_desc">留守中の出来事とお知らせ</string>
+    <string name="channel_live">ライブ</string>
+    <string name="channel_live_desc">アプリを閉じている間の連続記録のカウントダウンとマッチ</string>
 </resources>

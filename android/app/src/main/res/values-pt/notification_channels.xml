@@ -7,4 +7,6 @@
     <string name="channel_activity_desc">Curtidas, seguidores, comentários e visitas</string>
     <string name="channel_reminders">Lembretes</string>
     <string name="channel_reminders_desc">O que você perdeu e novidades</string>
+    <string name="channel_live">Ao vivo</string>
+    <string name="channel_live_desc">Contagem regressiva das sequências e seu match com o app fechado</string>
 </resources>

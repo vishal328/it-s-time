@@ -21,6 +21,10 @@ import UniformTypeIdentifiers
         call.method == "timezone" ? result(TimeZone.current.identifier) : result(FlutterMethodNotImplemented)
       }
     }
+    // vibra/live: Live Activities (AN-01).
+    if let live = engineBridge.pluginRegistry.registrar(forPlugin: "VibraLive") {
+      LiveActivityBridge.register(live.messenger())
+    }
     // vibra/image: resize a photo and encode it as WebP under a size limit (lib/core/media).
     guard let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "VibraImage") else { return }
     let channel = FlutterMethodChannel(name: "vibra/image", binaryMessenger: registrar.messenger())
