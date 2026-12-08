@@ -5,6 +5,7 @@
 // new-visitor count (E-07). Both tabs stay alive, so switching back keeps the scroll position.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/analytics/analytics.dart';
 import '../../core/l10n/l10n.dart';
@@ -22,6 +23,7 @@ import '../profile/presentation/my_avatar.dart';
 import '../profile/presentation/my_profile_screen.dart';
 import '../help/about_and_legal.dart';
 import '../announcements/announcements.dart';
+import '../live/home_widgets.dart';
 import '../live/live_activities.dart';
 import 'live_sync.dart';
 
@@ -33,6 +35,42 @@ class HomeTab extends Notifier<int> {
 }
 
 final homeTabProvider = NotifierProvider<HomeTab, int>(HomeTab.new);
+
+/// AN-02/AN-04: a link to one of Home's tabs (vibra://app/chats from a widget or an app shortcut).
+/// Selects the tab, then shows Home.
+class OpenHomeSection extends ConsumerStatefulWidget {
+  const OpenHomeSection(this.section, {super.key});
+  final HomeSection section;
+
+  @override
+  ConsumerState<OpenHomeSection> createState() => _OpenHomeSectionState();
+}
+
+class _OpenHomeSectionState extends ConsumerState<OpenHomeSection> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final features = ref.read(configProvider).value?.config.features ?? const {};
+      final sections = [
+        HomeSection.discover,
+        if (features['explore'] ?? true) HomeSection.explore,
+        if (features['chat'] ?? true) HomeSection.chat,
+        HomeSection.profile,
+      ];
+      final i = sections.indexOf(widget.section);
+      if (i >= 0) {
+        ref.read(homeTabProvider.notifier).select(i);
+        ref.read(liveSyncProvider).onSection(widget.section);
+      }
+      context.go('/');
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
+}
 
 class HomeShell extends ConsumerWidget {
   const HomeShell({super.key});
@@ -51,6 +89,8 @@ class HomeShell extends ConsumerWidget {
     ref.watch(liveSyncRunnerProvider);
     // AN-01: the streak countdown and the match on the lock screen and status bar while away.
     if (chatOn) ref.watch(liveActivitiesProvider);
+    // AN-02: today's picks and the chats on the home screen.
+    ref.watch(homeWidgetsProvider(chatOn));
     final chatBadge = chatOn ? ref.watch(chatBadgeProvider) : 0;
     final pages = <Widget>[
       const DiscoverScreen(),

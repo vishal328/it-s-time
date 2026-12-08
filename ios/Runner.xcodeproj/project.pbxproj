@@ -7,9 +7,12 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		025F0830E71DF562E483B306 /* HomeWidgetsBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C148F15B3770F0B9474EA45 /* HomeWidgetsBridge.swift */; };
+		048F11CC9FEE12661F670F43 /* HomeWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = F894F39DAC9248E2E8007860 /* HomeWidgets.swift */; };
 		0E22F6178EF2755301F42E60 /* Pods_Runner.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9694D8FF146B506EBDA5AAE8 /* Pods_Runner.framework */; };
 		10196DEFCF6EEE95320465D8 /* VibraShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB6EBB49A7E0FB37EC30A198 /* VibraShared.swift */; };
 		1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */; };
+		1979CCDFBD56C442B9861E31 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 97A3D83D0B160410607B0855 /* Localizable.strings */; };
 		28CC54DA9015576637C8C2DC /* Pods_RunnerTests.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 212F306786E3CCC2AC6E988F /* Pods_RunnerTests.framework */; };
 		331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331C807B294A618700263BE5 /* RunnerTests.swift */; };
 		3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */ = {isa = PBXBuildFile; fileRef = 3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */; };
@@ -69,15 +72,20 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		07DF86283B7713ADB9678481 /* gu */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = gu; path = gu.lproj/Localizable.strings; sourceTree = "<group>"; };
 		1325E0CAB4AA304CFC5637A8 /* Pods-Runner.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.debug.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.debug.xcconfig"; sourceTree = "<group>"; };
 		1498D2321E8E86230040F4C2 /* GeneratedPluginRegistrant.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = GeneratedPluginRegistrant.h; sourceTree = "<group>"; };
 		1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = GeneratedPluginRegistrant.m; sourceTree = "<group>"; };
+		1E7B5BBD46234C46C74FE184 /* hi */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = hi; path = hi.lproj/Localizable.strings; sourceTree = "<group>"; };
 		212F306786E3CCC2AC6E988F /* Pods_RunnerTests.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_RunnerTests.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		331C807B294A618700263BE5 /* RunnerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerTests.swift; sourceTree = "<group>"; };
 		331C8081294A63A400263BE5 /* RunnerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RunnerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = AppFrameworkInfo.plist; path = Flutter/AppFrameworkInfo.plist; sourceTree = "<group>"; };
 		4E52247FE717AE26387EF165 /* Pods-RunnerTests.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.release.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.release.xcconfig"; sourceTree = "<group>"; };
 		55C4C4B3490630018B493299 /* VibraWidgets.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = VibraWidgets.entitlements; sourceTree = "<group>"; };
+		58D6D07664FF70E7F4FEDCF8 /* en */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
+		6DFEADBF4C5B8B71329F6ED7 /* pt */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = pt; path = pt.lproj/Localizable.strings; sourceTree = "<group>"; };
+		6F8B863FB9BD8DBCC4459CC3 /* ja */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = ja; path = ja.lproj/Localizable.strings; sourceTree = "<group>"; };
 		74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Runner-Bridging-Header.h"; sourceTree = "<group>"; };
 		74858FAE1ED2DC5600515810 /* AppDelegate.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		77016F034960C223903A9B44 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
@@ -96,13 +104,17 @@
 		97C147001CF9000F007C117D /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		97C147021CF9000F007C117D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		97DC7725E319C6D0F5FF43EF /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		9C148F15B3770F0B9474EA45 /* HomeWidgetsBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeWidgetsBridge.swift; sourceTree = "<group>"; };
 		A805484760B531348D0E257A /* Pods-Runner.profile.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.profile.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.profile.xcconfig"; sourceTree = "<group>"; };
 		AB6EBB49A7E0FB37EC30A198 /* VibraShared.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VibraShared.swift; sourceTree = "<group>"; };
 		BD4AC079290F2C22189D01A7 /* VibraWidgets.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = VibraWidgets.xcconfig; sourceTree = "<group>"; };
 		C1BE6B491A14240E9D1B4691 /* Pods-RunnerTests.profile.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.profile.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.profile.xcconfig"; sourceTree = "<group>"; };
 		C2325975D6666BDD3BC9EFE6 /* LiveActivityBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveActivityBridge.swift; sourceTree = "<group>"; };
 		D023C6F969F820B18676D446 /* VibraWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = VibraWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		EB13EB80C8E2E75A33342A3E /* fil */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = fil; path = fil.lproj/Localizable.strings; sourceTree = "<group>"; };
 		EDE7D6C75C6767C34CCB7C9C /* Pods-RunnerTests.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.debug.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.debug.xcconfig"; sourceTree = "<group>"; };
+		F3F30AF25B00E18852290DE2 /* es */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/Localizable.strings; sourceTree = "<group>"; };
+		F894F39DAC9248E2E8007860 /* HomeWidgets.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeWidgets.swift; sourceTree = "<group>"; };
 		FF20C3CD251128D7C9B07A54 /* VibraLiveActivity.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VibraLiveActivity.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -215,6 +227,7 @@
 				7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 				C2325975D6666BDD3BC9EFE6 /* LiveActivityBridge.swift */,
+				9C148F15B3770F0B9474EA45 /* HomeWidgetsBridge.swift */,
 			);
 			path = Runner;
 			sourceTree = "<group>";
@@ -237,6 +250,8 @@
 				97DC7725E319C6D0F5FF43EF /* Info.plist */,
 				55C4C4B3490630018B493299 /* VibraWidgets.entitlements */,
 				BD4AC079290F2C22189D01A7 /* VibraWidgets.xcconfig */,
+				F894F39DAC9248E2E8007860 /* HomeWidgets.swift */,
+				97A3D83D0B160410607B0855 /* Localizable.strings */,
 			);
 			name = VibraWidgets;
 			path = VibraWidgets;
@@ -342,6 +357,12 @@
 			knownRegions = (
 				en,
 				Base,
+				hi,
+				gu,
+				fil,
+				es,
+				pt,
+				ja,
 			);
 			mainGroup = 97C146E51CF9000F007C117D;
 			packageReferences = (
@@ -363,6 +384,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				1979CCDFBD56C442B9861E31 /* Localizable.strings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -482,6 +504,7 @@
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
 				A63FF620D0713297845DEF93 /* VibraShared.swift in Sources */,
 				C1313E9C5029D80DD02063B8 /* LiveActivityBridge.swift in Sources */,
+				025F0830E71DF562E483B306 /* HomeWidgetsBridge.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -492,6 +515,7 @@
 				10196DEFCF6EEE95320465D8 /* VibraShared.swift in Sources */,
 				D2855BFFE1093044E880B923 /* VibraWidgetsBundle.swift in Sources */,
 				DC9FDE80301EB6F30BB48492 /* VibraLiveActivity.swift in Sources */,
+				048F11CC9FEE12661F670F43 /* HomeWidgets.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -512,6 +536,20 @@
 /* End PBXTargetDependency section */
 
 /* Begin PBXVariantGroup section */
+		97A3D83D0B160410607B0855 /* Localizable.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				58D6D07664FF70E7F4FEDCF8 /* en */,
+				1E7B5BBD46234C46C74FE184 /* hi */,
+				07DF86283B7713ADB9678481 /* gu */,
+				EB13EB80C8E2E75A33342A3E /* fil */,
+				F3F30AF25B00E18852290DE2 /* es */,
+				6DFEADBF4C5B8B71329F6ED7 /* pt */,
+				6F8B863FB9BD8DBCC4459CC3 /* ja */,
+			);
+			name = Localizable.strings;
+			sourceTree = "<group>";
+		};
 		97C146FA1CF9000F007C117D /* Main.storyboard */ = {
 			isa = PBXVariantGroup;
 			children = (

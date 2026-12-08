@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AN-02: home-screen widget names in the widget picker. -->
+<resources>
+    <string name="widget_picks_label">आज की पसंद</string>
+    <string name="widget_picks_desc">आपके टैग वाले लोग, हर दिन नए</string>
+    <string name="widget_chats_label">चैट</string>
+    <string name="widget_chats_desc">अपठित चैट और स्ट्रीक एक नज़र में</string>
+</resources>

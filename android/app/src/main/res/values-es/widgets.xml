@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AN-02: home-screen widget names in the widget picker. -->
+<resources>
+    <string name="widget_picks_label">Selección de hoy</string>
+    <string name="widget_picks_desc">Gente que comparte tus etiquetas, nueva cada día</string>
+    <string name="widget_chats_label">Chats</string>
+    <string name="widget_chats_desc">Chats sin leer y rachas de un vistazo</string>
+</resources>

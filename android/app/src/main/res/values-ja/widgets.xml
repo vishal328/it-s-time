@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AN-02: home-screen widget names in the widget picker. -->
+<resources>
+    <string name="widget_picks_label">今日のピック</string>
+    <string name="widget_picks_desc">同じタグの人を毎日新しく</string>
+    <string name="widget_chats_label">チャット</string>
+    <string name="widget_chats_desc">未読チャットと連続記録をひと目で</string>
+</resources>

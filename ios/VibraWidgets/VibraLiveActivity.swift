@@ -28,10 +28,7 @@ struct VibraLiveActivity: Widget {
         DynamicIslandExpandedRegion(.center) {
           HStack(spacing: 5) {
             if s.endsAt != nil { Flame() }
-            HStack(spacing: 5) {
-            if s.endsAt != nil { Flame() }
             Text(s.title).font(.headline).foregroundStyle(.white).lineLimit(1)
-          }
           }
         }
         DynamicIslandExpandedRegion(.bottom) {
@@ -68,10 +65,7 @@ private struct LockScreenView: View {
       VStack(alignment: .leading, spacing: 3) {
         HStack(spacing: 5) {
           if state.endsAt != nil { Flame() }
-          HStack(spacing: 5) {
-          if state.endsAt != nil { Flame() }
           Text(state.title).font(.headline).foregroundStyle(.white).lineLimit(1)
-        }
         }
         Text(state.body).font(.subheadline).foregroundStyle(.white.opacity(0.75)).lineLimit(2)
       }
@@ -107,12 +101,6 @@ private struct Countdown: View {
     .monospacedDigit()
     .multilineTextAlignment(.trailing)
     .foregroundStyle(VibraShared.flame)
-  }
-}
-
-private struct Flame: View {
-  var body: some View {
-    Image(systemName: "flame.fill").foregroundStyle(VibraShared.flame)
   }
 }
 

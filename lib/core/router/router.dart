@@ -43,6 +43,7 @@ import '../../features/dev/session_test_screen.dart';
 import '../../features/chats/presentation/conversation_screen.dart';
 import '../../features/chats/presentation/requests_screen.dart';
 import '../../features/home/home_shell.dart';
+import '../../features/home/live_sync.dart' show HomeSection;
 import '../../features/match/match_screen.dart';
 import '../../features/launch/launch_screens.dart';
 import '../auth/session.dart';
@@ -196,6 +197,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, state) =>
             NavBarBackdrop(child: MatchScreen(mode: state.pathParameters['mode'] == 'tags' ? MatchMode.tags : MatchMode.vibe)),
       ),
+      // AN-02/AN-04: the Chat tab from a widget or an app shortcut.
+      GoRoute(path: '/chats', builder: (_, _) => const OpenHomeSection(HomeSection.chat)),
       GoRoute(
         path: '/chats/:id',
         builder: (_, state) => NavBarBackdrop(child: ConversationScreen(chatId: state.pathParameters['id']!)),

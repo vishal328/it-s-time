@@ -185,7 +185,7 @@ class LiveActivities {
         );
       }
     }
-    if (run != _run) return; // a newer sync took over while the avatars were drawn
+    if (!ref.mounted || run != _run) return; // gone, or a newer sync took over while the avatars were drawn
     final host = ref.read(liveActivityHostProvider);
     for (final kind in LiveKind.values) {
       final a = want[kind];

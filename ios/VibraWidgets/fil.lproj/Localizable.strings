@@ -1,0 +1,5 @@
+/* AN-02: widget gallery names. */
+"picks.name" = "Mga pinili ngayon";
+"picks.description" = "Mga taong kapareho mo ng tag, bago araw-araw.";
+"chats.name" = "Mga chat";
+"chats.description" = "Mga hindi pa nababasang chat at streak.";

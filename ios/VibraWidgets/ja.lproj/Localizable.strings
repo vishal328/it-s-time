@@ -1,0 +1,5 @@
+/* AN-02: widget gallery names. */
+"picks.name" = "今日のピック";
+"picks.description" = "同じタグの人を毎日新しく。";
+"chats.name" = "チャット";
+"chats.description" = "未読チャットと連続記録をひと目で。";

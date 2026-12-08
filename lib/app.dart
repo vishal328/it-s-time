@@ -12,6 +12,7 @@ import 'core/realtime/realtime_manager.dart';
 import 'core/router/router.dart';
 import 'core/theme/app_colors.dart';
 import 'core/theme/vibra_typography.dart';
+import 'features/live/home_widgets.dart';
 
 TextTheme _textTheme(Color ink, Color muted) => VibraType.textTheme(ink: ink, muted: muted);
 
@@ -32,6 +33,8 @@ class VibraApp extends ConsumerWidget {
     ref.listen(pushStartupProvider, (_, _) {});
     // One Socket.IO connection while signed in and in the foreground (D-01).
     ref.listen(realtimeProvider, (_, _) {});
+    // AN-02: signing out empties the home-screen widgets.
+    ref.listen(homeWidgetsSignOutProvider, (_, _) {});
     final themeMode = ref.watch(themeModeProvider).value ?? ThemeMode.system;
     // S-07: the chosen language and its server texts (a switch rebuilds every screen, no restart).
     final lang = ref.watch(appLanguageProvider).value ?? deviceLanguage();

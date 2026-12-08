@@ -1,0 +1,5 @@
+/* AN-02: widget gallery names. */
+"picks.name" = "Today's picks";
+"picks.description" = "People who share your tags, new every day.";
+"chats.name" = "Chats";
+"chats.description" = "Unread chats and streaks at a glance.";

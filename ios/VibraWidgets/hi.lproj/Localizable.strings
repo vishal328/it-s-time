@@ -1,0 +1,5 @@
+/* AN-02: widget gallery names. */
+"picks.name" = "आज की पसंद";
+"picks.description" = "आपके टैग वाले लोग, हर दिन नए।";
+"chats.name" = "चैट";
+"chats.description" = "अपठित चैट और स्ट्रीक एक नज़र में।";

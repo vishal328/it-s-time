@@ -64,6 +64,24 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+        // vibra/widgets: home-screen widgets (AN-02, home_widgets.dart).
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "vibra/widgets").setMethodCallHandler { call, result ->
+            when (call.method) {
+                "update" -> {
+                    @Suppress("UNCHECKED_CAST")
+                    val args = call.arguments as Map<String, Any?>
+                    worker.execute {
+                        runCatching { HomeWidgets.update(this, args) }
+                        main.post { result.success(null) }
+                    }
+                }
+                "clear" -> worker.execute {
+                    HomeWidgets.clear(this)
+                    main.post { result.success(null) }
+                }
+                else -> result.notImplemented()
+            }
+        }
         // vibra/image: resize a photo and encode it as WebP under a size limit (lib/core/media).
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "vibra/image").setMethodCallHandler { call, result ->
             if (call.method != "encodeWebp") return@setMethodCallHandler result.notImplemented()

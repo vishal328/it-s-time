@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AN-02: home-screen widget colours (AppColors.light; values-night has AppColors.dark). -->
+<resources>
+    <color name="widget_bg">#FFFFFF</color>
+    <color name="widget_ink">#1A1530</color>
+    <color name="widget_muted">#8B87A0</color>
+    <color name="widget_chip">#F4F0FF</color>
+    <color name="widget_primary">#895CF6</color>
+    <color name="widget_flame">#F97316</color>
+    <color name="widget_online">#22C55E</color>
+</resources>

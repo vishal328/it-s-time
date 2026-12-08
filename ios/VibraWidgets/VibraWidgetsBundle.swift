@@ -6,5 +6,7 @@ import WidgetKit
 struct VibraWidgetsBundle: WidgetBundle {
   var body: some Widget {
     VibraLiveActivity()
+    PicksWidget()
+    ChatsWidget()
   }
 }

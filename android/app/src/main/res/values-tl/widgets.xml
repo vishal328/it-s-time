@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AN-02: home-screen widget names in the widget picker. -->
+<resources>
+    <string name="widget_picks_label">Mga pinili ngayon</string>
+    <string name="widget_picks_desc">Mga taong kapareho mo ng tag, bago araw-araw</string>
+    <string name="widget_chats_label">Mga chat</string>
+    <string name="widget_chats_desc">Mga hindi pa nababasang chat at streak</string>
+</resources>

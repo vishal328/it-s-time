@@ -25,6 +25,10 @@ import UniformTypeIdentifiers
     if let live = engineBridge.pluginRegistry.registrar(forPlugin: "VibraLive") {
       LiveActivityBridge.register(live.messenger())
     }
+    // vibra/widgets: home-screen widgets (AN-02).
+    if let widgets = engineBridge.pluginRegistry.registrar(forPlugin: "VibraWidgets") {
+      HomeWidgetsBridge.register(widgets.messenger())
+    }
     // vibra/image: resize a photo and encode it as WebP under a size limit (lib/core/media).
     guard let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "VibraImage") else { return }
     let channel = FlutterMethodChannel(name: "vibra/image", binaryMessenger: registrar.messenger())
