@@ -20,7 +20,9 @@ abstract final class VibraToast {
     final overlay = Overlay.maybeOf(context, rootOverlay: true);
     if (overlay == null) return;
     hide();
-    _entry = OverlayEntry(builder: (_) => _ToastView(message: message, icon: icon));
+    _entry = OverlayEntry(
+      builder: (_) => _ToastView(message: message, icon: icon),
+    );
     overlay.insert(_entry!);
     _timer = Timer(duration, hide);
   }
@@ -50,7 +52,10 @@ class _ToastView extends StatelessWidget {
         child: TweenAnimationBuilder<double>(
           tween: Tween(begin: 0, end: 1),
           duration: const Duration(milliseconds: 250),
-          builder: (_, t, child) => Opacity(opacity: t, child: Transform.translate(offset: Offset(0, -20 * (1 - t)), child: child)),
+          builder: (_, t, child) => Opacity(
+            opacity: t,
+            child: Transform.translate(offset: Offset(0, -20 * (1 - t)), child: child),
+          ),
           // The root overlay has no Material above it: without this the text gets Flutter's fallback
           // style (yellow, double underline).
           child: Material(

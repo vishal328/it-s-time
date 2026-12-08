@@ -11,6 +11,7 @@ import 'package:vibra_app/features/profile/presentation/user_profile_screen.dart
 import 'package:vibra_app/features/location/data/location_source.dart';
 
 import '../fake_location.dart';
+import '../fake_realtime.dart';
 import '../helpers.dart';
 import '../profile/profile_test.dart' show FakeProfile, tapKey;
 
@@ -22,7 +23,8 @@ class FakeDiscover {
       all.add({
         'id': '00000000-0000-4000-8000-${(1000 + i).toString().padLeft(12, '0')}',
         'handle': 'p$i',
-        'displayName': 'Person $i', 'verified': i < 3,
+        'displayName': 'Person $i',
+        'verified': i < 3,
         'age': 20 + i % 20,
         'gender': i.isEven ? 'woman' : 'man',
         'country': i % 3 == 0 ? {'code': 'JP', 'name': 'Japan', 'flag': '🇯🇵'} : {'code': 'IN', 'name': 'India', 'flag': '🇮🇳'},
@@ -91,7 +93,13 @@ Future<({FakeDiscover discover, FakeProfile profile})> openDiscover(
 }) async {
   final d = discover ?? FakeDiscover();
   final p = profile ?? FakeProfile();
-  await pumpVibraApp(tester, server: p.call, discover: d.call, location: location);
+  // The socket reports the same people online as the list (both come from the server's presence).
+  final realtime = FakeRealtimeTransport()
+    ..online.addAll([
+      for (final x in d.all)
+        if (x['online'] == true) x['id']! as String,
+    ]);
+  await pumpVibraApp(tester, server: p.call, discover: d.call, location: location, realtime: realtime);
   await settle(tester);
   return (discover: d, profile: p);
 }
@@ -124,7 +132,7 @@ void main() {
     expect(find.text('Person 0, 20'), findsOneWidget);
     expect(find.textContaining('3 tags in common'), findsOneWidget);
     expect(find.textContaining('1 tag in common'), findsOneWidget);
-    expect(find.text('🌙 Deep Talks'), findsOneWidget); // the vibe before the bio
+    expect(find.textContaining('Deep Talks', findRichText: true), findsOneWidget); // the vibe before the bio
     expect(find.text('Bio of 0'), findsOneWidget);
     expect(find.byKey(const Key('gender-f')), findsWidgets);
     // One page request and one "active now" count on open: no duplicates.

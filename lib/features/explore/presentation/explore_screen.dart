@@ -12,22 +12,32 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/vibra_typography.dart';
 import '../../../core/ui/empty_state.dart';
 import '../../../core/ui/vibra_scroll_list.dart';
+import '../../../core/ui/scroll_fab.dart';
 import '../../../core/ui/vibra_button.dart';
 import '../../../core/ui/vibra_card.dart';
 import '../../../core/ui/vibra_chips.dart';
 import '../../../core/ui/vibra_icons.dart';
 import '../../../core/ui/vibra_loader.dart';
-import '../../avatar/vibra_avatar.dart';
-import '../../profile/data/me_controller.dart';
+import '../../profile/presentation/my_avatar.dart';
 import '../data/posts_controller.dart';
 import '../../notifications/notifications_screen.dart';
 import 'post_card.dart';
-import '../../../core/ui/ui_state.dart';
+import '../../home/live_sync.dart';
 import '../../announcements/announcements.dart';
 import '../../../core/api/generated/vibra_api.dart' show MeAnnouncementsItemSlot;
 
 const createPostRoute = '/explore/new';
 const savedRoute = '/saved';
+
+/// The Explore segment on screen (For You, Following, Latest); kept while Home is up.
+class ExploreTab extends Notifier<FeedTab> {
+  @override
+  FeedTab build() => FeedTab.forYou;
+
+  void select(FeedTab t) => state = t;
+}
+
+final exploreTabProvider = NotifierProvider<ExploreTab, FeedTab>(ExploreTab.new);
 
 class ExploreScreen extends ConsumerStatefulWidget {
   const ExploreScreen({super.key});
@@ -36,16 +46,14 @@ class ExploreScreen extends ConsumerStatefulWidget {
   ConsumerState<ExploreScreen> createState() => _ExploreScreenState();
 }
 
-class _ExploreScreenState extends ConsumerState<ExploreScreen> with UiStateMixin {
-  FeedTab _tab = FeedTab.forYou;
-
+class _ExploreScreenState extends ConsumerState<ExploreScreen> {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final source = FeedSource(_tab);
+    final tab = ref.watch(exploreTabProvider);
+    final source = FeedSource(tab);
     final async = ref.watch(postListProvider(source));
     final s = async.value;
-    final me = ref.watch(meProvider).value?.me;
 
     final List<Widget> posts;
     Widget? empty;
@@ -93,114 +101,112 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> with UiStateMixin
       backgroundColor: c.bg,
       body: SafeArea(
         bottom: false,
-        child: Stack(
-          children: [
-            RefreshIndicator(
-              onRefresh: () {
-                ref.invalidate(challengesProvider);
-                return ref.read(postListProvider(source).notifier).refresh();
+        // The create button shows once the composer card has scrolled off, and steps aside while
+        // reading down the feed.
+        child: ScrollFab(
+          showAfter: 220,
+          body: RefreshIndicator(
+            onRefresh: () {
+              ref.invalidate(challengesProvider);
+              return ref.read(postListProvider(source).notifier).refresh();
+            },
+            child: NotificationListener<ScrollNotification>(
+              onNotification: (n) {
+                if (n.metrics.extentAfter < 800) ref.read(postListProvider(source).notifier).loadMore();
+                return false;
               },
-              child: NotificationListener<ScrollNotification>(
-                onNotification: (n) {
-                  if (n.metrics.extentAfter < 800) ref.read(postListProvider(source).notifier).loadMore();
-                  return false;
-                },
-                child: VibraScrollList(
-                  key: const Key('explore-list'),
-                  bottom: 110,
-                  empty: empty,
-                  children: [
-                    // .top (with the bell, S-05)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+              child: VibraScrollList(
+                key: const Key('explore-list'),
+                bottom: 110,
+                empty: empty,
+                children: [
+                  // .top (with the bell, S-05)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(context.t('explore.subtitle'), style: VibraType.bodySmall.copyWith(color: c.muted)),
+                              Text(context.t('explore.title'), style: VibraType.titleLarge.copyWith(color: c.ink)),
+                            ],
+                          ),
+                        ),
+                        const BellButton(),
+                      ],
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: VibraSegment<FeedTab>(
+                      key: const Key('feed-tabs'),
+                      options: [
+                        (FeedTab.forYou, context.t('explore.forYou')),
+                        (FeedTab.following, context.t('explore.following')),
+                        (FeedTab.latest, context.t('explore.latest')),
+                      ],
+                      selected: tab,
+                      onChanged: (t) {
+                        ref.read(exploreTabProvider.notifier).select(t);
+                        // A segment loaded earlier refreshes when shown again.
+                        ref.read(liveSyncProvider).posts(FeedSource(t));
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  const _Challenges(),
+                  // .composer-card
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                    child: VibraCard(
+                      key: const Key('composer-card'),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      onTap: () => context.push(createPostRoute),
                       child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
+                          const MyAvatar(size: 40),
+                          const SizedBox(width: 12),
                           Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(context.t('explore.subtitle'), style: VibraType.bodySmall.copyWith(color: c.muted)),
-                                Text(context.t('explore.title'), style: VibraType.titleLarge.copyWith(color: c.ink)),
-                              ],
+                            child: Text(
+                              context.t('explore.whatsOnYourMind'),
+                              style: VibraType.body.copyWith(color: c.muted, fontWeight: FontWeight.w600),
                             ),
                           ),
-                          const BellButton(),
+                          VIcon(VIcons.image, size: 22, color: c.primary),
                         ],
                       ),
                     ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      child: VibraSegment<FeedTab>(
-                        key: const Key('feed-tabs'),
-                        options: [
-                          (FeedTab.forYou, context.t('explore.forYou')),
-                          (FeedTab.following, context.t('explore.following')),
-                          (FeedTab.latest, context.t('explore.latest')),
-                        ],
-                        selected: _tab,
-                        onChanged: (t) => ui.update(() => _tab = t),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    const _Challenges(),
-                    // .composer-card
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                      child: VibraCard(
-                        key: const Key('composer-card'),
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                        onTap: () => context.push(createPostRoute),
-                        child: Row(
-                          children: [
-                            if (me != null)
-                              VibraAvatar(AvatarConfig.fromJson(me.avatar.toJson()), size: 40)
-                            else
-                              const SizedBox(width: 40, height: 40),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Text(
-                                context.t('explore.whatsOnYourMind'),
-                                style: VibraType.body.copyWith(color: c.muted, fontWeight: FontWeight.w600),
-                              ),
-                            ),
-                            VIcon(VIcons.image, size: 22, color: c.primary),
-                          ],
-                        ),
-                      ),
-                    ),
-                    // H-06: the Explore banner slot.
-                    const AnnouncementBanner(MeAnnouncementsItemSlot.explore),
-                    ...posts,
-                  ],
-                ),
-              ),
-            ),
-            // .fab
-            Positioned(
-              right: 18,
-              bottom: 18 + MediaQuery.paddingOf(context).bottom,
-              child: Semantics(
-                button: true,
-                label: context.t('explore.create'),
-                child: GestureDetector(
-                  key: const Key('create-post'),
-                  onTap: () => context.push(createPostRoute),
-                  child: Container(
-                    width: 58,
-                    height: 58,
-                    decoration: BoxDecoration(
-                      gradient: AppColors.gradient,
-                      borderRadius: BorderRadius.circular(20),
-                      boxShadow: const [AppColors.vibeFabShadow],
-                    ),
-                    alignment: Alignment.center,
-                    child: VIcon(VIcons.plus, size: 28, color: c.onPrimary),
                   ),
-                ),
+                  // H-06: the Explore banner slot.
+                  const AnnouncementBanner(MeAnnouncementsItemSlot.explore),
+                  ...posts,
+                ],
               ),
             ),
-          ],
+          ),
+          // .fab
+          fab: Semantics(
+            button: true,
+            label: context.t('explore.create'),
+            child: GestureDetector(
+              key: const Key('create-post'),
+              onTap: () => context.push(createPostRoute),
+              child: Container(
+                width: 58,
+                height: 58,
+                decoration: BoxDecoration(
+                  gradient: AppColors.gradient,
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: const [AppColors.vibeFabShadow],
+                ),
+                alignment: Alignment.center,
+                child: VIcon(VIcons.plus, size: 28, color: c.onPrimary),
+              ),
+            ),
+          ),
         ),
       ),
     );

@@ -58,12 +58,44 @@ class FakeOnboarding {
     'version': 1,
     'language': 'en',
     'categories': [
-      {'key': 'identity', 'name': 'Identity', 'emoji': '🪪', 'isPrivate': true, 'maxPerUser': 10, 'inOnboarding': false, 'onboardingOrder': null,
-        'tags': [{'id': 1, 'key': 'man', 'label': 'Man'}]},
-      {'key': 'music', 'name': 'Music', 'emoji': '🎵', 'isPrivate': false, 'maxPerUser': 2, 'inOnboarding': true, 'onboardingOrder': 20,
-        'tags': [{'id': 10, 'key': 'pop', 'label': 'Pop'}, {'id': 11, 'key': 'rock', 'label': 'Rock'}, {'id': 12, 'key': 'jazz', 'label': 'Jazz'}]},
-      {'key': 'intent', 'name': 'Intent', 'emoji': '🎯', 'isPrivate': false, 'maxPerUser': 10, 'inOnboarding': true, 'onboardingOrder': 10,
-        'tags': [{'id': 20, 'key': 'friends', 'label': 'Making Friends'}]},
+      {
+        'key': 'identity',
+        'name': 'Identity',
+        'emoji': '🪪',
+        'isPrivate': true,
+        'maxPerUser': 10,
+        'inOnboarding': false,
+        'onboardingOrder': null,
+        'tags': [
+          {'id': 1, 'key': 'man', 'label': 'Man'},
+        ],
+      },
+      {
+        'key': 'music',
+        'name': 'Music',
+        'emoji': '🎵',
+        'isPrivate': false,
+        'maxPerUser': 2,
+        'inOnboarding': true,
+        'onboardingOrder': 20,
+        'tags': [
+          {'id': 10, 'key': 'pop', 'label': 'Pop'},
+          {'id': 11, 'key': 'rock', 'label': 'Rock'},
+          {'id': 12, 'key': 'jazz', 'label': 'Jazz'},
+        ],
+      },
+      {
+        'key': 'intent',
+        'name': 'Intent',
+        'emoji': '🎯',
+        'isPrivate': false,
+        'maxPerUser': 10,
+        'inOnboarding': true,
+        'onboardingOrder': 10,
+        'tags': [
+          {'id': 20, 'key': 'friends', 'label': 'Making Friends'},
+        ],
+      },
     ],
   };
 
@@ -73,7 +105,12 @@ class FakeOnboarding {
     if (isPath(o, 'catalog/avatar-parts')) {
       return FakeResponse(200, {
         'version': 1,
-        'parts': {for (final e in VibraAvatarKit.options.entries) e.key: [for (final v in e.value) {'value': v, 'premium': false}]},
+        'parts': {
+          for (final e in VibraAvatarKit.options.entries)
+            e.key: [
+              for (final v in e.value) {'value': v, 'premium': false},
+            ],
+        },
       });
     }
     if (isPath(o, 'me/onboarding') && o.method == 'GET') return FakeResponse(200, state);
@@ -137,7 +174,7 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
     await tester.enterText(find.byKey(const Key('ob-name')), 'Aarav');
     await tapKey(tester, 'ob-dob');
-    await tester.tap(find.text('OK'));
+    await tapKey(tester, 'ob-dob-done');
     await settle(tester);
     await tapKey(tester, 'ob-gender-woman');
     await tapKey(tester, 'ob-continue');
@@ -182,7 +219,10 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
     expect(find.text('Continue · 3 tags'), findsOneWidget);
     await tapKey(tester, 'ob-tags-continue');
-    expect(server.patches.last, {'step': 'tags', 'tagIds': [10, 11, 20]});
+    expect(server.patches.last, {
+      'step': 'tags',
+      'tagIds': [10, 11, 20],
+    });
 
     // S05 · vibe.
     expect(find.byType(VibeStepScreen), findsOneWidget);
@@ -228,7 +268,11 @@ void main() {
 
   testWidgets('Continue is disabled until the admin minimum, and there is no Skip', (tester) async {
     final server = FakeOnboarding(step: 'tags', minTags: 2);
-    await pumpVibraApp(tester, server: server.call, signedInAs: const StoredUser(id: 'u', onboardingStep: 'tags'));
+    await pumpVibraApp(
+      tester,
+      server: server.call,
+      signedInAs: const StoredUser(id: 'u', onboardingStep: 'tags'),
+    );
     expect(find.byKey(const Key('ob-tags-skip')), findsNothing);
     await tapKey(tester, 'ob-tag-20');
     await tapKey(tester, 'ob-tags-continue');
@@ -241,11 +285,19 @@ void main() {
 
   testWidgets('the age gate says why and stays on details', (tester) async {
     final server = FakeOnboarding()
-      ..refuse = const FakeResponse(403, {'code': 'UNDERAGE', 'message': '', 'details': {'minAge': 18}});
-    await pumpVibraApp(tester, server: server.call, signedInAs: const StoredUser(id: 'u', onboardingStep: 'details'));
+      ..refuse = const FakeResponse(403, {
+        'code': 'UNDERAGE',
+        'message': '',
+        'details': {'minAge': 18},
+      });
+    await pumpVibraApp(
+      tester,
+      server: server.call,
+      signedInAs: const StoredUser(id: 'u', onboardingStep: 'details'),
+    );
     await tester.enterText(find.byKey(const Key('ob-name')), 'Kid');
     await tapKey(tester, 'ob-dob');
-    await tester.tap(find.text('OK'));
+    await tapKey(tester, 'ob-dob-done');
     await settle(tester);
     await tapKey(tester, 'ob-gender-man');
     await tapKey(tester, 'ob-continue');

@@ -3,29 +3,88 @@
 //   final c = context.colors;  Container(color: c.card)
 import 'package:flutter/material.dart';
 
+import '../ui/swipe_back.dart';
+
 @immutable
 class AppColors extends ThemeExtension<AppColors> {
   const AppColors({
-    required this.primary, required this.primaryDark, required this.primaryText, required this.pink,
-    required this.lav, required this.lav2, required this.ink, required this.muted, required this.subtle,
-    required this.line, required this.bg, required this.card, required this.cardAlt, required this.online,
-    required this.gold, required this.danger, required this.chipText, required this.navInactive,
-    required this.bubbleTheirs, required this.toast,
+    required this.primary,
+    required this.primaryDark,
+    required this.primaryText,
+    required this.pink,
+    required this.lav,
+    required this.lav2,
+    required this.ink,
+    required this.muted,
+    required this.subtle,
+    required this.line,
+    required this.bg,
+    required this.card,
+    required this.cardAlt,
+    required this.online,
+    required this.gold,
+    required this.danger,
+    required this.chipText,
+    required this.navInactive,
+    required this.bubbleTheirs,
+    required this.toast,
     // Added in F-08 from the prototype's component CSS (segment, sheet grab, tags, soft chips, shadows).
-    required this.onPrimary, required this.segmentBg, required this.grab, required this.tagText,
-    required this.tagChipText, required this.softBorder, required this.shadow, required this.scrim,
+    required this.onPrimary,
+    required this.segmentBg,
+    required this.grab,
+    required this.tagText,
+    required this.tagChipText,
+    required this.softBorder,
+    required this.shadow,
+    required this.scrim,
     // Added in A-04: onboarding progress track (.progress i).
     required this.stepTrack,
     // Added in P-04: private-tag note (.privnote), "Only you" lock, vibe pill (.vibe-pill), list divider (.mi + .mi).
-    required this.privateNoteBg, required this.privateNoteText, required this.privateLock,
-    required this.vibePillBg, required this.vibePillText, required this.rowDivider,
+    required this.privateNoteBg,
+    required this.privateNoteText,
+    required this.privateLock,
+    required this.vibePillBg,
+    required this.vibePillText,
+    required this.rowDivider,
     // Added in E-01: the "Following" state of .follow-btn (.follow-btn.on).
     required this.followOnBg,
   });
-  final Color primary, primaryDark, primaryText, pink, lav, lav2, ink, muted, subtle, line, bg, card, cardAlt,
-      online, gold, danger, chipText, navInactive, bubbleTheirs, toast,
-      onPrimary, segmentBg, grab, tagText, tagChipText, softBorder, shadow, scrim, stepTrack,
-      privateNoteBg, privateNoteText, privateLock, vibePillBg, vibePillText, rowDivider, followOnBg;
+  final Color primary,
+      primaryDark,
+      primaryText,
+      pink,
+      lav,
+      lav2,
+      ink,
+      muted,
+      subtle,
+      line,
+      bg,
+      card,
+      cardAlt,
+      online,
+      gold,
+      danger,
+      chipText,
+      navInactive,
+      bubbleTheirs,
+      toast,
+      onPrimary,
+      segmentBg,
+      grab,
+      tagText,
+      tagChipText,
+      softBorder,
+      shadow,
+      scrim,
+      stepTrack,
+      privateNoteBg,
+      privateNoteText,
+      privateLock,
+      vibePillBg,
+      vibePillText,
+      rowDivider,
+      followOnBg;
 
   /// Welcome's floating avatars: 0 10px 30px rgba(40,10,90,.25). Same in both themes.
   static const welcomeAvatarShadow = BoxShadow(color: Color(0x40280A5A), offset: Offset(0, 10), blurRadius: 30);
@@ -82,11 +141,13 @@ class AppColors extends ThemeExtension<AppColors> {
   static const settingsPrivacyIcon = Color(0xFF16A34A);
   static const settingsNotifyTint = Color(0xFFFEF3C7);
   static const settingsNotifyIcon = Color(0xFFD97706);
+
   /// Block list (#FFE4E6, red icon) and Account (#F3F4F6, grey icon).
   static const settingsBlockTint = Color(0xFFFFE4E6);
   static const settingsBlockIcon = Color(0xFFE11D48);
   static const settingsNeutralTint = Color(0xFFF3F4F6);
   static const settingsNeutralIcon = Color(0xFF55516B);
+
   /// Edit profile (#EDE9FE), Change avatar / About (#FCE7F3), My tags (#E0F2FE), Help center (#F3E8FF).
   static const settingsLavTint = Color(0xFFEDE9FE);
   static const settingsPinkTint = Color(0xFFFCE7F3);
@@ -99,6 +160,7 @@ class AppColors extends ThemeExtension<AppColors> {
   /// Same in both themes.
   static const achievementTrack = Color(0x4DFFFFFF);
   static const achievementTint = Color(0xFFFEF3C7);
+
   /// The trophy on that square and on Explore's challenge banner (amber, #D97706).
   static const achievementIcon = Color(0xFFD97706);
 
@@ -134,34 +196,88 @@ class AppColors extends ThemeExtension<AppColors> {
   static const studioAvatarShadow = BoxShadow(color: Color(0x40895CF6), offset: Offset(0, 14), blurRadius: 40);
 
   /// Brand gradient (135deg). Same in both themes.
-  static const gradient = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
-      colors: [Color(0xFF895CF6), Color(0xFFB57BF7), Color(0xFFF472B6)], stops: [0, .55, 1]);
+  static const gradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFF895CF6), Color(0xFFB57BF7), Color(0xFFF472B6)],
+    stops: [0, .55, 1],
+  );
 
   static const light = AppColors(
-    primary: Color(0xFF895CF6), primaryDark: Color(0xFF6D3FE0), primaryText: Color(0xFF895CF6), pink: Color(0xFFF472B6),
-    lav: Color(0xFFF4F0FF), lav2: Color(0xFFE9E1FF), ink: Color(0xFF1A1530), muted: Color(0xFF8B87A0), subtle: Color(0xFFC4C0D3),
-    line: Color(0xFFEEEBF6), bg: Color(0xFFF8F6FD), card: Color(0xFFFFFFFF), cardAlt: Color(0xFFF7F5FC), online: Color(0xFF22C55E),
-    gold: Color(0xFFFCD34D), danger: Color(0xFFE11D48), chipText: Color(0xFF55516B), navInactive: Color(0xFFA9A5BA),
-    bubbleTheirs: Color(0xFFFFFFFF), toast: Color(0xFF15112A),
-    onPrimary: Color(0xFFFFFFFF), segmentBg: Color(0xFFEDE9F8), grab: Color(0xFFE2E0EA), tagText: Color(0xFF5C4BA8),
-    tagChipText: Color(0xFF3F3B55), softBorder: Color(0xFFD6C8FF), shadow: Color(0x0D462896), scrim: Color(0x73140A28),
+    primary: Color(0xFF895CF6),
+    primaryDark: Color(0xFF6D3FE0),
+    primaryText: Color(0xFF895CF6),
+    pink: Color(0xFFF472B6),
+    lav: Color(0xFFF4F0FF),
+    lav2: Color(0xFFE9E1FF),
+    ink: Color(0xFF1A1530),
+    muted: Color(0xFF8B87A0),
+    subtle: Color(0xFFC4C0D3),
+    line: Color(0xFFEEEBF6),
+    bg: Color(0xFFF8F6FD),
+    card: Color(0xFFFFFFFF),
+    cardAlt: Color(0xFFF7F5FC),
+    online: Color(0xFF22C55E),
+    gold: Color(0xFFFCD34D),
+    danger: Color(0xFFE11D48),
+    chipText: Color(0xFF55516B),
+    navInactive: Color(0xFFA9A5BA),
+    bubbleTheirs: Color(0xFFFFFFFF),
+    toast: Color(0xFF15112A),
+    onPrimary: Color(0xFFFFFFFF),
+    segmentBg: Color(0xFFEDE9F8),
+    grab: Color(0xFFE2E0EA),
+    tagText: Color(0xFF5C4BA8),
+    tagChipText: Color(0xFF3F3B55),
+    softBorder: Color(0xFFD6C8FF),
+    shadow: Color(0x0D462896),
+    scrim: Color(0x73140A28),
     stepTrack: Color(0xFFE6E2F2),
-    privateNoteBg: Color(0xFFFFF8E6), privateNoteText: Color(0xFF7A5A00), privateLock: Color(0xFFB45309),
-    vibePillBg: Color(0xFFFFF1F8), vibePillText: Color(0xFFDB2777), rowDivider: Color(0xFFF4F2F9),
+    privateNoteBg: Color(0xFFFFF8E6),
+    privateNoteText: Color(0xFF7A5A00),
+    privateLock: Color(0xFFB45309),
+    vibePillBg: Color(0xFFFFF1F8),
+    vibePillText: Color(0xFFDB2777),
+    rowDivider: Color(0xFFF4F2F9),
     followOnBg: Color(0xFFF3F2F7),
   );
 
   static const dark = AppColors(
-    primary: Color(0xFF895CF6), primaryDark: Color(0xFF6D3FE0), primaryText: Color(0xFFB9A0FF), pink: Color(0xFFF472B6),
-    lav: Color(0xFF241D45), lav2: Color(0xFF30285E), ink: Color(0xFFF3F0FF), muted: Color(0xFFA9A3C4), subtle: Color(0xFF6E6890),
-    line: Color(0xFF2E2850), bg: Color(0xFF120F22), card: Color(0xFF1C1833), cardAlt: Color(0xFF241F40), online: Color(0xFF22C55E),
-    gold: Color(0xFFFCD34D), danger: Color(0xFFFB7185), chipText: Color(0xFFD9D4EE), navInactive: Color(0xFF7D7799),
-    bubbleTheirs: Color(0xFF241F40), toast: Color(0xFF2E2850),
-    onPrimary: Color(0xFFFFFFFF), segmentBg: Color(0xFF241F40), grab: Color(0xFF3A3460), tagText: Color(0xFFC9B8FF),
-    tagChipText: Color(0xFFD9D4EE), softBorder: Color(0xFF4A3F80), shadow: Color(0x40000000), scrim: Color(0x99000000),
+    primary: Color(0xFF895CF6),
+    primaryDark: Color(0xFF6D3FE0),
+    primaryText: Color(0xFFB9A0FF),
+    pink: Color(0xFFF472B6),
+    lav: Color(0xFF241D45),
+    lav2: Color(0xFF30285E),
+    ink: Color(0xFFF3F0FF),
+    muted: Color(0xFFA9A3C4),
+    subtle: Color(0xFF6E6890),
+    line: Color(0xFF2E2850),
+    bg: Color(0xFF120F22),
+    card: Color(0xFF1C1833),
+    cardAlt: Color(0xFF241F40),
+    online: Color(0xFF22C55E),
+    gold: Color(0xFFFCD34D),
+    danger: Color(0xFFFB7185),
+    chipText: Color(0xFFD9D4EE),
+    navInactive: Color(0xFF7D7799),
+    bubbleTheirs: Color(0xFF241F40),
+    toast: Color(0xFF2E2850),
+    onPrimary: Color(0xFFFFFFFF),
+    segmentBg: Color(0xFF241F40),
+    grab: Color(0xFF3A3460),
+    tagText: Color(0xFFC9B8FF),
+    tagChipText: Color(0xFFD9D4EE),
+    softBorder: Color(0xFF4A3F80),
+    shadow: Color(0x40000000),
+    scrim: Color(0x99000000),
     stepTrack: Color(0xFF2E2850),
-    privateNoteBg: Color(0xFF3A2E12), privateNoteText: Color(0xFFF5D78A), privateLock: Color(0xFFF59E0B),
-    vibePillBg: Color(0xFF3B1730), vibePillText: Color(0xFFF9A8D4), rowDivider: Color(0xFF241F40),
+    privateNoteBg: Color(0xFF3A2E12),
+    privateNoteText: Color(0xFFF5D78A),
+    privateLock: Color(0xFFF59E0B),
+    vibePillBg: Color(0xFF3B1730),
+    vibePillText: Color(0xFFF9A8D4),
+    rowDivider: Color(0xFF241F40),
     followOnBg: Color(0xFF2A2546),
   );
 
@@ -172,22 +288,72 @@ class AppColors extends ThemeExtension<AppColors> {
     if (o == null) return this;
     Color l(Color a, Color b) => Color.lerp(a, b, t)!;
     return AppColors(
-      primary: l(primary, o.primary), primaryDark: l(primaryDark, o.primaryDark), primaryText: l(primaryText, o.primaryText),
-      pink: l(pink, o.pink), lav: l(lav, o.lav), lav2: l(lav2, o.lav2), ink: l(ink, o.ink), muted: l(muted, o.muted),
-      subtle: l(subtle, o.subtle), line: l(line, o.line), bg: l(bg, o.bg), card: l(card, o.card), cardAlt: l(cardAlt, o.cardAlt),
-      online: l(online, o.online), gold: l(gold, o.gold), danger: l(danger, o.danger), chipText: l(chipText, o.chipText),
-      navInactive: l(navInactive, o.navInactive), bubbleTheirs: l(bubbleTheirs, o.bubbleTheirs), toast: l(toast, o.toast),
-      onPrimary: l(onPrimary, o.onPrimary), segmentBg: l(segmentBg, o.segmentBg), grab: l(grab, o.grab),
-      tagText: l(tagText, o.tagText), tagChipText: l(tagChipText, o.tagChipText), softBorder: l(softBorder, o.softBorder),
-      shadow: l(shadow, o.shadow), scrim: l(scrim, o.scrim), stepTrack: l(stepTrack, o.stepTrack),
-      privateNoteBg: l(privateNoteBg, o.privateNoteBg), privateNoteText: l(privateNoteText, o.privateNoteText),
-      privateLock: l(privateLock, o.privateLock), vibePillBg: l(vibePillBg, o.vibePillBg),
-      vibePillText: l(vibePillText, o.vibePillText), rowDivider: l(rowDivider, o.rowDivider),
-      followOnBg: l(followOnBg, o.followOnBg));
+      primary: l(primary, o.primary),
+      primaryDark: l(primaryDark, o.primaryDark),
+      primaryText: l(primaryText, o.primaryText),
+      pink: l(pink, o.pink),
+      lav: l(lav, o.lav),
+      lav2: l(lav2, o.lav2),
+      ink: l(ink, o.ink),
+      muted: l(muted, o.muted),
+      subtle: l(subtle, o.subtle),
+      line: l(line, o.line),
+      bg: l(bg, o.bg),
+      card: l(card, o.card),
+      cardAlt: l(cardAlt, o.cardAlt),
+      online: l(online, o.online),
+      gold: l(gold, o.gold),
+      danger: l(danger, o.danger),
+      chipText: l(chipText, o.chipText),
+      navInactive: l(navInactive, o.navInactive),
+      bubbleTheirs: l(bubbleTheirs, o.bubbleTheirs),
+      toast: l(toast, o.toast),
+      onPrimary: l(onPrimary, o.onPrimary),
+      segmentBg: l(segmentBg, o.segmentBg),
+      grab: l(grab, o.grab),
+      tagText: l(tagText, o.tagText),
+      tagChipText: l(tagChipText, o.tagChipText),
+      softBorder: l(softBorder, o.softBorder),
+      shadow: l(shadow, o.shadow),
+      scrim: l(scrim, o.scrim),
+      stepTrack: l(stepTrack, o.stepTrack),
+      privateNoteBg: l(privateNoteBg, o.privateNoteBg),
+      privateNoteText: l(privateNoteText, o.privateNoteText),
+      privateLock: l(privateLock, o.privateLock),
+      vibePillBg: l(vibePillBg, o.vibePillBg),
+      vibePillText: l(vibePillText, o.vibePillText),
+      rowDivider: l(rowDivider, o.rowDivider),
+      followOnBg: l(followOnBg, o.followOnBg),
+    );
   }
 }
 
+/// Design colours drawn for the light theme (the prototype's fixed values) with a dark counterpart built
+/// from the dark tokens, so the SOULMATE bar, "You both like", the requests banner and toggles do not
+/// glow white in dark mode. Read them as context.tones.x.
+class Tones {
+  const Tones._(this._c, this._dark);
+  final AppColors _c;
+  final bool _dark;
+  Color get soulBarBg => _dark ? _c.card : AppColors.soulBarBg;
+  Color get soulLetterOff => _dark ? _c.subtle : AppColors.soulLetterOff;
+  Color get soulStepOff => _dark ? _c.subtle : AppColors.soulStepOff;
+  Color get soulSegmentOff => _dark ? _c.line : AppColors.soulSegmentOff;
+  Color get sysCommonBg => _dark ? _c.online.withValues(alpha: .14) : AppColors.sysCommonBg;
+  Color get sysCommonText => _dark ? _c.online : AppColors.sysCommonText;
+  Color get requestBannerBg => _dark ? _c.gold.withValues(alpha: .14) : AppColors.requestBannerBg;
+  Color get requestBannerText => _dark ? _c.ink : AppColors.requestBannerText;
+  Color get requestBannerMuted => _dark ? _c.muted : AppColors.requestBannerMuted;
+  Color get toggleOff => _dark ? _c.line : AppColors.toggleOff;
+  Color get likedBg => _dark ? _c.pink.withValues(alpha: .16) : AppColors.likedBg;
+  Color get settingsPrivacyTint => _dark ? _c.online.withValues(alpha: .16) : AppColors.settingsPrivacyTint;
+  Color get settingsNotifyTint => _dark ? _c.gold.withValues(alpha: .18) : AppColors.settingsNotifyTint;
+  Color get achievementTint => _dark ? _c.gold.withValues(alpha: .18) : AppColors.achievementTint;
+  Color get notificationUnreadBg => _dark ? _c.primary.withValues(alpha: .10) : AppColors.notificationUnreadBg;
+}
+
 extension AppColorsX on BuildContext {
+  Tones get tones => Tones._(colors, Theme.of(this).brightness == Brightness.dark);
   AppColors get colors => Theme.of(this).extension<AppColors>()!;
 }
 
@@ -200,10 +366,27 @@ ThemeData vibraTheme(Brightness b, TextTheme Function(Color ink, Color muted) te
     fontFamily: 'PlusJakartaSans',
     scaffoldBackgroundColor: c.bg,
     colorScheme: ColorScheme(
-      brightness: b, primary: c.primary, onPrimary: Colors.white, secondary: c.pink, onSecondary: Colors.white,
-      error: c.danger, onError: Colors.white, surface: c.card, onSurface: c.ink, outline: c.line,
+      brightness: b,
+      primary: c.primary,
+      onPrimary: Colors.white,
+      secondary: c.pink,
+      onSecondary: Colors.white,
+      error: c.danger,
+      onError: Colors.white,
+      surface: c.card,
+      onSurface: c.ink,
+      outline: c.line,
     ),
     dividerColor: c.line,
+    // iPhone and Mac: the Cupertino slide with swipe back from anywhere on the screen. Android keeps
+    // its predictive back.
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {
+        TargetPlatform.android: PredictiveBackPageTransitionsBuilder(),
+        TargetPlatform.iOS: SwipeBackPageTransitionsBuilder(),
+        TargetPlatform.macOS: SwipeBackPageTransitionsBuilder(),
+      },
+    ),
     textTheme: textTheme(c.ink, c.muted),
     extensions: [c],
   );

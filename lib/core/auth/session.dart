@@ -79,7 +79,7 @@ class SessionController extends Notifier<Session> {
     }
   }
 
-  /// Google sign-in. False when the user closed the Google sheet. Throws [ApiException] or
+  /// Google sign-in through Firebase. False when the user closed the Google sheet. Throws [ApiException] or
   /// [SocialSignInException].
   Future<bool> signInWithGoogle() async {
     final idToken = await ref.read(socialSignInProvider).google();
@@ -91,22 +91,16 @@ class SessionController extends Notifier<Session> {
   Future<bool> signInWithApple() async {
     final c = await ref.read(socialSignInProvider).apple();
     if (c == null) return false;
-    _signedIn(
-      await _repo.signInWithApple(
-        idToken: c.idToken,
-        rawNonce: c.rawNonce,
-        givenName: c.givenName,
-        familyName: c.familyName,
-      ),
-    );
+    _signedIn(await _repo.signInWithApple(idToken: c.idToken, rawNonce: c.rawNonce, givenName: c.givenName, familyName: c.familyName));
     return true;
   }
 
-  /// Dev flavor only.
+  /// Debug builds only.
   Future<void> devLogin(String email) async => _signedIn(await _repo.devLogin(email));
 
   Future<void> signOut() async {
     await _repo.signOut();
+    await ref.read(socialSignInProvider).signOut();
     state = Session.signedOut;
   }
 

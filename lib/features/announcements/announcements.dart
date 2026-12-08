@@ -118,6 +118,7 @@ class _AnnouncementCard extends ConsumerWidget {
                 a.imageUrl!,
                 height: 120,
                 fit: BoxFit.cover,
+                cacheHeight: (120 * MediaQuery.devicePixelRatioOf(context)).round(),
                 errorBuilder: (_, _, _) => const SizedBox.shrink(),
               ),
             ),
@@ -142,7 +143,10 @@ class _AnnouncementCard extends ConsumerWidget {
                 child: GestureDetector(
                   key: Key('announcement-close-${a.id}'),
                   onTap: onClose,
-                  child: Padding(padding: const EdgeInsets.all(4), child: VIcon(VIcons.close, size: 18, color: c.subtle)),
+                  child: Padding(
+                    padding: const EdgeInsets.all(4),
+                    child: VIcon(VIcons.close, size: 18, color: c.subtle),
+                  ),
                 ),
               ),
           ],

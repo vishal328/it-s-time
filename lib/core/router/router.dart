@@ -1,16 +1,19 @@
 // Routes. A launch gate sends the app to maintenance or force update when the remote config says so.
 // Then the session decides: signed out → Welcome (S01); signed in → the onboarding step the API
 // reported, or Home once onboarding is done.
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../ui/nav_bar_backdrop.dart';
+import '../ui/liquid_glass.dart';
 import '../l10n/l10n.dart';
 import '../../features/auth/presentation/welcome_screen.dart';
 import '../../features/achievements/achievements_screen.dart';
 import '../../features/avatar/presentation/avatar_studio_screen.dart';
 import '../../features/notifications/notification_settings_screen.dart';
 import '../../features/settings/account_screen.dart';
+import '../../features/settings/appearance_screen.dart';
 import '../../features/settings/language_screen.dart';
 import '../../features/help/help_screens.dart';
 import '../../features/verification/verification_screen.dart';
@@ -55,6 +58,7 @@ abstract final class Routes {
   static const home = '/';
   static const onboardingPrefix = '/onboarding';
   static String onboarding(String step) => '$onboardingPrefix/$step';
+
   /// S15 Avatar Studio (also opened from onboarding S03's Customize).
   static const avatarStudio = '/me/avatar';
   static const profile = '/profile';
@@ -80,12 +84,7 @@ class PendingLink {
 }
 
 /// The redirect, separate so it can be tested without widgets.
-String? redirectFor({
-  required LaunchStatus launch,
-  required Session session,
-  required String location,
-  PendingLink? pending,
-}) {
+String? redirectFor({required LaunchStatus launch, required Session session, required String location, PendingLink? pending}) {
   final result = _redirect(launch: launch, session: session, location: location);
   if (pending == null) return result;
   // Remember a share link the person could not open yet; open it once they are in.
@@ -117,7 +116,9 @@ String? _redirect({required LaunchStatus launch, required Session session, requi
       final user = session.user!;
       const entry = {Routes.launch, Routes.maintenance, Routes.update, Routes.welcome};
       if (entry.contains(location)) return startRoute(user);
-      final onboardingStep = location.startsWith('${Routes.onboardingPrefix}/') ? location.substring(Routes.onboardingPrefix.length + 1) : null;
+      final onboardingStep = location.startsWith('${Routes.onboardingPrefix}/')
+          ? location.substring(Routes.onboardingPrefix.length + 1)
+          : null;
       if (onboardingStep != null) {
         // Done: only the notifications screen that ends onboarding is left (and the vibe screen while it
         // moves on to it); Home otherwise.
@@ -152,80 +153,245 @@ final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     initialLocation: Routes.launch,
     refreshListenable: Listenable.merge([launch, session]),
-    redirect: (_, state) => redirectFor(
-      launch: launch.value,
-      session: session.value,
-      location: state.matchedLocation,
-      pending: pending,
-    ),
+    redirect: (_, state) => redirectFor(launch: launch.value, session: session.value, location: state.matchedLocation, pending: pending),
     routes: [
-      GoRoute(path: Routes.launch, builder: (_, _) => const VibraLoadingScreen()),
-      GoRoute(path: Routes.maintenance, builder: (_, _) => const MaintenanceScreen()),
-      GoRoute(path: Routes.update, builder: (_, _) => const ForceUpdateScreen()),
-      GoRoute(path: Routes.welcome, builder: (_, _) => const WelcomeScreen()),
+      GoRoute(
+        path: Routes.launch,
+        builder: (_, _) => NavBarBackdrop(child: const VibraLoadingScreen()),
+      ),
+      GoRoute(
+        path: Routes.maintenance,
+        builder: (_, _) => NavBarBackdrop(child: const MaintenanceScreen()),
+      ),
+      GoRoute(
+        path: Routes.update,
+        builder: (_, _) => NavBarBackdrop(child: const ForceUpdateScreen()),
+      ),
+      GoRoute(
+        path: Routes.welcome,
+        builder: (_, _) => NavBarBackdrop(child: const WelcomeScreen()),
+      ),
       // Draft mode when opened with an avatar (onboarding S03's Customize): Save returns it.
       GoRoute(
         path: Routes.avatarStudio,
-        builder: (_, state) => AvatarStudioScreen(initial: state.extra is AvatarConfig ? state.extra! as AvatarConfig : null),
+        builder: (_, state) =>
+            NavBarBackdrop(child: AvatarStudioScreen(initial: state.extra is AvatarConfig ? state.extra! as AvatarConfig : null)),
       ),
       // Home (S06) arrives with the tab shell (D-04); until then dev builds open the component gallery
       // and other builds My profile.
-      GoRoute(path: Routes.home, builder: (_, _) => const HomeShell()),
-      GoRoute(path: Routes.profile, builder: (_, _) => const MyProfileScreen()),
-      GoRoute(path: '/requests', builder: (_, _) => const RequestsScreen()),
+      GoRoute(
+        path: Routes.home,
+        builder: (_, _) => NavBarBackdrop(child: const HomeShell()),
+      ),
+      GoRoute(
+        path: Routes.profile,
+        builder: (_, _) => NavBarBackdrop(child: const MyProfileScreen()),
+      ),
+      GoRoute(
+        path: '/requests',
+        builder: (_, _) => NavBarBackdrop(child: const RequestsScreen()),
+      ),
       GoRoute(
         path: '/match/:mode',
-        builder: (_, state) => MatchScreen(mode: state.pathParameters['mode'] == 'tags' ? MatchMode.tags : MatchMode.vibe),
+        builder: (_, state) =>
+            NavBarBackdrop(child: MatchScreen(mode: state.pathParameters['mode'] == 'tags' ? MatchMode.tags : MatchMode.vibe)),
       ),
-      GoRoute(path: '/chats/:id', builder: (_, state) => ConversationScreen(chatId: state.pathParameters['id']!)),
-      GoRoute(path: createPostRoute, builder: (_, _) => const CreatePostScreen()),
-      GoRoute(path: '/posts/:id', builder: (_, state) => PostDetailScreen(postId: state.pathParameters['id']!)),
+      GoRoute(
+        path: '/chats/:id',
+        builder: (_, state) => NavBarBackdrop(child: ConversationScreen(chatId: state.pathParameters['id']!)),
+      ),
+      GoRoute(
+        path: createPostRoute,
+        builder: (_, _) => NavBarBackdrop(child: const CreatePostScreen()),
+      ),
+      GoRoute(
+        path: '/posts/:id',
+        builder: (_, state) => NavBarBackdrop(child: PostDetailScreen(postId: state.pathParameters['id']!)),
+      ),
       GoRoute(
         path: '/hashtags/:tag',
-        builder: (context, state) => PostListScreen(
-          source: HashtagSource(state.pathParameters['tag']!),
-          title: '#${state.pathParameters['tag']}',
-          emptyText: 'hashtag-none',
+        builder: (context, state) => NavBarBackdrop(
+          child: PostListScreen(
+            source: HashtagSource(state.pathParameters['tag']!),
+            title: '#${state.pathParameters['tag']}',
+            emptyText: 'hashtag-none',
+          ),
         ),
       ),
       GoRoute(
         path: savedRoute,
-        builder: (context, _) => PostListScreen(source: const SavedSource(), title: context.t('saved.title'), emptyText: 'saved-none'),
+        builder: (context, _) => NavBarBackdrop(
+          child: PostListScreen(source: const SavedSource(), title: context.t('saved.title'), emptyText: 'saved-none'),
+        ),
       ),
       // S07: from lists by ID, from share links (vibra.app/u/{username}) by username.
-      GoRoute(path: '/users/:id', builder: (_, state) => UserProfileScreen(userId: state.pathParameters['id'], via: state.uri.queryParameters['via'])),
-      GoRoute(path: '/users/:id/followers', builder: (_, state) => FollowsScreen(userId: state.pathParameters['id']!, kind: FollowListKind.followers)),
-      GoRoute(path: '/users/:id/following', builder: (_, state) => FollowsScreen(userId: state.pathParameters['id']!, kind: FollowListKind.following)),
-      GoRoute(path: '/u/:handle', builder: (_, state) => UserProfileScreen(handle: state.pathParameters['handle'])),
-      GoRoute(path: notificationsRoute, builder: (_, _) => const NotificationsScreen()),
-      GoRoute(path: notificationSettingsRoute, builder: (_, _) => const NotificationSettingsScreen()),
-      GoRoute(path: settingsRoute, builder: (_, _) => const SettingsScreen()),
-      GoRoute(path: privacyRoute, builder: (_, _) => const PrivacyScreen()),
-      GoRoute(path: blockListRoute, builder: (_, _) => const BlockListScreen()),
-      GoRoute(path: accountRoute, builder: (_, _) => const AccountScreen()),
-      GoRoute(path: verificationRoute, builder: (_, _) => const VerificationScreen()),
-      GoRoute(path: helpRoute, builder: (_, _) => const HelpScreen()),
-      GoRoute(path: languageRoute, builder: (_, _) => const LanguageScreen()),
-      GoRoute(path: contactRoute, builder: (_, _) => const ContactScreen()),
-      GoRoute(path: ticketsRoute, builder: (_, _) => const TicketsScreen()),
-      GoRoute(path: '/help/tickets/:id', builder: (_, s) => TicketScreen(id: s.pathParameters['id']!)),
-      GoRoute(path: '/help/articles/:id', builder: (_, s) => ArticleScreen(id: int.parse(s.pathParameters['id']!))),
-      GoRoute(path: '/pages/:key', builder: (_, s) => PageScreen(pageKey: s.pathParameters['key']!)),
-      GoRoute(path: achievementsRoute, builder: (_, _) => const AchievementsScreen()),
-      GoRoute(path: '/profile/visitors', builder: (_, _) => const VisitorsScreen(kind: VisitsKind.viewedMe)),
-      GoRoute(path: '/profile/views', builder: (_, _) => const VisitorsScreen(kind: VisitsKind.myViews)),
-      GoRoute(path: '/profile/edit', builder: (_, _) => const EditProfileScreen()),
-      GoRoute(path: '/profile/tags', builder: (_, _) => const MyTagsScreen()),
-      GoRoute(path: '/profile/tags/:category', builder: (_, state) => CategoryTagsScreen(categoryKey: state.pathParameters['category']!)),
+      GoRoute(
+        path: '/users/:id',
+        builder: (_, state) => NavBarBackdrop(
+          child: UserProfileScreen(userId: state.pathParameters['id'], via: state.uri.queryParameters['via']),
+        ),
+      ),
+      GoRoute(
+        path: '/users/:id/posts',
+        builder: (context, state) => NavBarBackdrop(
+          child: PostListScreen(
+            source: UserPostsSource(state.pathParameters['id']!),
+            title: context.t('userProfile.posts'),
+            emptyText: 'userposts-none',
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/users/:id/followers',
+        builder: (_, state) => NavBarBackdrop(
+          child: FollowsScreen(userId: state.pathParameters['id']!, kind: FollowListKind.followers),
+        ),
+      ),
+      GoRoute(
+        path: '/users/:id/following',
+        builder: (_, state) => NavBarBackdrop(
+          child: FollowsScreen(userId: state.pathParameters['id']!, kind: FollowListKind.following),
+        ),
+      ),
+      GoRoute(
+        path: '/u/:handle',
+        builder: (_, state) => NavBarBackdrop(child: UserProfileScreen(handle: state.pathParameters['handle'])),
+      ),
+      GoRoute(
+        path: notificationsRoute,
+        builder: (_, _) => NavBarBackdrop(child: const NotificationsScreen()),
+      ),
+      GoRoute(
+        path: notificationSettingsRoute,
+        builder: (_, _) => NavBarBackdrop(child: const NotificationSettingsScreen()),
+      ),
+      GoRoute(
+        path: settingsRoute,
+        builder: (_, _) => NavBarBackdrop(child: const SettingsScreen()),
+      ),
+      GoRoute(
+        path: privacyRoute,
+        builder: (_, _) => NavBarBackdrop(child: const PrivacyScreen()),
+      ),
+      GoRoute(
+        path: blockListRoute,
+        builder: (_, _) => NavBarBackdrop(child: const BlockListScreen()),
+      ),
+      GoRoute(
+        path: accountRoute,
+        builder: (_, _) => NavBarBackdrop(child: const AccountScreen()),
+      ),
+      GoRoute(
+        path: verificationRoute,
+        builder: (_, _) => NavBarBackdrop(child: const VerificationScreen()),
+      ),
+      GoRoute(
+        path: helpRoute,
+        builder: (_, _) => NavBarBackdrop(child: const HelpScreen()),
+      ),
+      GoRoute(
+        path: languageRoute,
+        builder: (_, _) => NavBarBackdrop(child: const LanguageScreen()),
+      ),
+      GoRoute(
+        path: appearanceRoute,
+        builder: (_, _) => NavBarBackdrop(child: const AppearanceScreen()),
+      ),
+      GoRoute(
+        path: contactRoute,
+        builder: (_, _) => NavBarBackdrop(child: const ContactScreen()),
+      ),
+      GoRoute(
+        path: ticketsRoute,
+        builder: (_, _) => NavBarBackdrop(child: const TicketsScreen()),
+      ),
+      GoRoute(
+        path: '/help/tickets/:id',
+        builder: (_, s) => NavBarBackdrop(child: TicketScreen(id: s.pathParameters['id']!)),
+      ),
+      GoRoute(
+        path: '/help/articles/:id',
+        builder: (_, s) => NavBarBackdrop(child: ArticleScreen(id: int.parse(s.pathParameters['id']!))),
+      ),
+      GoRoute(
+        path: '/pages/:key',
+        builder: (_, s) => NavBarBackdrop(child: PageScreen(pageKey: s.pathParameters['key']!)),
+      ),
+      GoRoute(
+        path: achievementsRoute,
+        builder: (_, _) => NavBarBackdrop(child: const AchievementsScreen()),
+      ),
+      GoRoute(
+        path: '/profile/visitors',
+        builder: (_, _) => NavBarBackdrop(child: const VisitorsScreen(kind: VisitsKind.viewedMe)),
+      ),
+      GoRoute(
+        path: '/profile/views',
+        builder: (_, _) => NavBarBackdrop(child: const VisitorsScreen(kind: VisitsKind.myViews)),
+      ),
+      GoRoute(
+        path: '/profile/edit',
+        builder: (_, _) => NavBarBackdrop(child: const EditProfileScreen()),
+      ),
+      GoRoute(
+        path: '/profile/tags',
+        builder: (_, _) => NavBarBackdrop(child: const MyTagsScreen()),
+      ),
+      GoRoute(
+        path: '/profile/tags/:category',
+        builder: (_, state) => NavBarBackdrop(child: CategoryTagsScreen(categoryKey: state.pathParameters['category']!)),
+      ),
+      // Onboarding steps slide in softly from the right and fade (one flow, not separate screens).
       GoRoute(
         path: '${Routes.onboardingPrefix}/:step',
-        builder: (_, state) => OnboardingPage(step: state.pathParameters['step']!),
+        // On iPhone the steps use the standard slide, so they can be swiped back like any screen.
+        pageBuilder: (context, state) => isApple(context)
+            ? MaterialPage<void>(
+                key: state.pageKey,
+                child: OnboardingPage(step: state.pathParameters['step']!),
+              )
+            : CustomTransitionPage(
+                key: state.pageKey,
+                transitionDuration: const Duration(milliseconds: 420),
+                reverseTransitionDuration: const Duration(milliseconds: 300),
+                child: NavBarBackdrop(child: OnboardingPage(step: state.pathParameters['step']!)),
+                transitionsBuilder: (_, animation, _, child) {
+                  final t = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
+                  return FadeTransition(
+                    opacity: t,
+                    child: SlideTransition(
+                      position: t.drive(Tween(begin: const Offset(.12, 0), end: Offset.zero)),
+                      child: child,
+                    ),
+                  );
+                },
+              ),
       ),
-      if (isDev) GoRoute(path: Routes.devMedia, builder: (_, _) => const MediaUploadTestScreen()),
-      if (isDev) GoRoute(path: Routes.devPush, builder: (_, _) => const PushTestScreen()),
-      if (isDev) GoRoute(path: Routes.devSession, builder: (_, _) => const SessionTestScreen()),
-      if (isDev) GoRoute(path: Routes.devGallery, builder: (_, _) => const ComponentGallery()),
-      if (isDev) GoRoute(path: Routes.devLocation, builder: (_, _) => const LocationTestScreen()),
+      if (isDev)
+        GoRoute(
+          path: Routes.devMedia,
+          builder: (_, _) => NavBarBackdrop(child: const MediaUploadTestScreen()),
+        ),
+      if (isDev)
+        GoRoute(
+          path: Routes.devPush,
+          builder: (_, _) => NavBarBackdrop(child: const PushTestScreen()),
+        ),
+      if (isDev)
+        GoRoute(
+          path: Routes.devSession,
+          builder: (_, _) => NavBarBackdrop(child: const SessionTestScreen()),
+        ),
+      if (isDev)
+        GoRoute(
+          path: Routes.devGallery,
+          builder: (_, _) => NavBarBackdrop(child: const ComponentGallery()),
+        ),
+      if (isDev)
+        GoRoute(
+          path: Routes.devLocation,
+          builder: (_, _) => NavBarBackdrop(child: const LocationTestScreen()),
+        ),
     ],
   );
 });

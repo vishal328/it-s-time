@@ -36,12 +36,24 @@ class _GateScreen extends ConsumerWidget {
                 child: Center(child: VIcon(icon, size: 44, color: c.onPrimary)),
               ),
               const SizedBox(height: 24),
-              Text(title, textAlign: TextAlign.center, style: VibraType.titleMedium.copyWith(color: c.ink)),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: VibraType.titleMedium.copyWith(color: c.ink),
+              ),
               const SizedBox(height: 10),
-              Text(body, textAlign: TextAlign.center, style: VibraType.body.copyWith(color: c.muted)),
+              Text(
+                body,
+                textAlign: TextAlign.center,
+                style: VibraType.body.copyWith(color: c.muted),
+              ),
               if (detail != null) ...[
                 const SizedBox(height: 14),
-                Text(detail!, textAlign: TextAlign.center, style: VibraType.caption.copyWith(color: c.subtle)),
+                Text(
+                  detail!,
+                  textAlign: TextAlign.center,
+                  style: VibraType.caption.copyWith(color: c.subtle),
+                ),
               ],
               const Spacer(),
               VibraButton(
@@ -85,10 +97,7 @@ class ForceUpdateScreen extends ConsumerWidget {
       icon: VIcons.download,
       title: context.t('update.title'),
       body: '${context.t('update.body')}\n\n${context.t(ios ? 'update.ios' : 'update.android')}',
-      detail: context.t('update.versions', {
-        'current': state.installedVersion ?? '?',
-        'minimum': state.minimumVersion ?? '?',
-      }),
+      detail: context.t('update.versions', {'current': state.installedVersion ?? '?', 'minimum': state.minimumVersion ?? '?'}),
     );
   }
 }

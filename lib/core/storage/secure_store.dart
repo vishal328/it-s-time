@@ -41,11 +41,8 @@ class AuthTokens {
 
 class StoredUser {
   const StoredUser({required this.id, required this.onboardingStep, this.displayName});
-  factory StoredUser.fromJson(Map<String, Object?> j) => StoredUser(
-    id: j['id']! as String,
-    onboardingStep: j['onboardingStep']! as String,
-    displayName: j['displayName'] as String?,
-  );
+  factory StoredUser.fromJson(Map<String, Object?> j) =>
+      StoredUser(id: j['id']! as String, onboardingStep: j['onboardingStep']! as String, displayName: j['displayName'] as String?);
   final String id;
 
   /// details, avatar, tags, vibe or done (the server's onboarding steps).

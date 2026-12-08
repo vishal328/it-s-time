@@ -1,5 +1,7 @@
 // The prototype's obShell(): round back button, "n/4" on the right, the 4-segment gradient progress
 // bar, the scrolling page (20 px sides) and the footer (.ob-foot: 14 20 32, buttons 10 apart).
+// Motion: the progress fills from the last step to this one, and the page's parts (title, fields,
+// chips) rise in one after another; under "reduce motion" everything simply shows.
 import 'package:flutter/material.dart';
 
 import '../../../core/api/api_client.dart';
@@ -36,7 +38,10 @@ class OnboardingShell extends StatelessWidget {
                 bottomPadding: 4,
                 trailing: step == null
                     ? null
-                    : Text(context.t('onboarding.step', {'n': '$step'}), style: VibraType.bodySmall.copyWith(color: c.muted, fontWeight: FontWeight.w700)),
+                    : Text(
+                        context.t('onboarding.step', {'n': '$step'}),
+                        style: VibraType.bodySmall.copyWith(color: c.muted, fontWeight: FontWeight.w700),
+                      ),
               )
             else
               const SizedBox(height: 50),
@@ -44,7 +49,13 @@ class OnboardingShell extends StatelessWidget {
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [...children, const SizedBox(height: 20)]),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final (i, child) in children.indexed) OnboardingReveal(index: i, child: child),
+                    const SizedBox(height: 20),
+                  ],
+                ),
               ),
             ),
             Container(
@@ -64,7 +75,8 @@ class OnboardingShell extends StatelessWidget {
   }
 }
 
-/// .progress: 4 bars, 6 px apart, 5 px tall, radius 3; done ones use the brand gradient.
+/// .progress: 4 bars, 6 px apart, 5 px tall, radius 3; done ones use the brand gradient. On a new step
+/// the newest bar fills from left to right.
 class _Progress extends StatelessWidget {
   const _Progress({required this.step});
   final int step;
@@ -72,29 +84,61 @@ class _Progress extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final animate = !MediaQuery.disableAnimationsOf(context);
     return Semantics(
       label: context.t('onboarding.step', {'n': '$step'}),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
-        child: Row(
-          children: [
-            for (var i = 1; i <= 4; i++) ...[
-              if (i > 1) const SizedBox(width: 6),
-              Expanded(
-                child: Container(
-                  key: Key('progress-$i-${i <= step ? 'on' : 'off'}'),
-                  height: 5,
-                  decoration: BoxDecoration(
-                    color: i <= step ? null : c.stepTrack,
-                    gradient: i <= step ? AppColors.gradient : null,
-                    borderRadius: BorderRadius.circular(3),
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: animate ? step - 1.0 : step.toDouble(), end: step.toDouble()),
+          duration: const Duration(milliseconds: 700),
+          curve: Curves.easeOutCubic,
+          builder: (_, v, _) => Row(
+            children: [
+              for (var i = 1; i <= 4; i++) ...[
+                if (i > 1) const SizedBox(width: 6),
+                Expanded(
+                  child: Container(
+                    key: Key('progress-$i-${i <= step ? 'on' : 'off'}'),
+                    height: 5,
+                    decoration: BoxDecoration(color: c.stepTrack, borderRadius: BorderRadius.circular(3)),
+                    alignment: Alignment.centerLeft,
+                    child: FractionallySizedBox(
+                      widthFactor: (v - (i - 1)).clamp(0.0, 1.0),
+                      child: Container(
+                        decoration: BoxDecoration(gradient: AppColors.gradient, borderRadius: BorderRadius.circular(3)),
+                      ),
+                    ),
                   ),
                 ),
-              ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
+    );
+  }
+}
+
+/// One part of an onboarding page, rising and fading in 70 ms after the one before it.
+class OnboardingReveal extends StatelessWidget {
+  const OnboardingReveal({super.key, required this.index, required this.child});
+  final int index;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) return child;
+    final delay = (index * 70).clamp(0, 560);
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: Duration(milliseconds: 520 + delay),
+      curve: Interval(delay / (520 + delay), 1, curve: Curves.easeOutCubic),
+      builder: (_, t, child) => Opacity(
+        opacity: t,
+        child: Transform.translate(offset: Offset(0, 18 * (1 - t)), child: child),
+      ),
+      child: child,
     );
   }
 }
@@ -117,7 +161,13 @@ class OnboardingTitle extends StatelessWidget {
         if (icon == null)
           Text(title, style: VibraType.onboardingTitle.copyWith(color: c.ink))
         else
-          IconText(icon!, title, trailing: true, style: VibraType.onboardingTitle.copyWith(color: c.ink), iconColor: c.primary),
+          IconText(
+            icon!,
+            title,
+            trailing: true,
+            style: VibraType.onboardingTitle.copyWith(color: c.ink),
+            iconColor: c.primary,
+          ),
         const SizedBox(height: 6),
         Text(subtitle, style: VibraType.bodyLarge.copyWith(color: c.muted)),
       ],

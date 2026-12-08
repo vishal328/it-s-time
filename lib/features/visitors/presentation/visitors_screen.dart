@@ -35,7 +35,12 @@ class VisitorsScreen extends ConsumerWidget {
     if (s == null) {
       body = Center(
         child: async.hasError
-            ? VibraButton(label: context.t('common.retry'), variant: VibraButtonVariant.ghost, expand: false, onPressed: () => ref.invalidate(visitsProvider(kind)))
+            ? VibraButton(
+                label: context.t('common.retry'),
+                variant: VibraButtonVariant.ghost,
+                expand: false,
+                onPressed: () => ref.invalidate(visitsProvider(kind)),
+              )
             : const VibraLoader(),
       );
     } else {
@@ -84,7 +89,11 @@ class VisitorsScreen extends ConsumerWidget {
                     ],
                   ),
                 ),
-              if (s.loadingMore) const Padding(padding: EdgeInsets.all(16), child: Center(child: VibraLoader())),
+              if (s.loadingMore)
+                const Padding(
+                  padding: EdgeInsets.all(16),
+                  child: Center(child: VibraLoader()),
+                ),
               if (s.moreError)
                 Padding(
                   padding: const EdgeInsets.all(16),
@@ -158,7 +167,10 @@ class _VisitRow extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  Text(line, style: VibraType.bodySmall.copyWith(color: c.muted, fontWeight: FontWeight.w500)),
+                  Text(
+                    line,
+                    style: VibraType.bodySmall.copyWith(color: c.muted, fontWeight: FontWeight.w500),
+                  ),
                 ],
               ),
             ),

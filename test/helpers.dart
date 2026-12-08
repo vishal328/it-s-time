@@ -23,8 +23,13 @@ import 'package:vibra_app/features/auth/presentation/welcome_screen.dart';
 
 import 'fake_realtime.dart';
 
-const devEnv = Env(flavor: Flavor.dev, apiBaseUrl: 'https://vibra-dev.ngrok-free.app/api/v1', wsUrl: 'wss://vibra-dev.ngrok-free.app', sentryDsn: '');
-const prodEnv = Env(flavor: Flavor.prod, apiBaseUrl: 'https://api.vibra.app/api/v1', wsUrl: 'wss://api.vibra.app', sentryDsn: '');
+const devEnv = Env(
+  isDev: true,
+  apiBaseUrl: 'https://vibra-dev.ngrok-free.app/api/v1',
+  wsUrl: 'wss://vibra-dev.ngrok-free.app',
+  sentryDsn: '',
+);
+const prodEnv = Env(isDev: false, apiBaseUrl: 'https://api.vibra.app/api/v1', wsUrl: 'wss://api.vibra.app', sentryDsn: '');
 
 class FakeResponse {
   const FakeResponse(this.status, [this.body, this.headers = const {}]);
@@ -76,7 +81,12 @@ Map<String, Object?> publicConfig({
   'login': login,
   'minAppVersion': {'ios': minIos, 'android': minAndroid},
   'maintenance': {'enabled': maintenance, 'message': message},
-  'uploads': {'imageMaxBytes': 307200, 'imageMaxDimension': 1600, 'imageFormats': ['webp'], 'voiceMaxSeconds': 60},
+  'uploads': {
+    'imageMaxBytes': 307200,
+    'imageMaxDimension': 1600,
+    'imageFormats': ['webp'],
+    'voiceMaxSeconds': 60,
+  },
   'onboarding': {
     'minAge': 18,
     'minTags': 0,
@@ -142,16 +152,22 @@ Future<({FakeAdapter adapter, AppDatabase db, ProviderContainer container, FakeR
   Future<bool> Function(Uri)? linkOpener,
   FakeRealtimeTransport? realtime,
   LocationSource? location,
+
   /// Answers GET /discover and /discover/count (D-04); by default an empty list.
   FakeResponse Function(RequestOptions)? discover,
+
   /// Answers /chats, /requests and chat calls (C-03); by default no chats and no requests.
   FakeResponse Function(RequestOptions)? chats,
+
   /// Answers /feed/*, /posts and /users/{id}/posts (E-04); by default empty pages.
   FakeResponse Function(RequestOptions)? posts,
+
   /// Answers /notifications (S-05); by default none and nothing unread.
   FakeResponse Function(RequestOptions)? notifications,
+
   /// Answers GET /me/achievements (E-08); by default no badges.
   FakeResponse Function(RequestOptions)? achievements,
+
   /// Any other provider overrides a test needs.
   List<Override> overrides = const [],
 }) async {
@@ -183,7 +199,9 @@ Future<({FakeAdapter adapter, AppDatabase db, ProviderContainer container, FakeR
     }
     if (o.path.contains('/discover')) {
       return discover?.call(o) ??
-          (isPath(o, 'discover/count') ? const FakeResponse(200, {'count': 0}) : const FakeResponse(200, {'items': [], 'nextCursor': null, 'count': 0}));
+          (isPath(o, 'discover/count')
+              ? const FakeResponse(200, {'count': 0})
+              : const FakeResponse(200, {'items': [], 'nextCursor': null, 'count': 0}));
     }
     return server(o);
   });

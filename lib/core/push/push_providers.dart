@@ -4,6 +4,7 @@ import '../auth/session.dart';
 import '../providers.dart';
 import '../router/router.dart';
 import '../ui/vibra_toast.dart';
+import '../../features/home/live_sync.dart';
 import 'push_backend.dart';
 import 'push_service.dart';
 
@@ -42,6 +43,8 @@ final pushServiceProvider = Provider<PushService>((ref) {
       final context = router.routerDelegate.navigatorKey.currentContext;
       final text = m.title ?? m.body;
       if (context != null && text != null) VibraToast.show(context, text);
+      // The bell, and what the push is about (a follow, a visitor, a like...), follow at once.
+      ref.read(liveSyncProvider).onPush(m.data);
     },
   );
   // After every sign-in: this device and its FCM token for the new account (F-10).

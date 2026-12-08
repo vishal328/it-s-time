@@ -49,11 +49,9 @@ ios/config/*/GoogleService-Info.plist
 *.p12
 **/xcuserdata/
 
-# --- Environment (only the examples are committed) ---
+# --- Environment ---
 .env
 .env.*
-env/*.json
-!env/*.example.json
 
 # --- Generated code (tool/sync_api.sh and build_runner recreate it) ---
 *.g.dart

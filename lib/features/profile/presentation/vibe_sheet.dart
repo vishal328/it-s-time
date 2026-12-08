@@ -1,5 +1,7 @@
 // The vibe sheet (prototype vibeSheet()): "Set your vibe", visible for N hours, the config's vibes
 // in 2 columns, and Remove vibe when one is set.
+import '../../../core/ui/vibe_icon.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -24,17 +26,19 @@ Future<void> showVibeSheet(BuildContext context, WidgetRef ref, {String? current
       final c = sheet.colors;
       Future<void> pick(String? key, String? emoji, String? label) async {
         Navigator.of(sheet).pop();
-        await ref.read(meProvider.notifier).setVibe(
-          key,
-          vibe: key == null
-              ? null
-              : {
-                  'key': key,
-                  'emoji': emoji,
-                  'label': label,
-                  'expiresAt': DateTime.now().toUtc().add(Duration(hours: hours)).toIso8601String(),
-                },
-        );
+        await ref
+            .read(meProvider.notifier)
+            .setVibe(
+              key,
+              vibe: key == null
+                  ? null
+                  : {
+                      'key': key,
+                      'emoji': emoji,
+                      'label': label,
+                      'expiresAt': DateTime.now().toUtc().add(Duration(hours: hours)).toIso8601String(),
+                    },
+            );
         if (context.mounted && label != null) VibraToast.show(context, context.t('profile.vibe.set', {'vibe': label}));
       }
 
@@ -72,9 +76,14 @@ Future<void> showVibeSheet(BuildContext context, WidgetRef ref, {String? current
                                       ),
                                       child: Row(
                                         children: [
-                                          Text(v.emoji, style: VibraType.titleMedium),
+                                          VibeGlyph(vibeKey: v.key, emoji: v.emoji, size: 22),
                                           const SizedBox(width: 6),
-                                          Expanded(child: Text(label, style: VibraType.bodyStrong.copyWith(color: c.ink, fontWeight: FontWeight.w800))),
+                                          Expanded(
+                                            child: Text(
+                                              label,
+                                              style: VibraType.bodyStrong.copyWith(color: c.ink, fontWeight: FontWeight.w800),
+                                            ),
+                                          ),
                                         ],
                                       ),
                                     ),

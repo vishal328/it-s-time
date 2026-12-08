@@ -1,36 +1,50 @@
-// Build-time settings from --dart-define-from-file=env/<flavor>.json.
-enum Flavor { dev, staging, prod }
+// App settings. One build for everyone: debug builds (flutter run) add the developer tools,
+// release builds (flutter build ... --release) leave them out.
+import 'package:flutter/foundation.dart';
+
+/// The reserved ngrok domain of the local API (NGROK_DOMAIN in Vibra_Backend/.env).
+const _localApi = 'https://cheddar-reunite-bakery.ngrok-free.dev';
+const _localWs = 'wss://cheddar-reunite-bakery.ngrok-free.dev';
 
 class Env {
   const Env({
-    required this.flavor,
+    required this.isDev,
     required this.apiBaseUrl,
     required this.wsUrl,
     required this.sentryDsn,
     this.firebase,
     this.google = const GoogleEnv(),
-    this.appleServicesId = '',
   });
 
-  factory Env.fromEnvironment() {
-    const flavor = String.fromEnvironment('FLAVOR', defaultValue: 'dev');
-    return Env(
-      flavor: Flavor.values.firstWhere((f) => f.name == flavor, orElse: () => Flavor.dev),
-      apiBaseUrl: const String.fromEnvironment('API_BASE_URL'),
-      wsUrl: const String.fromEnvironment('WS_URL'),
-      sentryDsn: const String.fromEnvironment('SENTRY_DSN'),
-      firebase: FirebaseEnv.fromEnvironment(),
-      google: const GoogleEnv(
-        webClientId: String.fromEnvironment('GOOGLE_WEB_CLIENT_ID'),
-        iosClientId: String.fromEnvironment('GOOGLE_IOS_CLIENT_ID'),
-      ),
-      appleServicesId: const String.fromEnvironment('APPLE_SERVICES_ID'),
-    );
-  }
+  /// Release builds use the production API (Vibra_Backend on api-vibra.zgram.org); debug builds
+  /// (flutter run) use the local API through its ngrok URL (pnpm dev + pnpm dev:tunnel in
+  /// Vibra_Backend).
+  static const app = Env(
+    isDev: kDevBuild,
+    apiBaseUrl: kDevBuild ? '$_localApi/api/v1' : 'https://api-vibra.zgram.org/api/v1',
+    wsUrl: kDevBuild ? _localWs : 'wss://api-vibra.zgram.org',
+    sentryDsn: '',
+    firebase: FirebaseEnv(
+      projectId: 'vibra-412b3',
+      senderId: '562132849570',
+      storageBucket: 'vibra-412b3.firebasestorage.app',
+      androidAppId: '1:562132849570:android:23b49f08460384cf5798fb',
+      androidApiKey: 'AIzaSyCChh7yPmqhjb-vxvqwll4w_Iv8F-l0l_Y',
+      iosAppId: '1:562132849570:ios:e1df3c17168b026f5798fb',
+      iosApiKey: 'AIzaSyCWy8tS3bC1DAnxCk0ah_ltc6xa102ARj8',
+      iosBundleId: 'com.vibra.social',
+    ),
+    google: GoogleEnv(
+      webClientId: '562132849570-7a7j5b35331eso81ocb7p9o4qd7fk3ul.apps.googleusercontent.com',
+      // Its reversed form is also the Google URL scheme in ios/Runner/Info.plist: change both together.
+      iosClientId: '562132849570-m1m9k5p1l6tdcomfojctjq2i8coesamb.apps.googleusercontent.com',
+    ),
+  );
 
-  final Flavor flavor;
+  /// Debug build: developer screens, email login, local ws:// allowed.
+  final bool isDev;
 
-  /// Base of every API call, ending in /api/v1 (the ngrok domain in dev).
+  /// Base of every API call, ending in /api/v1.
   final String apiBaseUrl;
 
   /// Socket.IO server (D-01).
@@ -39,21 +53,17 @@ class Env {
   /// Empty: Sentry is off.
   final String sentryDsn;
 
-  /// Null when the env file has no Firebase app: push is off (CI, developers without Firebase).
+  /// Null: push is off.
   final FirebaseEnv? firebase;
 
-  /// Google Sign-In client IDs (Google Cloud console > Credentials). Not secrets.
+  /// Google Sign-In client IDs (from the Firebase app files: google-services.json / GoogleService-Info.plist).
+  /// The account picker uses them; Firebase Authentication then signs in. Not secrets.
   final GoogleEnv google;
-
-  /// Sign in with Apple on Android: the Services ID whose return URL is `<API>/auth/apple/callback`.
-  final String appleServicesId;
-
-  bool get isDev => flavor == Flavor.dev;
 }
 
-/// True only in a dev-flavor build. A compile-time constant, so code behind `if (kDevBuild)` (the email
-/// login) is left out of staging and production builds entirely.
-const bool kDevBuild = String.fromEnvironment('FLAVOR', defaultValue: 'dev') == 'dev';
+/// True only in a debug build. A compile-time constant, so code behind `if (kDevBuild)` (the email
+/// login) is left out of release builds entirely.
+const bool kDevBuild = kDebugMode;
 
 class GoogleEnv {
   const GoogleEnv({this.webClientId = '', this.iosClientId = ''});
@@ -61,11 +71,11 @@ class GoogleEnv {
   /// The Web client ID: Google puts it in the ID token's audience, which the server checks.
   final String webClientId;
 
-  /// The iOS client ID (iOS only). Its reversed form is the app's URL scheme (added at build time).
+  /// The iOS client ID (iOS only). Its reversed form is the app's URL scheme (ios/Runner/Info.plist).
   final String iosClientId;
 }
 
-/// The Firebase app of this flavor (Firebase console > Project settings > Your apps). Not secrets.
+/// The Firebase app (Firebase console > Project settings > Your apps). Not secrets.
 class FirebaseEnv {
   const FirebaseEnv({
     required this.projectId,
@@ -77,21 +87,6 @@ class FirebaseEnv {
     required this.iosApiKey,
     required this.iosBundleId,
   });
-
-  static FirebaseEnv? fromEnvironment() {
-    const projectId = String.fromEnvironment('FIREBASE_PROJECT_ID');
-    if (projectId.isEmpty) return null;
-    return const FirebaseEnv(
-      projectId: projectId,
-      senderId: String.fromEnvironment('FIREBASE_SENDER_ID'),
-      storageBucket: String.fromEnvironment('FIREBASE_STORAGE_BUCKET'),
-      androidAppId: String.fromEnvironment('FIREBASE_ANDROID_APP_ID'),
-      androidApiKey: String.fromEnvironment('FIREBASE_ANDROID_API_KEY'),
-      iosAppId: String.fromEnvironment('FIREBASE_IOS_APP_ID'),
-      iosApiKey: String.fromEnvironment('FIREBASE_IOS_API_KEY'),
-      iosBundleId: String.fromEnvironment('FIREBASE_IOS_BUNDLE_ID'),
-    );
-  }
 
   final String projectId, senderId, storageBucket, androidAppId, androidApiKey, iosAppId, iosApiKey, iosBundleId;
 }

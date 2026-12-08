@@ -55,9 +55,15 @@ class SimpleMarkdown extends StatelessWidget {
               children: [
                 Padding(
                   padding: const EdgeInsets.only(top: 9, right: 10),
-                  child: Container(width: 5, height: 5, decoration: BoxDecoration(color: c.primary, shape: BoxShape.circle)),
+                  child: Container(
+                    width: 5,
+                    height: 5,
+                    decoration: BoxDecoration(color: c.primary, shape: BoxShape.circle),
+                  ),
                 ),
-                Expanded(child: Text(line.substring(2), style: VibraType.body.copyWith(color: c.chipText, height: 1.5))),
+                Expanded(
+                  child: Text(line.substring(2), style: VibraType.body.copyWith(color: c.chipText, height: 1.5)),
+                ),
               ],
             ),
           ),

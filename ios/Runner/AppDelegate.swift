@@ -14,6 +14,13 @@ import UniformTypeIdentifiers
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    // vibra/device: the phone's IANA time zone (e.g. Asia/Kolkata) for local-time pushes.
+    if let device = engineBridge.pluginRegistry.registrar(forPlugin: "VibraDevice") {
+      FlutterMethodChannel(name: "vibra/device", binaryMessenger: device.messenger()).setMethodCallHandler {
+        call, result in
+        call.method == "timezone" ? result(TimeZone.current.identifier) : result(FlutterMethodNotImplemented)
+      }
+    }
     // vibra/image: resize a photo and encode it as WebP under a size limit (lib/core/media).
     guard let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "VibraImage") else { return }
     let channel = FlutterMethodChannel(name: "vibra/image", binaryMessenger: registrar.messenger())

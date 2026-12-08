@@ -143,6 +143,21 @@ void main() {
     expect(r.server.calls.where((c) => c == 'POST /chats/$chatId/read').length, reads + 1);
   });
 
+  testWidgets('a burst of messages marks the chat read twice at most, not once per message', (tester) async {
+    final server = FakeChats();
+    server.messages[chatId] = [msg('5', 'mine', mine: true)];
+    final r = await openConversation(tester, server: server);
+    final socket = r.app.realtime.current!;
+    final reads = r.server.calls.where((c) => c == 'POST /chats/$chatId/read').length;
+    for (var i = 6; i < 12; i++) {
+      socket.push('message.new', msg('$i', 'hey $i'));
+    }
+    await settle(tester);
+    expect(find.text('hey 11'), findsOneWidget);
+    final now = r.server.calls.where((c) => c == 'POST /chats/$chatId/read').length;
+    expect(now - reads, inInclusiveRange(1, 2));
+  });
+
   testWidgets('request sent: the note, and the composer waits for them to accept', (tester) async {
     final server = FakeChats();
     server.details[chatId] = {...server.detailOf(chatId), 'status': 'request', 'canSend': false, 'waitingFor': 'REQUEST_PENDING'};
@@ -212,7 +227,8 @@ void main() {
                 {
                   'id': uid(201),
                   'handle': 'leela',
-                  'displayName': 'Leela', 'verified': false,
+                  'displayName': 'Leela',
+                  'verified': false,
                   'age': 24,
                   'gender': 'woman',
                   'country': null,

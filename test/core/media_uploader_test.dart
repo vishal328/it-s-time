@@ -135,7 +135,11 @@ void main() {
   test('a rejected confirm is reported', () async {
     final base = api.handler;
     api.handler = (req) => req.path.contains('confirm')
-        ? const FakeResponse(422, {'code': 'MEDIA_REJECTED', 'message': 'refused', 'details': {'reason': 'not_an_image'}})
+        ? const FakeResponse(422, {
+            'code': 'MEDIA_REJECTED',
+            'message': 'refused',
+            'details': {'reason': 'not_an_image'},
+          })
         : base(req);
     await expectLater(
       uploader.uploadBytes(Uint8List(51200), contentType: 'image/webp'),

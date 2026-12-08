@@ -18,9 +18,8 @@ The Vibra Flutter app (iOS and Android): friends and dating, 18+, avatar-only pr
 
 ```sh
 git clone <repo-url> vibra-app && cd vibra-app
-cp env/dev.example.json env/dev.json        # then set API_BASE_URL (see below)
 tool/sync_api.sh                            # contract + generated API client + Drift code
-flutter run --flavor dev --dart-define-from-file=env/dev.json
+flutter run
 ```
 
 `tool/sync_api.sh` copies `../vibra-server/contracts/openapi.json` (or `../vibra_server`), or
@@ -30,32 +29,29 @@ swagger_parser and build_runner. The generated client (`lib/core/api/generated/`
 files are not committed: run the script after cloning and after every server API change.
 `tool/sync_api.sh --codegen-only` regenerates from the committed contract (CI does this).
 
-## Flavors
+## Builds
 
-| Flavor  | App ID / bundle ID   | Name          | API                              |
-| ------- | -------------------- | ------------- | -------------------------------- |
-| dev     | `com.vibra.dev`      | Vibra Dev     | your ngrok domain                |
-| staging | `com.vibra.staging`  | Vibra Staging | `https://api-staging.vibra.app`  |
-| prod    | `com.vibra`          | Vibra         | `https://api.vibra.app`          |
-
-Always pass both the flavor and its env file:
+One app (`com.vibra.social`, name Vibra), no flavors or env files. The settings (API and Socket.IO URLs,
+Sentry DSN, Firebase app, sign-in client IDs) are constants in `Env.app`, `lib/core/env.dart`.
 
 ```sh
-flutter run --flavor dev --dart-define-from-file=env/dev.json
-flutter build appbundle --flavor prod --dart-define-from-file=env/prod.json
-flutter build ipa --flavor prod --dart-define-from-file=env/prod.json
+flutter run                          # debug: developer screens, email login, local http allowed
+flutter build appbundle --release --obfuscate --split-debug-info=build/symbols   # Play Store
+flutter build ipa --release --obfuscate --split-debug-info=build/symbols
+flutter build apk --release --split-per-abi                                        # side-loading
 ```
 
-`env/<flavor>.json` holds `FLAVOR`, `API_BASE_URL` (ending in `/api/v1`), `WS_URL`,
-`SENTRY_DSN` (empty = Sentry off), the `FIREBASE_*` app, and the sign-in client IDs
-(`GOOGLE_WEB_CLIENT_ID`, `GOOGLE_IOS_CLIENT_ID`, `APPLE_SERVICES_ID`, see Sign-in). Only
-`env/*.example.json` is committed.
+Size: ship the App Bundle to Play, so each phone downloads only its own CPU's code (a universal APK
+carries three). `--obfuscate --split-debug-info` strips symbol names from the Dart code; keep
+`build/symbols` for each release, because `flutter symbolize` needs it to read crash stack traces.
+Only the asset folders listed in `pubspec.yaml` are bundled.
 
-- HTTPS only: Android has cleartext traffic off; iOS has App Transport Security on. The dev flavor
-  alone may call `localhost` over HTTP (Android: `localhost`, `127.0.0.1`, `10.0.2.2`; iOS:
-  `Runner/Info-dev.plist`).
-- iOS flavors (build configurations, xcconfigs, schemes, `Info-dev.plist`) come from
-  `ruby tool/ios_flavors.rb`; run it again after changing `ios/Runner/Info.plist`.
+Release builds leave the developer tools out (`kDevBuild` is `kDebugMode`). Before a store release,
+point `apiBaseUrl` and `wsUrl` in `lib/core/env.dart` at the real server.
+
+- HTTPS only: Android has cleartext traffic off; iOS has App Transport Security on. Android debug
+  builds alone may call `localhost`, `127.0.0.1` and `10.0.2.2` over HTTP
+  (`android/app/src/debug/res/xml/network_security_config.xml`).
 - Release signing on Android: put `android/key.properties` (never committed) next to your upload
   keystore: `storeFile`, `storePassword`, `keyAlias`, `keyPassword`.
 
@@ -63,13 +59,13 @@ flutter build ipa --flavor prod --dart-define-from-file=env/prod.json
 
 1. In `vibra-server`: `pnpm dev`, then `pnpm dev:tunnel` (see its README; you get a fixed HTTPS
    domain such as `https://vibra-yourname.ngrok-free.app`).
-2. In `env/dev.json` set `API_BASE_URL` to `https://<your-domain>/api/v1` and `WS_URL` to
+2. In `lib/core/env.dart` set `apiBaseUrl` to `https://<your-domain>/api/v1` and `wsUrl` to
    `wss://<your-domain>`.
-3. `flutter run --flavor dev --dart-define-from-file=env/dev.json` with the phone connected. It
-   works on mobile data too. The dev flavor sends `ngrok-skip-browser-warning` on every request.
+3. `flutter run` with the phone connected. It works on mobile data too. The app sends
+   `ngrok-skip-browser-warning` on every request to an ngrok domain.
 
-Simulators and emulators can also reach the API on your machine directly:
-`API_BASE_URL=http://localhost:3000/api/v1`. On the Android emulator run
+The Android emulator can also reach the API on your machine directly in a debug build:
+`apiBaseUrl: 'http://localhost:3000/api/v1'`. Run
 `adb reverse tcp:3000 tcp:3000` first (or use `http://10.0.2.2:3000/api/v1`).
 
 ## Photo uploads
@@ -108,9 +104,9 @@ browser.
 
 | Method | Platforms | Setup |
 | --- | --- | --- |
-| Google | iOS, Android | Google Cloud console → Credentials: a **Web** client (its ID is `GOOGLE_WEB_CLIENT_ID` and goes in the admin's Google card too), an **iOS** client for the bundle ID (`GOOGLE_IOS_CLIENT_ID`; its reversed form becomes the URL scheme at build time, `tool/ios_google_url_scheme.sh`) and an **Android** client for `com.vibra` with your debug and release SHA-1 (`cd android && ./gradlew signingReport`). |
-| Apple | iOS native; Android through Apple's web page | Apple Developer: turn on Sign in with Apple for the App ID (the app's entitlement is in `ios/Runner/Runner.entitlements`). For Android create a **Services ID** (`APPLE_SERVICES_ID`) whose return URL is `<API>/api/v1/auth/apple/callback` (a public HTTPS domain: your ngrok domain in dev). Fill the admin's Apple card (team, key, Services ID, bundle ID, Android package). |
-| Email | dev flavor only | Switch on **Email login** in the admin's System page. The button and its sheet are behind the compile-time `kDevBuild` constant, so staging and production builds don't contain them; the server has no `/auth/dev-login` in production either. |
+| Google | iOS, Android | Google Cloud console → Credentials: a **Web** client (its ID is `webClientId` in `lib/core/env.dart` and goes in the admin's Google card too), an **iOS** client for the bundle ID (`iosClientId`; its reversed form is the URL scheme in `ios/Runner/Info.plist`: change both together) and an **Android** client for `com.vibra.social` with your debug and release SHA-1 (`cd android && ./gradlew signingReport`). |
+| Apple | iOS native; Android through Apple's web page | Apple Developer: turn on Sign in with Apple for the App ID (the app's entitlement is in `ios/Runner/Runner.entitlements`). For Android create a **Services ID** (`appleServicesId`) whose return URL is `<API>/api/v1/auth/apple/callback` (a public HTTPS domain: your ngrok domain in dev). Fill the admin's Apple card (team, key, Services ID, bundle ID, Android package). |
+| Email | debug builds only | Switch on **Email login** in the admin's System page. The button and its sheet are behind the compile-time `kDevBuild` constant, so release builds don't contain them; the server has no `/auth/dev-login` in production either. |
 
 Dev builds without onboarding screens yet (A-03+) open a **Session** screen for the onboarding step,
 with Sign out; the component gallery links to it too.
@@ -175,25 +171,20 @@ options show a lock until VIP exists. In dev builds open it from the Session scr
 
 ## Firebase
 
-Firebase config files are per developer and never committed:
-
-- Android: download `google-services.json` from the Firebase console (Project settings → your
-  Android app `com.vibra.dev` / `.staging` / `com.vibra`) into `android/app/src/<flavor>/`.
-- iOS: download `GoogleService-Info.plist` for each bundle ID into `ios/config/<flavor>/`.
-
-CI gets them from repository secrets (base64): `GOOGLE_SERVICES_JSON_DEV` and
-`GOOGLE_SERVICE_INFO_PLIST_DEV` (`base64 -i google-services.json | pbcopy`).
+Firebase starts from the `FirebaseEnv` values in `lib/core/env.dart` (Firebase console → Project
+settings → your apps, `com.vibra.social` on both platforms); no `google-services.json` or
+`GoogleService-Info.plist` is needed.
 
 ## How the app is built
 
 ```
 lib/
-  main.dart             Sentry (when SENTRY_DSN is set), then the app
+  main.dart             Sentry (when sentryDsn is set), then the app
   app.dart              MaterialApp.router: theme, dark theme, theme mode, strings, text scaling 1.0–1.3
   core/
-    env.dart            flavor settings from --dart-define-from-file
+    env.dart            app settings (Env.app) and kDevBuild
     providers.dart      Riverpod: database, secure storage, Dio, API, config, launch state, theme mode
-    api/                Dio (token refresh, ngrok header in dev, ApiException) + generated client
+    api/                Dio (token refresh, ngrok header, ApiException) + generated client
     config/             GET /config with ETag; cached copy offline; built-in defaults as last resort
     db/                 Drift: config_cache, app_settings
     storage/            flutter_secure_storage wrapper: tokens and device ID
@@ -203,7 +194,7 @@ lib/
     ui/                 VIcon, loaders, buttons, chips, tags, segment, card, sheet, toast, tab bar, EmptyState
   features/
     launch/             maintenance and force-update screens
-    dev/                component gallery (dev flavor home until the first screens land)
+    dev/                component gallery (debug-build home until the first screens land)
 ```
 
 - Launch: the app fetches `/config` (with the cached ETag). Maintenance on → maintenance screen;
@@ -212,7 +203,7 @@ lib/
 - Every visible string is a key in `lib/core/l10n/strings_en.dart`, read with `context.t('key')`.
 - Widgets take colours from `context.colors` and text styles from `VibraType` only;
   `test/no_literals_test.dart` fails on hex colours, `TextStyle(...)`, Material icons or spinners.
-- The dev flavor opens a component gallery to compare the shared widgets with the prototype at
+- Debug builds open a component gallery to compare the shared widgets with the prototype at
   390 x 844.
 
 ## Checks

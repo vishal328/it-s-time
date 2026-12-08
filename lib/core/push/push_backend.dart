@@ -1,10 +1,9 @@
 // The FCM calls the app makes, behind an interface so tests can fake them. Firebase is initialised
-// from env/<flavor>.json (no google-services.json or GoogleService-Info.plist needed).
-import 'package:firebase_core/firebase_core.dart';
+// from lib/core/env.dart (no google-services.json or GoogleService-Info.plist needed).
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:flutter/foundation.dart';
 
 import '../env.dart';
+import '../firebase/firebase_app.dart';
 
 /// A push as the app sees it.
 class PushMessage {
@@ -16,11 +15,8 @@ class PushMessage {
   /// The app screen to open when tapped (data.route).
   String? get route => data['route'];
 
-  static PushMessage fromRemote(RemoteMessage m) => PushMessage(
-    title: m.notification?.title,
-    body: m.notification?.body,
-    data: {for (final e in m.data.entries) e.key: '${e.value}'},
-  );
+  static PushMessage fromRemote(RemoteMessage m) =>
+      PushMessage(title: m.notification?.title, body: m.notification?.body, data: {for (final e in m.data.entries) e.key: '${e.value}'});
 }
 
 abstract interface class PushBackend {
@@ -58,18 +54,7 @@ class FirebasePushBackend implements PushBackend {
 
   @override
   Future<void> init() async {
-    final e = _env!;
-    final ios = defaultTargetPlatform == TargetPlatform.iOS;
-    await Firebase.initializeApp(
-      options: FirebaseOptions(
-        apiKey: ios ? e.iosApiKey : e.androidApiKey,
-        appId: ios ? e.iosAppId : e.androidAppId,
-        messagingSenderId: e.senderId,
-        projectId: e.projectId,
-        storageBucket: e.storageBucket,
-        iosBundleId: ios ? e.iosBundleId : null,
-      ),
-    );
+    await ensureFirebase(_env!);
     // iOS: show pushes that arrive while the app is open as a banner too.
     await _m.setForegroundNotificationPresentationOptions(alert: false, badge: true, sound: true);
   }
@@ -95,14 +80,12 @@ class FirebasePushBackend implements PushBackend {
   @override
   Future<bool> requestPermission() async {
     final s = await _m.requestPermission();
-    return s.authorizationStatus == AuthorizationStatus.authorized ||
-        s.authorizationStatus == AuthorizationStatus.provisional;
+    return s.authorizationStatus == AuthorizationStatus.authorized || s.authorizationStatus == AuthorizationStatus.provisional;
   }
 
   @override
   Future<bool> hasPermission() async {
     final s = await _m.getNotificationSettings();
-    return s.authorizationStatus == AuthorizationStatus.authorized ||
-        s.authorizationStatus == AuthorizationStatus.provisional;
+    return s.authorizationStatus == AuthorizationStatus.authorized || s.authorizationStatus == AuthorizationStatus.provisional;
   }
 }

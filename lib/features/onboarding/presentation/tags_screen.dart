@@ -94,7 +94,10 @@ class _TagsStepScreenState extends ConsumerState<TagsStepScreen> with UiStateMix
       children: [
         OnboardingTitle(context.t('onboarding.tags.title'), context.t('onboarding.tags.body'), icon: VIcons.tag),
         if (catalog.isLoading && cats.isEmpty)
-          const Padding(padding: EdgeInsets.only(top: 40), child: Center(child: VibraLoader()))
+          const Padding(
+            padding: EdgeInsets.only(top: 40),
+            child: Center(child: VibraLoader()),
+          )
         else if (cats.isEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 24),
@@ -107,27 +110,27 @@ class _TagsStepScreenState extends ConsumerState<TagsStepScreen> with UiStateMix
         else ...[
           // .chips with margin 16 -20 14 and padding 2 20: edge to edge (OverflowBox spans the 20 px sides).
           Padding(
-              padding: const EdgeInsets.only(top: 16, bottom: 14),
-              child: SizedBox(
-                height: 40,
-                child: OverflowBox(
-                  maxWidth: MediaQuery.sizeOf(context).width,
-                  child: VibraChipRow(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 2),
-                    children: [
-                      for (final cat in cats)
-                        VibraChip(
-                          key: Key('ob-cat-${cat.key}'),
-                          label: '${cat.emoji} ${cat.shortName}',
-                          selected: cat.key == current?.key,
-                          count: _countIn(cat, picked),
-                          onTap: () => ui.update(() => _category = cat.key),
-                        ),
-                    ],
-                  ),
+            padding: const EdgeInsets.only(top: 16, bottom: 14),
+            child: SizedBox(
+              height: 40,
+              child: OverflowBox(
+                maxWidth: MediaQuery.sizeOf(context).width,
+                child: VibraChipRow(
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 2),
+                  children: [
+                    for (final cat in cats)
+                      VibraChip(
+                        key: Key('ob-cat-${cat.key}'),
+                        label: '${cat.emoji} ${cat.shortName}',
+                        selected: cat.key == current?.key,
+                        count: _countIn(cat, picked),
+                        onTap: () => ui.update(() => _category = cat.key),
+                      ),
+                  ],
                 ),
               ),
             ),
+          ),
           if (current != null) ...[
             Padding(
               padding: const EdgeInsets.only(bottom: 10),

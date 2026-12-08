@@ -54,7 +54,8 @@ class MeController extends AsyncNotifier<MeView> {
     }
     final fresh = await _fetch();
     await _writeCache(fresh);
-    unawaited(Future.microtask(sync));
+    // Just fetched: a sync only to send edits that wait (it would fetch /me again otherwise).
+    if (outbox.isNotEmpty) unawaited(Future.microtask(sync));
     return MeView(Me.fromJson(_applyAll(fresh, outbox)), pending: outbox.length);
   }
 

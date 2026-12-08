@@ -7,7 +7,8 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vibra_app/features/avatar/vibra_avatar.dart';
 
-String norm(String svg) => svg.replaceAll(RegExp(r'clipPath id="[^"]+"'), 'clipPath id="CLIP"').replaceAll(RegExp(r'url\(#[^)]+\)'), 'url(#CLIP)');
+String norm(String svg) =>
+    svg.replaceAll(RegExp(r'clipPath id="[^"]+"'), 'clipPath id="CLIP"').replaceAll(RegExp(r'url\(#[^)]+\)'), 'url(#CLIP)');
 
 void main() {
   final cases = (jsonDecode(File('test/fixtures/avatar_svgs.json').readAsStringSync()) as List).cast<Map<String, dynamic>>();
@@ -21,7 +22,15 @@ void main() {
   });
 
   test('randomFrom picks only allowed values, and "no extra" about a third of the time', () {
-    final allowed = {'body': ['tall'], 'color': ['#B9A3F5'], 'eyes': ['wink', 'dots'], 'mouth': ['o'], 'top': ['none'], 'extra': ['none', 'bow'], 'bg': ['#2B2540']};
+    final allowed = {
+      'body': ['tall'],
+      'color': ['#B9A3F5'],
+      'eyes': ['wink', 'dots'],
+      'mouth': ['o'],
+      'top': ['none'],
+      'extra': ['none', 'bow'],
+      'bg': ['#2B2540'],
+    };
     final r = Random(1);
     var noExtra = 0;
     for (var i = 0; i < 300; i++) {
@@ -36,7 +45,15 @@ void main() {
   });
 
   test('VibraAvatar.json reads the API shape', () {
-    final a = VibraAvatar.json(const {'body': 'wide', 'color': '#F87171', 'eyes': 'big', 'mouth': 'fangs', 'top': 'horns', 'extra': 'glasses', 'bg': '#DBEAFE'});
+    final a = VibraAvatar.json(const {
+      'body': 'wide',
+      'color': '#F87171',
+      'eyes': 'big',
+      'mouth': 'fangs',
+      'top': 'horns',
+      'extra': 'glasses',
+      'bg': '#DBEAFE',
+    });
     expect(a.config.key, 'wide|#F87171|big|fangs|horns|glasses|#DBEAFE');
   });
 }

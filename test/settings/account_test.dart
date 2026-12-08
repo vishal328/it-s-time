@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vibra_app/core/auth/session.dart';
 import 'package:vibra_app/core/router/router.dart';
 
+import '../auth/welcome_test.dart' show FakeSocial;
 import '../helpers.dart';
 import '../profile/profile_test.dart' show FakeProfile, tapKey;
 
@@ -58,9 +59,9 @@ class FakeAccount {
 }
 
 void main() {
-  Future<({FakeAccount server, dynamic app})> openSettings(WidgetTester tester) async {
+  Future<({FakeAccount server, dynamic app})> openSettings(WidgetTester tester, {FakeSocial? social}) async {
     final server = FakeAccount();
-    final app = await pumpVibraApp(tester, server: server.call);
+    final app = await pumpVibraApp(tester, server: server.call, social: social);
     await settle(tester);
     app.container.read(routerProvider).push(Routes.profile);
     await settle(tester);
@@ -92,14 +93,16 @@ void main() {
     expect(app.container.read(sessionProvider).status, SessionStatus.signedOut);
   });
 
-  testWidgets('S24: Log out asks first, ends the session on the server and on the phone', (tester) async {
-    final (:server, :app) = await openSettings(tester);
+  testWidgets('S24: Log out asks first, ends the session on the server, in Firebase and on the phone', (tester) async {
+    final social = FakeSocial();
+    final (:server, :app) = await openSettings(tester, social: social);
     await tapSetting(tester, 'settings-logout');
     expect(find.text('Log out?'), findsOneWidget);
     await tapSetting(tester, 'settings-logout-confirm');
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
     await settle(tester);
     expect(server.calls, contains('POST /auth/logout'));
+    expect(social.signedOut, 1); // Firebase and Google sign out too
     expect(app.container.read(sessionProvider).status, SessionStatus.signedOut);
   });
 

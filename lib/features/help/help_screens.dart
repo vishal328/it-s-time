@@ -68,7 +68,15 @@ class TicketController extends AsyncNotifier<SupportTicketDetail> {
 
   Future<void> send(String text) async {
     state = AsyncData(
-      await _call(() => ref.read(apiProvider).help.addSupportMessage(id: id, body: SupportMessageBody(body: text))),
+      await _call(
+        () => ref
+            .read(apiProvider)
+            .help
+            .addSupportMessage(
+              id: id,
+              body: SupportMessageBody(body: text),
+            ),
+      ),
     );
   }
 }
@@ -110,7 +118,11 @@ Widget _loading<T>(BuildContext context, AsyncValue<T> async, Widget Function(T 
     AsyncError() => Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
-        child: Text(context.t('help.loadError'), textAlign: TextAlign.center, style: VibraType.body.copyWith(color: c.muted)),
+        child: Text(
+          context.t('help.loadError'),
+          textAlign: TextAlign.center,
+          style: VibraType.body.copyWith(color: c.muted),
+        ),
       ),
     ),
     _ => const Center(child: VibraLoader()),
@@ -164,7 +176,9 @@ class HelpScreen extends ConsumerWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
                         child: Row(
                           children: [
-                            Expanded(child: Text(a.title, style: VibraType.bodyStrong.copyWith(color: c.ink))),
+                            Expanded(
+                              child: Text(a.title, style: VibraType.bodyStrong.copyWith(color: c.ink)),
+                            ),
                             VIcon(VIcons.chev, size: 18, color: c.subtle),
                           ],
                         ),
@@ -218,7 +232,9 @@ class HelpScreen extends ConsumerWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                         child: Row(
                           children: [
-                            Expanded(child: Text(context.t(label), style: VibraType.bodyStrong.copyWith(color: c.ink))),
+                            Expanded(
+                              child: Text(context.t(label), style: VibraType.bodyStrong.copyWith(color: c.ink)),
+                            ),
                             VIcon(VIcons.chev, size: 18, color: c.subtle),
                           ],
                         ),
@@ -310,7 +326,9 @@ class _ContactScreenState extends ConsumerState<ContactScreen> with UiStateMixin
         () => ref
             .read(apiProvider)
             .help
-            .openSupportTicket(body: NewSupportTicket(subject: subject, body: body, appVersion: version.isEmpty ? null : version)),
+            .openSupportTicket(
+              body: NewSupportTicket(subject: subject, body: body, appVersion: version.isEmpty ? null : version),
+            ),
       );
       ref.invalidate(myTicketsProvider);
       if (mounted) {
@@ -370,7 +388,9 @@ class TicketsScreen extends ConsumerWidget {
         context,
         ref.watch(myTicketsProvider),
         (p) => p.items.isEmpty
-            ? Center(child: Text(context.t('help.noTickets'), style: VibraType.body.copyWith(color: c.muted)))
+            ? Center(
+                child: Text(context.t('help.noTickets'), style: VibraType.body.copyWith(color: c.muted)),
+              )
             : ListView(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 30),
                 children: [
@@ -459,7 +479,12 @@ class _TicketScreenState extends ConsumerState<TicketScreen> with UiStateMixin {
         child: Row(
           children: [
             Expanded(
-              child: VibraTextField(key: const Key('ticket-reply'), controller: _reply, hint: context.t('help.addMessage'), maxLength: 4000),
+              child: VibraTextField(
+                key: const Key('ticket-reply'),
+                controller: _reply,
+                hint: context.t('help.addMessage'),
+                maxLength: 4000,
+              ),
             ),
             const SizedBox(width: 8),
             VibraButton(
@@ -492,7 +517,10 @@ class _TicketScreenState extends ConsumerState<TicketScreen> with UiStateMixin {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       if (m.fromStaff)
-                        Text(context.t('help.team'), style: VibraType.caption.copyWith(color: c.primary, fontWeight: FontWeight.w800)),
+                        Text(
+                          context.t('help.team'),
+                          style: VibraType.caption.copyWith(color: c.primary, fontWeight: FontWeight.w800),
+                        ),
                       Text(m.body, style: VibraType.body.copyWith(color: c.ink)),
                     ],
                   ),

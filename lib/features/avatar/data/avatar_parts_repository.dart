@@ -29,8 +29,7 @@ class AvatarParts {
       part: [
         for (final o in (json[part] as List<Object?>? ?? const []).cast<Map<String, Object?>>())
           // Only values this engine can draw.
-          if (VibraAvatarKit.options[part]!.contains(o['value']))
-            AvatarOption(o['value']! as String, premium: o['premium'] == true),
+          if (VibraAvatarKit.options[part]!.contains(o['value'])) AvatarOption(o['value']! as String, premium: o['premium'] == true),
       ],
   });
 
@@ -41,7 +40,11 @@ class AvatarParts {
 
   /// What Randomize may pick: shown and free.
   Map<String, List<String>> get free => {
-    for (final e in parts.entries) e.key: [for (final o in e.value) if (!o.premium) o.value],
+    for (final e in parts.entries)
+      e.key: [
+        for (final o in e.value)
+          if (!o.premium) o.value,
+      ],
   };
 }
 
@@ -60,14 +63,10 @@ class AvatarPartsRepository {
     } catch (_) {
       cached = null;
     }
-    AvatarParts? fromCache() =>
-        cached == null ? null : AvatarParts.fromJson((cached['parts'] as Map).cast<String, Object?>());
+    AvatarParts? fromCache() => cached == null ? null : AvatarParts.fromJson((cached['parts'] as Map).cast<String, Object?>());
     try {
       final res = await api.catalog.getAvatarParts(
-        options: Options(
-          extra: {kSkipAuth: true},
-          headers: {if (cached?['etag'] != null) 'If-None-Match': cached!['etag']},
-        ),
+        options: Options(extra: {kSkipAuth: true}, headers: {if (cached?['etag'] != null) 'If-None-Match': cached!['etag']}),
       );
       final parts = res.data!.parts.toJson();
       await db.writeSetting(_key, jsonEncode({'etag': res.headers.value('etag'), 'parts': parts}));

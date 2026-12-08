@@ -365,7 +365,7 @@ void main() {
     final posts = FakePosts();
     final uploader = FakeUploader(['img-1', 'img-2']);
     await openExplore(tester, posts, uploader: uploader, picked: ['/tmp/a.jpg', '/tmp/b.jpg']);
-    await tapKey(tester, 'create-post');
+    await tapKey(tester, 'composer-card');
     expect(find.text('New post'), findsOneWidget);
     expect(
       tester
@@ -398,7 +398,7 @@ void main() {
   testWidgets('S09: refused posts say why and stay open', (tester) async {
     final posts = FakePosts()..refuse = 'POST_LIMIT';
     await openExplore(tester, posts);
-    await tapKey(tester, 'create-post');
+    await tapKey(tester, 'composer-card');
     await tester.enterText(find.byKey(const Key('compose-text')), 'one more');
     await settle(tester);
     await tapKey(tester, 'compose-post');
@@ -413,7 +413,7 @@ void main() {
       postJson('a', text: '#travel time', hashtags: ['travel']),
     ];
     await openExplore(tester, posts);
-    await tapKey(tester, 'create-post');
+    await tapKey(tester, 'composer-card');
     await tapKey(tester, 'compose-add-tags');
     await tapKey(tester, 'suggest-travel');
     expect(tester.widget<TextField>(find.byKey(const Key('compose-text'))).controller!.text, '#travel ');
@@ -487,5 +487,29 @@ void main() {
     await settle(tester);
     // S10 shows the full post card.
     expect(find.byKey(const Key('post-m2')), findsOneWidget);
+  });
+
+  testWidgets('the create button waits until the composer card scrolls off, and steps aside while reading down', (tester) async {
+    final posts = FakePosts();
+    posts.feeds['for-you'] = [for (var i = 0; i < 12; i++) postJson('p$i', text: 'Post $i')];
+    await openExplore(tester, posts);
+    bool shown() =>
+        tester
+            .widget<IgnorePointer>(find.ancestor(of: find.byKey(const Key('create-post')), matching: find.byType(IgnorePointer)).first)
+            .ignoring ==
+        false;
+    expect(shown(), isFalse);
+
+    // Reading down: still out of the way.
+    await tester.drag(find.byKey(const Key('explore-list')), const Offset(0, -900));
+    await settle(tester);
+    expect(shown(), isFalse);
+
+    // Scrolling back up a little (the card still off screen): it comes back and opens the composer.
+    await tester.drag(find.byKey(const Key('explore-list')), const Offset(0, 200));
+    await settle(tester);
+    expect(shown(), isTrue);
+    await tapKey(tester, 'create-post');
+    expect(find.text('New post'), findsOneWidget);
   });
 }

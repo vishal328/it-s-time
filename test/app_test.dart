@@ -46,7 +46,11 @@ void main() {
   testWidgets('works offline with the cached config', (tester) async {
     final db = memoryDb();
     // First launch online caches a config that requires 1.0.0.
-    final first = await pumpVibraApp(tester, db: db, server: (_) => FakeResponse(200, publicConfig(minAndroid: '1.0.0')));
+    final first = await pumpVibraApp(
+      tester,
+      db: db,
+      server: (_) => FakeResponse(200, publicConfig(minAndroid: '1.0.0')),
+    );
     expect(find.byType(HomeShell), findsOneWidget);
     first.container.dispose();
     await tester.pumpWidget(const SizedBox());

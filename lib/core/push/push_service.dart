@@ -6,6 +6,7 @@ import 'dart:io' show Platform;
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 
 import '../api/api_client.dart';
 import '../api/generated/vibra_api.dart';
@@ -64,10 +65,12 @@ class PushService {
   Future<void> _start() async {
     await backend.init();
     _subs
-      ..add(backend.tokens.listen((t) {
-        _token = t;
-        register();
-      }))
+      ..add(
+        backend.tokens.listen((t) {
+          _token = t;
+          register();
+        }),
+      )
       ..add(backend.opened.listen(_open))
       ..add(backend.foreground.listen((m) => showForeground?.call(m)));
     final launch = await backend.launchMessage();
@@ -104,7 +107,7 @@ class PushService {
           appVersion: await appVersion(),
           osVersion: _osVersion(),
           locale: PlatformDispatcher.instance.locale.toLanguageTag(),
-          timezone: DateTime.now().timeZoneName,
+          timezone: await deviceTimezone(),
         ),
       );
       state.value = state.value.copyWith(registration: PushRegistration.registered);
@@ -128,4 +131,19 @@ class PushService {
     }
     state.dispose();
   }
+}
+
+const _device = MethodChannel('vibra/device');
+
+/// The phone's IANA time zone (Asia/Kolkata), which the server needs for local-time pushes; the
+/// abbreviation (IST) only when the platform cannot say.
+Future<String> deviceTimezone() async {
+  if (kIsWeb || !(Platform.isAndroid || Platform.isIOS)) return DateTime.now().timeZoneName;
+  try {
+    final tz = await _device.invokeMethod<String>('timezone');
+    if (tz != null && tz.isNotEmpty) return tz;
+  } catch (_) {
+    // No native side (tests, other platforms).
+  }
+  return DateTime.now().timeZoneName;
 }

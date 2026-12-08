@@ -46,8 +46,8 @@ jobs:
         run: tool/sync_api.sh --codegen-only
       - run: flutter analyze --fatal-infos
       - run: flutter test
-      - name: Debug build (dev flavor)
-        run: flutter build apk --debug --flavor dev --dart-define-from-file=env/dev.example.json
+      - name: Debug build
+        run: flutter build apk --debug
       - name: Build and codegen leave the tree clean
         run: |
           if [ -n "$(git status --porcelain)" ]; then

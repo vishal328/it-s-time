@@ -91,7 +91,9 @@ class _PermissionsScreenState extends ConsumerState<PermissionsScreen> with UiSt
               children: [
                 VIcon(VIcons.check, size: 18, color: c.primary),
                 const SizedBox(width: 10),
-                Expanded(child: Text(context.t('onboarding.permissions.$key'), style: VibraType.body.copyWith(color: c.ink))),
+                Expanded(
+                  child: Text(context.t('onboarding.permissions.$key'), style: VibraType.body.copyWith(color: c.ink)),
+                ),
               ],
             ),
           ),

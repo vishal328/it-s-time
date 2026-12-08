@@ -1,4 +1,4 @@
-// Dev flavor only: push status for this device, the permission prompt (the real flow is A-04), and the
+// Debug builds only: push status for this device, the permission prompt (the real flow is A-04), and the
 // last push that was tapped. An admin test push with route /dev/push opens this screen.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -68,9 +68,15 @@ class _PushTestScreenState extends ConsumerState<PushTestScreen> with UiStateMix
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         children: [
-          Expanded(child: Text(label, style: VibraType.bodySmall.copyWith(color: c.muted))),
+          Expanded(
+            child: Text(label, style: VibraType.bodySmall.copyWith(color: c.muted)),
+          ),
           Flexible(
-            child: Text(value, textAlign: TextAlign.end, style: VibraType.bodyStrong.copyWith(color: good ? c.online : c.ink)),
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              style: VibraType.bodyStrong.copyWith(color: good ? c.online : c.ink),
+            ),
           ),
         ],
       ),

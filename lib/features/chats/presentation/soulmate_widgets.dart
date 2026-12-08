@@ -18,7 +18,10 @@ import '../data/soulmate.dart';
 import '../../../core/ui/ui_state.dart';
 import '../../../core/ui/icon_text.dart';
 
-/// S13: the 8 letters (unlocked ones on the gradient) and the hint under them; opens the sheet.
+/// S13 (prototype .soul-letters under the chat header): the 8 letters on their own band, unlocked
+/// ones on the brand gradient, and the hint under them ("Tap to see how to unlock the next letter");
+/// tapping opens the journey sheet. A letter unlocked while you watch pops and glows. All 8: the band
+/// itself turns to the gradient with "You are SOULMATES".
 class SoulLetterBar extends StatelessWidget {
   const SoulLetterBar({super.key, required this.letters, required this.onTap});
   final int letters;
@@ -27,30 +30,52 @@ class SoulLetterBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return Material(
-      color: AppColors.soulBarBg,
-      child: InkWell(
-        key: const Key('soul-bar'),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          child: Column(
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  for (var i = 0; i < 8; i++) ...[
-                    if (i > 0) const SizedBox(width: 4),
-                    _Letter(soulmateLetters[i], on: i < letters, key: Key('soul-letter-$i')),
+    final done = letters >= 8;
+    return Semantics(
+      button: true,
+      label: '${context.t('soulmate.title')}, $letters/8. ${context.t(done ? 'soulmate.done' : 'soulmate.next')}',
+      excludeSemantics: true,
+      child: Material(
+        color: context.tones.soulBarBg,
+        child: InkWell(
+          key: const Key('soul-bar'),
+          onTap: onTap,
+          child: AnimatedContainer(
+            key: done ? const Key('soul-complete') : null,
+            duration: const Duration(milliseconds: 500),
+            curve: Curves.easeOutCubic,
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 9),
+            decoration: BoxDecoration(
+              gradient: done ? AppColors.gradient : null,
+              border: Border(bottom: BorderSide(color: c.line.withValues(alpha: .6))),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    for (var i = 0; i < 8; i++) ...[
+                      if (i > 0) const SizedBox(width: 4),
+                      _Letter(soulmateLetters[i], on: i < letters, done: done, key: Key('soul-letter-$i')),
+                    ],
                   ],
-                ],
-              ),
-              const SizedBox(height: 6),
-              if (letters >= 8)
-                IconText(VIcons.hearts, context.t('soulmate.done'), style: VibraType.micro.copyWith(color: c.muted), iconColor: c.pink)
-              else
-                Text(context.t('soulmate.next'), style: VibraType.micro.copyWith(color: c.muted)),
-            ],
+                ),
+                const SizedBox(height: 6),
+                if (done)
+                  IconText(
+                    VIcons.hearts,
+                    context.t('soulmate.done'),
+                    style: VibraType.micro.copyWith(color: c.onPrimary, fontWeight: FontWeight.w800),
+                    iconColor: c.onPrimary,
+                  )
+                else
+                  Text(
+                    context.t('soulmate.next'),
+                    style: VibraType.micro.copyWith(color: c.muted, fontWeight: FontWeight.w700),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -58,28 +83,75 @@ class SoulLetterBar extends StatelessWidget {
   }
 }
 
-class _Letter extends StatelessWidget {
-  const _Letter(this.letter, {super.key, required this.on});
+/// One letter tile (28 x 30, radius 9): gradient with a white letter when unlocked, card with a faint
+/// letter when not. It pops (and glows for a moment) when it unlocks while you watch.
+class _Letter extends StatefulWidget {
+  const _Letter(this.letter, {super.key, required this.on, required this.done});
   final String letter;
-  final bool on;
+  final bool on, done;
+
+  @override
+  State<_Letter> createState() => _LetterState();
+}
+
+class _LetterState extends State<_Letter> with SingleTickerProviderStateMixin {
+  late final _pop = AnimationController(vsync: this, duration: const Duration(milliseconds: 900), value: 1);
+
+  @override
+  void didUpdateWidget(_Letter old) {
+    super.didUpdateWidget(old);
+    if (widget.on && !old.on) _pop.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _pop.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return Container(
+    final on = widget.on;
+    // On the completed (gradient) band the tiles turn white with gradient letters.
+    final tile = Container(
       width: 28,
       height: 30,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: on ? null : c.card,
-        gradient: on ? AppColors.gradient : null,
+        color: widget.done ? c.onPrimary : (on ? null : c.card),
+        gradient: on && !widget.done ? AppColors.gradient : null,
         borderRadius: BorderRadius.circular(9),
         border: Border.all(color: on ? Colors.transparent : c.line, width: 1.5),
       ),
-      child: Text(
-        letter,
-        style: VibraType.bodySmall.copyWith(color: on ? c.onPrimary : AppColors.soulLetterOff, fontWeight: FontWeight.w800),
-      ),
+      child: widget.done
+          ? ShaderMask(
+              blendMode: BlendMode.srcIn,
+              shaderCallback: (r) => AppColors.gradient.createShader(r),
+              child: Text(
+                widget.letter,
+                style: VibraType.label.copyWith(fontWeight: FontWeight.w800, color: c.onPrimary),
+              ),
+            )
+          : Text(
+              widget.letter,
+              style: VibraType.label.copyWith(fontWeight: FontWeight.w800, color: on ? c.onPrimary : context.tones.soulLetterOff),
+            ),
+    );
+    return AnimatedBuilder(
+      animation: _pop,
+      child: tile,
+      builder: (_, child) {
+        final t = _pop.value;
+        final scale = t >= 1 ? 1.0 : 1 + .35 * Curves.elasticOut.transform(1 - t) * (1 - t);
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(9),
+            boxShadow: t < 1 ? [BoxShadow(color: c.pink.withValues(alpha: .55 * (1 - t)), blurRadius: 14)] : null,
+          ),
+          child: Transform.scale(scale: scale, child: child),
+        );
+      },
     );
   }
 }
@@ -101,7 +173,7 @@ class SoulSegments extends StatelessWidget {
               height: 4,
               margin: const EdgeInsets.only(right: 2),
               decoration: BoxDecoration(
-                color: i < letters ? null : AppColors.soulSegmentOff,
+                color: i < letters ? null : context.tones.soulSegmentOff,
                 gradient: i < letters ? AppColors.gradient : null,
                 borderRadius: BorderRadius.circular(2),
               ),
@@ -210,7 +282,10 @@ class _SoulSheetState extends ConsumerState<_SoulSheet> with UiStateMixin {
                       ),
                       child: Text(
                         m.letter,
-                        style: VibraType.body.copyWith(color: m.done ? c.onPrimary : AppColors.soulStepOff, fontWeight: FontWeight.w800),
+                        style: VibraType.body.copyWith(
+                          color: m.done ? c.onPrimary : context.tones.soulStepOff,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 12),

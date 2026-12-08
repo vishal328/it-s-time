@@ -14,6 +14,7 @@ import '../../../core/auth/session.dart';
 import '../../../core/db/app_database.dart';
 import '../../../core/providers.dart';
 import '../../../core/realtime/realtime_manager.dart';
+import '../../profile/data/me_controller.dart';
 
 enum FeedTab { forYou, following, latest }
 
@@ -86,6 +87,13 @@ class SeenHashtags extends Notifier<Set<String>> {
 
 final seenHashtagsProvider = NotifierProvider<SeenHashtags, Set<String>>(SeenHashtags.new);
 
+/// Every post list opened this session (feeds, profiles, hashtags, Saved): a post deleted, hidden or
+/// published reaches each one that is loaded, not only the feeds.
+final postSourcesProvider = Provider<Set<PostSource>>((ref) {
+  ref.watch(sessionProvider.select((s) => s.user?.id));
+  return <PostSource>{};
+});
+
 class PostListController extends AsyncNotifier<PostListState> {
   PostListController(this.source);
   final PostSource source;
@@ -102,6 +110,7 @@ class PostListController extends AsyncNotifier<PostListState> {
   @override
   Future<PostListState> build() async {
     ref.watch(sessionProvider.select((s) => s.user?.id));
+    ref.read(postSourcesProvider).add(source);
     final key = _cacheKey;
     if (key != null) {
       final raw = await _db.readSetting(key);
@@ -194,11 +203,13 @@ class PostActions {
   PostActions(this.ref);
   final Ref ref;
 
-  Iterable<PostSource> get _lists => [
+  /// Every list loaded now (a hashtag page too), with the feeds and your posts.
+  Iterable<PostSource> get _lists => {
     for (final t in FeedTab.values) FeedSource(t),
     if (ref.read(sessionProvider).user?.id case final me?) UserPostsSource(me),
     const SavedSource(),
-  ];
+    ...ref.read(postSourcesProvider),
+  };
 
   /// E-05: Hide or Not interested: the post leaves every list now and never comes back.
   Future<void> hide(String postId, {required bool notInterested}) async {
@@ -239,10 +250,20 @@ class PostActions {
                     ),
                   ))
               .data!;
-      // Your post shows in Latest and My posts; the others pick it up on their next refresh.
+      // Your post shows in the feeds, My posts and the open pages of its hashtags.
       for (final s in _lists) {
-        if (ref.read(postListProvider(s).exists)) unawaited(ref.read(postListProvider(s).notifier).refresh().catchError((Object _) {}));
+        final shows = switch (s) {
+          FeedSource() => true,
+          UserPostsSource(:final userId) => userId == post.author.id,
+          HashtagSource(:final tag) => post.hashtags.contains(tag),
+          SavedSource() => false,
+        };
+        if (shows && ref.read(postListProvider(s).exists)) {
+          unawaited(ref.read(postListProvider(s).notifier).refresh().catchError((Object _) {}));
+        }
       }
+      // Your Posts count on S14.
+      unawaited(ref.read(meProvider.notifier).sync());
       return post;
     } on DioException catch (e) {
       throw ApiException.from(e);
@@ -259,6 +280,7 @@ class PostActions {
     for (final s in _lists) {
       if (ref.read(postListProvider(s).exists)) await ref.read(postListProvider(s).notifier).drop(postId);
     }
+    unawaited(ref.read(meProvider.notifier).sync());
   }
 }
 

@@ -1,5 +1,7 @@
 // S06 data (D-04): the saved filters, the ranked list (20 a page from GET /discover, the next page
 // when the list nears its end) and the counts. The server ranks and caches; the app only shows it.
+import '../../../core/offline/offline_page_cache.dart';
+
 import 'dart:async';
 import 'dart:convert';
 
@@ -10,6 +12,7 @@ import '../../../core/api/api_client.dart';
 import '../../../core/api/generated/vibra_api.dart';
 import '../../../core/auth/session.dart';
 import '../../../core/providers.dart';
+import '../../../core/realtime/realtime_manager.dart';
 import 'discover_filters.dart';
 
 /// The applied filters (what the list shows), saved per user. Changed only by "Show N people", Clear
@@ -38,7 +41,17 @@ class DiscoverFiltersController extends AsyncNotifier<DiscoverFilters> {
 final discoverFiltersProvider = AsyncNotifierProvider<DiscoverFiltersController, DiscoverFilters>(DiscoverFiltersController.new);
 
 class DiscoverState {
-  const DiscoverState({this.items = const [], this.nextCursor, this.count = 0, this.loadingMore = false, this.moreError = false});
+  const DiscoverState({
+    this.items = const [],
+    this.nextCursor,
+    this.count = 0,
+    this.loadingMore = false,
+    this.moreError = false,
+    this.fromCache = false,
+  });
+
+  /// Offline: the last list saved on this phone (refreshes when the connection is back).
+  final bool fromCache;
   final List<DiscoverPerson> items;
   final String? nextCursor;
 
@@ -54,6 +67,7 @@ class DiscoverState {
     count: count,
     loadingMore: loadingMore ?? this.loadingMore,
     moreError: moreError ?? this.moreError,
+    fromCache: fromCache,
   );
 }
 
@@ -114,8 +128,17 @@ class DiscoverController extends AsyncNotifier<DiscoverState> {
   Future<DiscoverState> build() async {
     // The saved filters first, so the first request uses them (one request, not two).
     final f = await ref.watch(discoverFiltersProvider.future);
-    final p = await ref.read(discoverApiProvider).page(f, null);
-    return DiscoverState(items: p.items, nextCursor: p.nextCursor, count: p.count);
+    final r = await fetchOrCached(
+      ref,
+      'discover',
+      fetch: () => ref.read(discoverApiProvider).page(f, null),
+      toJson: (p) => p.toJson(),
+      fromJson: DiscoverPage.fromJson,
+      onBack: ref.invalidateSelf,
+    );
+    final p = r.value;
+    // Offline the saved page has no next page: its cursor would be stale.
+    return DiscoverState(items: p.items, nextCursor: r.fromCache ? null : p.nextCursor, count: p.count, fromCache: r.fromCache);
   }
 
   /// The next page; nothing while one loads or when there is none.
@@ -136,6 +159,23 @@ class DiscoverController extends AsyncNotifier<DiscoverState> {
 }
 
 final discoverProvider = AsyncNotifierProvider<DiscoverController, DiscoverState>(DiscoverController.new, retry: retryOnlyTransient);
+
+/// "N active now" as shown: the server's count, moved by presence changes of the people in the list
+/// since the server answered (each row's `online` is what the server counted). A person who comes
+/// online or goes offline changes the number at once, with no extra request.
+final discoverActiveNowLiveProvider = Provider<int?>((ref) {
+  final server = ref.watch(discoverActiveNowProvider).value;
+  if (server == null) return null;
+  final items = ref.watch(discoverProvider).value?.items ?? const <DiscoverPerson>[];
+  final live = ref.watch(presenceProvider);
+  var n = server;
+  for (final p in items) {
+    final now = live[p.id];
+    if (now == null || now == p.online) continue;
+    n += now ? 1 : -1;
+  }
+  return n < 0 ? 0 : n;
+});
 
 /// "N active now": everyone online now among these filters.
 final discoverActiveNowProvider = FutureProvider<int>((ref) async {

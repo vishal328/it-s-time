@@ -3,10 +3,12 @@
 // the time and ticks (clock while it waits to send, ✓ sent, ✓✓ delivered, bold ✓✓ read), the request
 // note, and the composer. Older messages load on scroll. ⋯: Pin, Mute (8 hours, 1 week, always),
 // Delete chat; Report and Block come with S-01. Gifts come in phase 2. Under the header, the SOULMATE
-// letters (E-09) open the journey sheet; each unlock shows as a system row.
+// letters (E-09, a small word after the status) open the journey sheet; each unlock shows as a system row.
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
+import 'package:flutter/cupertino.dart' show CupertinoLocalizations;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,18 +17,20 @@ import 'package:go_router/go_router.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/api/generated/vibra_api.dart';
 import '../../../core/auth/session.dart';
+import '../../../core/l10n/time_ago.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/providers.dart';
 import '../../../core/realtime/realtime_manager.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/vibra_typography.dart';
+import '../../../core/ui/liquid_glass.dart';
 import '../../../core/ui/vibra_icons.dart';
 import '../../../core/ui/vibra_loader.dart';
 import '../../../core/ui/vibra_sheet.dart';
 import '../../../core/ui/vibra_toast.dart';
 import '../../avatar/vibra_avatar.dart';
 import '../../tags/data/tag_catalog_repository.dart';
-import '../data/chats_controller.dart';
+import '../../home/live_sync.dart';
 import '../data/conversation_controller.dart';
 import '../data/outbox.dart';
 import '../data/voice.dart';
@@ -48,7 +52,14 @@ class ConversationScreen extends ConsumerStatefulWidget {
 
 class _ConversationScreenState extends ConsumerState<ConversationScreen> with UiStateMixin {
   final _text = TextEditingController();
+  final _scroll = ScrollController();
   bool _hasText = false;
+
+  /// Messages created after this animate in; the history that was already there just shows.
+  final _openedAt = DateTime.now();
+
+  /// "Jump to latest" shows once you are far from the newest message.
+  bool _showJump = false;
 
   /// E-11: the message being answered (swipe a bubble to the right, or Reply in its menu).
   Bubble? _replyTo;
@@ -130,6 +141,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> with Ui
   @override
   void dispose() {
     _text.dispose();
+    _scroll.dispose();
     _recTick?.cancel();
     _levelSub?.cancel();
     super.dispose();
@@ -153,6 +165,10 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> with Ui
     final s = async.value;
     final d = s?.detail;
     final me = ref.watch(sessionProvider).user?.id ?? '';
+    final media = MediaQuery.of(context);
+    // final keyboard = media.viewInsets.bottom > 0;
+    // Room the floating composer takes over the list (its pill, the reply strip, the bottom inset).
+    final dockSpace = 76 + media.padding.bottom + (_replyTo != null ? 62 : 0);
 
     Widget body;
     if (s == null) {
@@ -165,9 +181,68 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> with Ui
       final bubbles = s.bubbles;
       final iAsked = d != null && d.status == ChatDetailStatus.request && d.startedBy == me && bubbles.any((b) => b.mine);
       final tags = _commonTags(ref, d);
+      final until = s.typingUntil;
+      final typing = until != null && until.isAfter(DateTime.now());
+      final atStart = s.reachedStart || s.olderCursor == null;
+      bool sys(Bubble b) => b.kind == ChatMessageKind.system;
+      DateTime day(Bubble b) {
+        final t = b.createdAt.toLocal();
+        return DateTime(t.year, t.month, t.day);
+      }
+
+      // Bubbles from one person within a few minutes join into a group: tighter, one tail at the end.
+      bool joined(Bubble? a, Bubble b) =>
+          a != null &&
+          !sys(a) &&
+          !sys(b) &&
+          a.mine == b.mine &&
+          day(a) == day(b) &&
+          a.createdAt.difference(b.createdAt).abs() < const Duration(minutes: 3);
+
+      final rows = <Widget>[];
+      for (var i = 0; i < bubbles.length; i++) {
+        final b = bubbles[i];
+        final newer = i > 0 ? bubbles[i - 1] : null;
+        final older = i + 1 < bubbles.length ? bubbles[i + 1] : null;
+        if (sys(b)) {
+          // The list is upside down: the finale goes under its letter.
+          for (final (j, (icon, text)) in soulmateSysTexts(context, b.text).reversed.indexed) {
+            rows.add(_Sys(text, icon: icon, key: Key('sys-${b.key}-$j')));
+          }
+        } else {
+          rows.add(
+            _Appear(
+              key: ValueKey('appear-${b.key}'),
+              // Only messages that arrive while the chat is open animate in; history just shows.
+              animate: b.createdAt.isAfter(_openedAt) || b.state == BubbleState.pending,
+              fromRight: b.mine,
+              child: _BubbleView(
+                bubble: b,
+                chatId: widget.chatId,
+                otherName: d?.other.displayName ?? '',
+                canAnswer: d?.status == ChatDetailStatus.active,
+                groupTop: !joined(older, b),
+                groupBottom: !joined(newer, b),
+                onReply: (b) => ui.update(() => _replyTo = b),
+              ),
+            ),
+          );
+        }
+        // A day chip above the first message of each day.
+        if ((older == null && atStart) || (older != null && day(older) != day(b))) {
+          rows.add(_DayChip(day: day(b), key: Key('day-${day(b).toIso8601String()}')));
+        }
+      }
+
       body = NotificationListener<ScrollNotification>(
         onNotification: (n) {
+          if (n.depth != 0) return false;
           if (n.metrics.extentAfter < 400) ref.read(conversationProvider(widget.chatId).notifier).loadOlder();
+          if (n is ScrollUpdateNotification) {
+            // Upside-down list: pixels grow as you read older messages.
+            final jump = n.metrics.pixels > 500;
+            if (jump != _showJump) ui.update(() => _showJump = jump);
+          }
           return false;
         },
         // Short chats start at the top (the prototype's column); long ones stay on the newest message.
@@ -175,37 +250,28 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> with Ui
           alignment: Alignment.topCenter,
           child: ListView(
             key: const Key('conversation-list'),
+            controller: _scroll,
             reverse: true,
             shrinkWrap: true,
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: EdgeInsets.fromLTRB(12, 10, 12, dockSpace + 6),
             children: [
+              if (typing) const _TypingBubble(key: Key('typing-bubble')),
               if (iAsked) _Sys(context.t('conversation.requestSent'), icon: VIcons.mail, key: const Key('request-sent')),
-              for (final b in bubbles)
-                if (b.kind == ChatMessageKind.system)
-                  // The list is upside down: the finale goes under its letter.
-                  for (final (i, (icon, text)) in soulmateSysTexts(context, b.text).reversed.indexed)
-                    _Sys(text, icon: icon, key: Key('sys-${b.key}-$i'))
-                else
-                  _BubbleView(
-                    bubble: b,
-                    chatId: widget.chatId,
-                    otherName: d?.other.displayName ?? '',
-                    canAnswer: d?.status == ChatDetailStatus.active,
-                    onReply: (b) => ui.update(() => _replyTo = b),
-                  ),
+              ...rows,
               if (s.loadingOlder)
                 const Padding(
                   padding: EdgeInsets.all(12),
                   child: Center(child: VibraLoader()),
                 ),
-              if (s.reachedStart || s.olderCursor == null) ...[
+              if (atStart) ...[
                 if (tags.isNotEmpty)
                   _Sys(
                     context.t('conversation.bothLike', {'tags': tags.join(', ')}),
                     icon: VIcons.target,
                     key: const Key('both-like'),
-                    background: AppColors.sysCommonBg,
-                    color: AppColors.sysCommonText,
+                    background: context.tones.sysCommonBg,
+                    color: context.tones.sysCommonText,
                   ),
                 _Sys(context.t('conversation.beKind'), icon: VIcons.heartF),
               ],
@@ -219,157 +285,266 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> with Ui
     final name = d?.other.displayName ?? '';
     return Scaffold(
       backgroundColor: c.bg,
+      // The header's card runs up under the status bar (one bar, not a strip of page colour above it),
+      // so the top inset is the header's own padding.
       body: SafeArea(
+        top: false,
         bottom: false,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _Header(detail: d, chatId: widget.chatId),
-            if (s?.letters case final n? when d?.status != ChatDetailStatus.closed)
-              SoulLetterBar(letters: n, onTap: () => showSoulmateSheet(context, widget.chatId)),
-            Expanded(child: body),
-            if (_replyTo != null)
-              _ReplyBar(bubble: _replyTo!, otherName: d?.other.displayName ?? '', onClose: () => ui.update(() => _replyTo = null)),
-            // .composer
-            Container(
-              padding: EdgeInsets.fromLTRB(12, 10, 12, 10 + MediaQuery.paddingOf(context).bottom),
-              decoration: BoxDecoration(
-                color: c.card,
-                border: Border(top: BorderSide(color: c.line)),
-              ),
-              child: Row(
+            // E-09: the SOULMATE letters on their own band under the header (prototype .soul-letters),
+            // while the journey is on for this chat (null: off, hidden by you, or the chat is closed).
+            if (s?.letters case final letters? when d != null && d.status != ChatDetailStatus.closed)
+              SoulLetterBar(letters: letters, onTap: () => showSoulmateSheet(context, widget.chatId)),
+            Expanded(
+              child: Stack(
                 children: [
-                  // .ib: send a photo (active chats only; requests carry one text).
-                  if (d?.status == ChatDetailStatus.active) ...[
-                    Semantics(
-                      button: true,
-                      label: context.t('conversation.addPhoto'),
-                      child: GestureDetector(
-                        key: const Key('add-photo'),
-                        onTap: () => ref.read(conversationProvider(widget.chatId).notifier).sendPhoto(),
-                        child: Container(
-                          width: 42,
-                          height: 42,
-                          decoration: BoxDecoration(color: c.bg, borderRadius: BorderRadius.circular(14)),
-                          alignment: Alignment.center,
-                          child: VIcon(VIcons.image, size: 21, color: c.muted),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                  ],
-                  if (_recording)
-                    Expanded(
-                      child: Container(
-                        key: const Key('recording'),
-                        height: 46,
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        decoration: BoxDecoration(color: c.bg, borderRadius: BorderRadius.circular(15)),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 10,
-                              height: 10,
-                              decoration: BoxDecoration(color: c.danger, shape: BoxShape.circle),
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              '${_recElapsed.inMinutes}:${(_recElapsed.inSeconds % 60).toString().padLeft(2, '0')}',
-                              style: VibraType.bodyStrong.copyWith(color: c.ink),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Text(
-                                context.t(_slidAway ? 'conversation.releaseCancel' : 'conversation.slideCancel'),
-                                textAlign: TextAlign.end,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: VibraType.bodySmall.copyWith(color: _slidAway ? c.danger : c.muted),
+                  Positioned.fill(child: body),
+                  // Jump back to the newest message after scrolling up a long way.
+                  PositionedDirectional(
+                    end: 18,
+                    bottom: dockSpace + 10,
+                    child: IgnorePointer(
+                      ignoring: !_showJump,
+                      child: AnimatedScale(
+                        scale: _showJump ? 1 : .6,
+                        duration: const Duration(milliseconds: 220),
+                        curve: Curves.easeOutBack,
+                        child: AnimatedOpacity(
+                          opacity: _showJump ? 1 : 0,
+                          duration: const Duration(milliseconds: 180),
+                          child: Semantics(
+                            button: true,
+                            label: context.t('conversation.toLatest'),
+                            child: GestureDetector(
+                              key: const Key('jump-latest'),
+                              onTap: () => _scroll.animateTo(0, duration: const Duration(milliseconds: 420), curve: Curves.easeOutCubic),
+                              child: SizedBox(
+                                width: 44,
+                                height: 44,
+                                child: LiquidGlass(
+                                  circle: true,
+                                  tint: .7,
+                                  shadows: [
+                                    BoxShadow(
+                                      color: c.shadow.withValues(alpha: c.shadow.a * 2),
+                                      blurRadius: 16,
+                                      offset: const Offset(0, 6),
+                                    ),
+                                  ],
+                                  fallback: BoxDecoration(
+                                    color: c.card,
+                                    shape: BoxShape.circle,
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: c.shadow.withValues(alpha: c.shadow.a * 2),
+                                        blurRadius: 16,
+                                        offset: const Offset(0, 6),
+                                      ),
+                                    ],
+                                  ),
+                                  child: Center(
+                                    child: RotatedBox(quarterTurns: 1, child: VIcon(VIcons.chev, size: 22, color: c.primary)),
+                                  ),
+                                ),
                               ),
                             ),
-                          ],
-                        ),
-                      ),
-                    )
-                  else
-                    Expanded(
-                      child: Container(
-                        height: 46,
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        decoration: BoxDecoration(color: c.bg, borderRadius: BorderRadius.circular(15)),
-                        alignment: Alignment.centerLeft,
-                        child: TextField(
-                          key: const Key('composer'),
-                          controller: _text,
-                          enabled: canSend,
-                          textInputAction: TextInputAction.send,
-                          onSubmitted: (_) => _send(),
-                          // E-11: "typing…" on their phone, at most one event every 3 s.
-                          onChanged: (v) {
-                            if (v.trim().isNotEmpty) ref.read(conversationProvider(widget.chatId).notifier).typing();
-                          },
-                          style: VibraType.body.copyWith(color: c.ink),
-                          decoration: InputDecoration(
-                            isDense: true,
-                            border: InputBorder.none,
-                            hintText: canSend
-                                ? context.t('conversation.placeholder', {'name': name})
-                                : context.t(d?.waitingFor == ChatDetailWaitingFor.closed ? 'conversation.closed' : 'conversation.waiting'),
-                            hintStyle: VibraType.body.copyWith(color: c.subtle),
                           ),
                         ),
                       ),
                     ),
-                  const SizedBox(width: 8),
-                  if (!_hasText && d?.status == ChatDetailStatus.active)
-                    Semantics(
-                      button: true,
-                      label: context.t('conversation.record'),
-                      child: GestureDetector(
-                        key: const Key('record'),
-                        onLongPressStart: (_) => _startRecording(),
-                        onLongPressMoveUpdate: (m) {
-                          final away = m.offsetFromOrigin.dx < -_cancelDistance;
-                          if (away != _slidAway) ui.update(() => _slidAway = away);
-                        },
-                        onLongPressEnd: (_) => _finishRecording(),
-                        onLongPressCancel: () => _finishRecording(cancel: true),
-                        child: Container(
-                          width: 42,
-                          height: 42,
-                          decoration: BoxDecoration(
-                            gradient: _recording ? null : AppColors.gradient,
-                            color: _recording ? c.danger : null,
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          alignment: Alignment.center,
-                          child: VIcon(VIcons.mic, size: 20, color: c.onPrimary),
-                        ),
-                      ),
-                    )
-                  else
-                    Semantics(
-                      button: true,
-                      label: context.t('conversation.send'),
-                      child: GestureDetector(
-                        key: const Key('send'),
-                        onTap: canSend && _hasText ? _send : null,
-                        child: Opacity(
-                          opacity: canSend && _hasText ? 1 : .5,
-                          child: Container(
-                            width: 42,
-                            height: 42,
-                            decoration: BoxDecoration(gradient: AppColors.gradient, borderRadius: BorderRadius.circular(14)),
-                            alignment: Alignment.center,
-                            child: VIcon(VIcons.send, size: 19, color: c.onPrimary),
-                          ),
-                        ),
-                      ),
-                    ),
+                  ),
+                  Positioned(left: 0, right: 0, bottom: 0, child: _composer(context, d, canSend, name)),
                 ],
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  /// The composer, styled like the tab dock: a floating rounded pill (Liquid Glass on iPhone) with the
+  /// photo button, a field that grows to five lines, and one round button that turns from the mic into
+  /// Send as you type. The reply strip joins the top of the pill. Recording takes over the field.
+  Widget _composer(BuildContext context, ChatDetail? d, bool canSend, String name) {
+    final c = context.colors;
+    final active = d?.status == ChatDetailStatus.active;
+    final showMic = !_hasText && active;
+    final shadow = [
+      BoxShadow(
+        color: c.shadow.withValues(alpha: c.shadow.a * 2.2),
+        blurRadius: 30,
+        offset: const Offset(0, 10),
+      ),
+    ];
+    final field = _recording
+        ? Container(
+            key: const Key('recording'),
+            height: 44,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Row(
+              children: [
+                const _PulseDot(),
+                const SizedBox(width: 8),
+                Text(
+                  '${_recElapsed.inMinutes}:${(_recElapsed.inSeconds % 60).toString().padLeft(2, '0')}',
+                  style: VibraType.bodyStrong.copyWith(color: c.ink, fontFeatures: const [FontFeature.tabularFigures()]),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 160),
+                    child: Text(
+                      context.t(_slidAway ? 'conversation.releaseCancel' : 'conversation.slideCancel'),
+                      key: ValueKey(_slidAway),
+                      textAlign: TextAlign.end,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: VibraType.bodySmall.copyWith(color: _slidAway ? c.danger : c.muted, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          )
+        : ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: Center(
+              child: TextField(
+                key: const Key('composer'),
+                controller: _text,
+                enabled: canSend,
+                minLines: 1,
+                maxLines: 5,
+                textCapitalization: TextCapitalization.sentences,
+                textInputAction: TextInputAction.send,
+                onSubmitted: (_) => _send(),
+                // E-11: "typing…" on their phone, at most one event every 3 s.
+                onChanged: (v) {
+                  if (v.trim().isNotEmpty) ref.read(conversationProvider(widget.chatId).notifier).typing();
+                },
+                style: VibraType.body.copyWith(color: c.ink),
+                decoration: InputDecoration(
+                  isDense: true,
+                  border: InputBorder.none,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 11),
+                  hintText: canSend
+                      ? context.t('conversation.placeholder', {'name': name})
+                      : context.t(d?.waitingFor == ChatDetailWaitingFor.closed ? 'conversation.closed' : 'conversation.waiting'),
+                  hintStyle: VibraType.body.copyWith(color: c.subtle),
+                ),
+              ),
+            ),
+          );
+
+    final photo = Semantics(
+      button: true,
+      label: context.t('conversation.addPhoto'),
+      child: GestureDetector(
+        key: const Key('add-photo'),
+        onTap: () => ref.read(conversationProvider(widget.chatId).notifier).sendPhoto(),
+        child: Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(color: c.primary.withValues(alpha: .10), shape: BoxShape.circle),
+          alignment: Alignment.center,
+          child: VIcon(VIcons.image, size: 21, color: c.primary),
+        ),
+      ),
+    );
+
+    // Mic and Send share one button; only its icon turns and pops as it changes (one widget, so the
+    // button never doubles up mid-animation).
+    final sendable = canSend && _hasText;
+    final Widget action = Semantics(
+      button: true,
+      label: context.t(showMic ? 'conversation.record' : 'conversation.send'),
+      child: GestureDetector(
+        key: Key(showMic ? 'record' : 'send'),
+        onTap: !showMic && sendable
+            ? () {
+                HapticFeedback.lightImpact();
+                _send();
+              }
+            : null,
+        onLongPressStart: showMic
+            ? (_) {
+                HapticFeedback.mediumImpact();
+                _startRecording();
+              }
+            : null,
+        onLongPressMoveUpdate: showMic
+            ? (m) {
+                final away = m.offsetFromOrigin.dx < -_cancelDistance;
+                if (away != _slidAway) {
+                  HapticFeedback.selectionClick();
+                  ui.update(() => _slidAway = away);
+                }
+              }
+            : null,
+        onLongPressEnd: showMic ? (_) => _finishRecording() : null,
+        onLongPressCancel: showMic ? () => _finishRecording(cancel: true) : null,
+        child: AnimatedScale(
+          scale: _recording ? 1.18 : 1,
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOutBack,
+          child: AnimatedOpacity(
+            opacity: showMic || sendable ? 1 : .45,
+            duration: const Duration(milliseconds: 160),
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 220),
+              switchInCurve: Curves.easeOutBack,
+              transitionBuilder: (child, a) => ScaleTransition(
+                scale: a,
+                child: RotationTransition(turns: Tween(begin: -.12, end: 0.0).animate(a), child: child),
+              ),
+              child: showMic
+                  ? _RoundAction(key: const ValueKey('icon-mic'), color: _recording ? c.danger : null, icon: VIcons.mic)
+                  : const _RoundAction(key: ValueKey('icon-send'), icon: VIcons.send),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(10, 6, 10, 8 + MediaQuery.paddingOf(context).bottom),
+      child: LiquidGlass(
+        borderRadius: BorderRadius.circular(28),
+        tint: .72,
+        shadows: shadow,
+        fallback: BoxDecoration(
+          color: c.card,
+          borderRadius: BorderRadius.circular(28),
+          border: Border.all(color: c.line.withValues(alpha: .7)),
+          boxShadow: shadow,
+        ),
+        child: AnimatedSize(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.bottomCenter,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (_replyTo != null)
+                _ReplyBar(bubble: _replyTo!, otherName: d?.other.displayName ?? '', onClose: () => ui.update(() => _replyTo = null)),
+              Padding(
+                padding: const EdgeInsets.all(6),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    if (active && !_recording) ...[photo, const SizedBox(width: 2)],
+                    Expanded(child: field),
+                    const SizedBox(width: 4),
+                    action,
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -406,81 +581,111 @@ class _Header extends ConsumerWidget {
       child: GestureDetector(
         key: key,
         onTap: onTap,
-        child: Container(
-          width: 42,
-          height: 42,
-          decoration: BoxDecoration(color: c.bg, shape: BoxShape.circle),
-          alignment: Alignment.center,
-          child: VIcon(icon, size: icon == VIcons.more ? 20 : 22, color: c.ink),
+        behavior: HitTestBehavior.opaque,
+        // A 44 pt target with a bare icon, like the system bar.
+        child: SizedBox(
+          width: 44,
+          height: 44,
+          child: Center(
+            child: VIcon(icon, size: icon == VIcons.more ? 22 : 24, color: c.ink),
+          ),
         ),
       ),
     );
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-      decoration: BoxDecoration(
-        color: c.card,
-        border: Border(bottom: BorderSide(color: c.line)),
-      ),
-      child: Row(
-        children: [
-          roundButton(
-            VIcons.back,
-            MaterialLocalizations.of(context).backButtonTooltip,
-            () => context.canPop() ? context.pop() : context.go('/'),
-            const Key('conversation-back'),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: GestureDetector(
-              key: const Key('conversation-person'),
-              behavior: HitTestBehavior.opaque,
-              onTap: d == null ? null : () => context.push('/users/${d.other.id}?via=chat'),
-              child: Row(
-                children: [
-                  if (d != null) VibraAvatar(AvatarConfig.fromJson(d.other.avatar.toJson()), size: 42, online: online),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Flexible(
-                              child: Text(
-                                d?.other.displayName ?? '',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: VibraType.bodyStrong.copyWith(color: c.ink),
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    // Status bar icons readable on the card (dark icons on light, light on dark).
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: (dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark).copyWith(statusBarColor: Colors.transparent),
+      child: Container(
+        padding: EdgeInsets.fromLTRB(4, MediaQuery.paddingOf(context).top + 2, 6, 8),
+        decoration: BoxDecoration(
+          color: c.card,
+          border: Border(bottom: BorderSide(color: c.line.withValues(alpha: .6))),
+        ),
+        child: Row(
+          children: [
+            roundButton(
+              VIcons.back,
+              MaterialLocalizations.of(context).backButtonTooltip,
+              () => context.canPop() ? context.pop() : context.go('/'),
+              const Key('conversation-back'),
+            ),
+            const SizedBox(width: 2),
+            Expanded(
+              child: GestureDetector(
+                key: const Key('conversation-person'),
+                behavior: HitTestBehavior.opaque,
+                onTap: d == null ? null : () => context.push('/users/${d.other.id}?via=chat'),
+                child: Row(
+                  children: [
+                    if (d != null) VibraAvatar(AvatarConfig.fromJson(d.other.avatar.toJson()), size: 40, online: online),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  d?.other.displayName ?? '',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: VibraType.bodyStrong.copyWith(color: c.ink),
+                                ),
                               ),
-                            ),
-                            if (d?.other.verified ?? false) ...[const SizedBox(width: 5), const VerifiedBadge(size: 15)],
-                          ],
-                        ),
-                        if (d != null)
-                          Text(
-                            context.t(
-                              typing
-                                  ? 'conversation.typing'
-                                  : online
-                                  ? 'conversation.online'
-                                  : 'conversation.lastSeen',
-                            ),
-                            key: const Key('conversation-status'),
-                            style: VibraType.caption.copyWith(
-                              color: typing ? c.primary : (online ? AppColors.onlineText : c.muted),
-                              fontWeight: FontWeight.w700,
-                            ),
+                              if (d?.other.verified ?? false) ...[const SizedBox(width: 5), const VerifiedBadge(size: 15)],
+                            ],
                           ),
-                      ],
+                          if (d != null)
+                            Row(
+                              children: [
+                                Flexible(
+                                  child: AnimatedSwitcher(
+                                    duration: const Duration(milliseconds: 200),
+                                    transitionBuilder: (child, a) => FadeTransition(
+                                      opacity: a,
+                                      child: SlideTransition(
+                                        position: Tween(begin: const Offset(0, .4), end: Offset.zero).animate(a),
+                                        child: child,
+                                      ),
+                                    ),
+                                    layoutBuilder: (current, previous) =>
+                                        Stack(alignment: AlignmentDirectional.centerStart, children: [...previous, ?current]),
+                                    child: KeyedSubtree(
+                                      key: ValueKey(typing ? 0 : (online ? 1 : 2)),
+                                      child: Text(
+                                        context.t(
+                                          typing
+                                              ? 'conversation.typing'
+                                              : online
+                                              ? 'conversation.online'
+                                              : 'conversation.lastSeen',
+                                        ),
+                                        key: const Key('conversation-status'),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: VibraType.caption.copyWith(
+                                          color: typing ? c.primary : (online ? AppColors.onlineText : c.muted),
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-          if (d != null)
-            roundButton(VIcons.more, context.t('conversation.more'), () => _more(context, ref, d), const Key('conversation-more')),
-        ],
+            if (d != null)
+              roundButton(VIcons.more, context.t('conversation.more'), () => _more(context, ref, d), const Key('conversation-more')),
+          ],
+        ),
       ),
     );
   }
@@ -540,8 +745,8 @@ class _Header extends ConsumerWidget {
           Navigator.of(context).maybePop();
         }
       case 'pin':
+        // patch() refreshes the chat list (pin, mute and delete alike).
         await run(() => n.patch(ChatPatch(pinned: !d.pinned)), context.t(d.pinned ? 'conversation.unpinned' : 'conversation.pinned'));
-        unawaited(ref.read(chatListProvider.notifier).refresh().catchError((Object _) {}));
       case 'mute':
         final mute = await showVibraSheet<ChatPatchMute>(
           context,
@@ -574,7 +779,6 @@ class _Header extends ConsumerWidget {
           if (context.mounted) VibraToast.show(context, error);
           return;
         }
-        unawaited(ref.read(chatListProvider.notifier).refresh().catchError((Object _) {}));
         if (!context.mounted) return;
         context.canPop() ? context.pop() : context.go('/');
         VibraToast.show(context, done);
@@ -617,8 +821,19 @@ class _Sys extends StatelessWidget {
 }
 
 class _BubbleView extends ConsumerWidget {
-  const _BubbleView({required this.bubble, required this.chatId, required this.otherName, required this.canAnswer, required this.onReply});
+  const _BubbleView({
+    required this.bubble,
+    required this.chatId,
+    required this.otherName,
+    required this.canAnswer,
+    required this.onReply,
+    this.groupTop = true,
+    this.groupBottom = true,
+  });
   final Bubble bubble;
+
+  /// First / last bubble of a run from the same person: rounder outer corners and more space around it.
+  final bool groupTop, groupBottom;
   final String chatId;
   final String otherName;
 
@@ -631,7 +846,7 @@ class _BubbleView extends ConsumerWidget {
     final c = context.colors;
     final b = bubble;
     final t = b.createdAt.toLocal();
-    final time = '${t.hour}:${t.minute.toString().padLeft(2, '0')}';
+    final time = clockTime(context, t); // the phone's 12/24-hour style
     final fg = b.mine ? c.onPrimary : c.ink;
     final meta = Row(
       mainAxisSize: MainAxisSize.min,
@@ -645,21 +860,9 @@ class _BubbleView extends ConsumerWidget {
           switch (b.state) {
             BubbleState.pending => VIcon(VIcons.clock, key: Key('pending-${b.key}'), size: 11, color: fg.withValues(alpha: .65)),
             BubbleState.failed => VIcon(VIcons.alert, size: 12, color: fg),
-            BubbleState.sent => Text(
-              '✓',
-              key: Key('sent-${b.key}'),
-              style: VibraType.badge.copyWith(color: fg.withValues(alpha: .65)),
-            ),
-            BubbleState.delivered => Text(
-              '✓✓',
-              key: Key('delivered-${b.key}'),
-              style: VibraType.badge.copyWith(color: fg.withValues(alpha: .65)),
-            ),
-            BubbleState.read => Text(
-              '✓✓',
-              key: Key('read-${b.key}'),
-              style: VibraType.badge.copyWith(color: fg, fontWeight: FontWeight.w900),
-            ),
+            BubbleState.sent => VIcon(VIcons.check, key: Key('sent-${b.key}'), size: 13, color: fg.withValues(alpha: .65)),
+            BubbleState.delivered => VIcon(VIcons.checkAll, key: Key('delivered-${b.key}'), size: 14, color: fg.withValues(alpha: .65)),
+            BubbleState.read => VIcon(VIcons.checkAll, key: Key('read-${b.key}'), size: 14, color: fg),
             null => const SizedBox.shrink(),
           },
         ],
@@ -667,19 +870,21 @@ class _BubbleView extends ConsumerWidget {
     );
     final photo = b.kind == ChatMessageKind.image;
     final bubble_ = Container(
-      constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .75),
-      margin: const EdgeInsets.symmetric(vertical: 3),
+      // Wide enough to read on a small phone, never a long line on a tablet.
+      constraints: BoxConstraints(maxWidth: math.min(MediaQuery.sizeOf(context).width * .78, 520)),
+      margin: EdgeInsets.only(top: groupTop ? 6 : 1.5, bottom: groupBottom ? 2 : 0),
       // A photo sits in a 4 px frame (.bubble.me with padding:4px).
       padding: photo ? const EdgeInsets.all(4) : const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
         gradient: b.mine ? AppColors.gradient : null,
         color: b.mine ? null : c.card,
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(b.mine ? 18 : 6),
-          topRight: Radius.circular(b.mine ? 6 : 18),
-          bottomLeft: const Radius.circular(18),
-          bottomRight: const Radius.circular(18),
-        ),
+        // Grouped bubbles: the sender's side is tight inside a run and the tail sits on the last one.
+        borderRadius: BorderRadiusDirectional.only(
+          topStart: Radius.circular(b.mine || groupTop ? 20 : 6),
+          topEnd: Radius.circular(!b.mine || groupTop ? 20 : 6),
+          bottomStart: Radius.circular(b.mine ? 20 : (groupBottom ? 4 : 6)),
+          bottomEnd: Radius.circular(!b.mine ? 20 : (groupBottom ? 4 : 6)),
+        ).resolve(Directionality.of(context)),
         boxShadow: b.mine
             ? null
             : [
@@ -883,6 +1088,8 @@ Future<void> openChatWith(BuildContext context, WidgetRef ref, String userId) as
       VibraToast.show(context, context.t('conversation.refused.${r.reason?.value ?? 'UNAVAILABLE'}'));
       return;
     }
+    // A new chat or request shows in the list when you come back.
+    ref.read(liveSyncProvider).chats(force: true);
     await context.push(chatRoute(r.chat!.id));
   } on Object catch (_) {
     if (context.mounted) VibraToast.show(context, error);
@@ -950,11 +1157,31 @@ class _Photo extends StatelessWidget {
       alignment: Alignment.center,
       child: VIcon(VIcons.image, size: 28, color: c.subtle),
     );
+    // Decoded at the size shown (a phone photo can be 12 MP; a 180 px bubble needs a fraction of that).
+    // Full screen keeps twice the screen width for pinch zoom.
+    final px = ((width ?? MediaQuery.sizeOf(context).width * 2) * MediaQuery.devicePixelRatioOf(context)).round();
     final path = bubble.localPath;
-    if (path != null) return Image.file(File(path), width: width, fit: fit, errorBuilder: (_, _, _) => broken());
+    if (path != null) {
+      return Image.file(File(path), width: width, fit: fit, cacheWidth: px, gaplessPlayback: true, errorBuilder: (_, _, _) => broken());
+    }
     final url = bubble.imageUrl;
     if (url == null) return broken();
-    return Image.network(url, width: width, fit: fit, errorBuilder: (_, _, _) => broken());
+    return Image.network(
+      url,
+      width: width,
+      fit: fit,
+      cacheWidth: px,
+      gaplessPlayback: true,
+      // A quiet tile while it loads, the same size, so the chat does not jump.
+      frameBuilder: (_, child, frame, sync) => sync || frame != null
+          ? child
+          : SizedBox(
+              width: width ?? 180,
+              height: width ?? 180,
+              child: ColoredBox(color: c.cardAlt),
+            ),
+      errorBuilder: (_, _, _) => broken(),
+    );
   }
 }
 
@@ -1027,9 +1254,20 @@ class _QuoteView extends ConsumerWidget {
             style: VibraType.caption.copyWith(color: fg, fontWeight: FontWeight.w800),
           ),
           if (quote.kind == 'image')
-            IconText(VIcons.camera, text, maxLines: 2, overflow: TextOverflow.ellipsis, style: VibraType.bodySmall.copyWith(color: fg.withValues(alpha: .85)))
+            IconText(
+              VIcons.camera,
+              text,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: VibraType.bodySmall.copyWith(color: fg.withValues(alpha: .85)),
+            )
           else
-            Text(text, maxLines: 2, overflow: TextOverflow.ellipsis, style: VibraType.bodySmall.copyWith(color: fg.withValues(alpha: .85))),
+            Text(
+              text,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: VibraType.bodySmall.copyWith(color: fg.withValues(alpha: .85)),
+            ),
         ],
       ),
     );
@@ -1072,9 +1310,20 @@ class _ReplyBar extends ConsumerWidget {
                   style: VibraType.caption.copyWith(color: c.primary, fontWeight: FontWeight.w800),
                 ),
                 if (bubble.kind == ChatMessageKind.image)
-                  IconText(VIcons.camera, text, maxLines: 1, overflow: TextOverflow.ellipsis, style: VibraType.bodySmall.copyWith(color: c.muted))
+                  IconText(
+                    VIcons.camera,
+                    text,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: VibraType.bodySmall.copyWith(color: c.muted),
+                  )
                 else
-                  Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: VibraType.bodySmall.copyWith(color: c.muted)),
+                  Text(
+                    text,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: VibraType.bodySmall.copyWith(color: c.muted),
+                  ),
               ],
             ),
           ),
@@ -1338,6 +1587,200 @@ class _VoiceBubbleState extends ConsumerState<_VoiceBubble> with UiStateMixin {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// A message that arrives while the chat is open slides up from its sender's side and settles.
+class _Appear extends StatelessWidget {
+  const _Appear({super.key, required this.animate, required this.fromRight, required this.child});
+  final bool animate;
+  final bool fromRight;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!animate || MediaQuery.disableAnimationsOf(context)) return child;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 360),
+      curve: Curves.easeOutCubic,
+      child: child,
+      builder: (_, t, child) => Opacity(
+        opacity: t.clamp(0, 1),
+        child: Transform.translate(
+          offset: Offset((fromRight ? 24 : -24) * (1 - t), 14 * (1 - t)),
+          child: Transform.scale(scale: .92 + .08 * t, alignment: fromRight ? Alignment.bottomRight : Alignment.bottomLeft, child: child),
+        ),
+      ),
+    );
+  }
+}
+
+/// Today / Yesterday / the date, centred between days.
+class _DayChip extends StatelessWidget {
+  const _DayChip({super.key, required this.day});
+  final DateTime day;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final m = MaterialLocalizations.of(context);
+    final label = switch (today.difference(day).inDays) {
+      0 => CupertinoLocalizations.of(context).todayLabel,
+      1 => context.t('time.yesterday'),
+      _ => day.year == now.year ? m.formatMediumDate(day) : m.formatShortDate(day),
+    };
+    return Center(
+      child: Container(
+        margin: const EdgeInsets.only(top: 14, bottom: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        decoration: BoxDecoration(
+          color: c.card.withValues(alpha: .9),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: c.line),
+        ),
+        child: Text(
+          label,
+          style: VibraType.caption.copyWith(color: c.muted, fontWeight: FontWeight.w700),
+        ),
+      ),
+    );
+  }
+}
+
+/// Their bubble with three bouncing dots while they type.
+class _TypingBubble extends StatefulWidget {
+  const _TypingBubble({super.key});
+
+  @override
+  State<_TypingBubble> createState() => _TypingBubbleState();
+}
+
+class _TypingBubbleState extends State<_TypingBubble> with SingleTickerProviderStateMixin {
+  late final _ctrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100))..repeat();
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: _Appear(
+        animate: true,
+        fromRight: false,
+        child: Container(
+          margin: const EdgeInsets.only(top: 6, bottom: 2),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+          decoration: BoxDecoration(
+            color: c.card,
+            borderRadius: const BorderRadiusDirectional.only(
+              topStart: Radius.circular(20),
+              topEnd: Radius.circular(20),
+              bottomEnd: Radius.circular(20),
+              bottomStart: Radius.circular(4),
+            ).resolve(Directionality.of(context)),
+            boxShadow: [
+              BoxShadow(
+                color: c.shadow.withValues(alpha: c.shadow.a * 1.2),
+                blurRadius: 6,
+                offset: const Offset(0, 1),
+              ),
+            ],
+          ),
+          child: AnimatedBuilder(
+            animation: _ctrl,
+            builder: (_, _) => Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (var i = 0; i < 3; i++) ...[
+                  if (i > 0) const SizedBox(width: 4),
+                  Builder(
+                    builder: (_) {
+                      // Each dot rises in turn.
+                      final t = ((_ctrl.value - i * .18) % 1.0);
+                      final lift = t < .4 ? math.sin(t / .4 * math.pi) : 0.0;
+                      return Transform.translate(
+                        offset: Offset(0, -4 * lift),
+                        child: Container(
+                          width: 7,
+                          height: 7,
+                          decoration: BoxDecoration(
+                            color: c.muted.withValues(alpha: .45 + .45 * lift),
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The red recording dot, breathing.
+class _PulseDot extends StatefulWidget {
+  const _PulseDot();
+
+  @override
+  State<_PulseDot> createState() => _PulseDotState();
+}
+
+class _PulseDotState extends State<_PulseDot> with SingleTickerProviderStateMixin {
+  late final _ctrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => FadeTransition(
+    opacity: Tween(begin: .35, end: 1.0).animate(_ctrl),
+    child: Container(
+      width: 10,
+      height: 10,
+      decoration: BoxDecoration(color: context.colors.danger, shape: BoxShape.circle),
+    ),
+  );
+}
+
+/// The composer's round action (mic / send): the brand gradient with a soft glow, like the dock's pill.
+class _RoundAction extends StatelessWidget {
+  const _RoundAction({super.key, required this.icon, this.color});
+  final VIconData icon;
+
+  /// A solid colour instead of the gradient (red while recording).
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final glow = color ?? c.primary;
+    return Container(
+      width: 44,
+      height: 44,
+      decoration: BoxDecoration(
+        gradient: color == null ? AppColors.gradient : null,
+        color: color,
+        shape: BoxShape.circle,
+        boxShadow: [BoxShadow(color: glow.withValues(alpha: .35), blurRadius: 12, offset: const Offset(0, 4))],
+      ),
+      alignment: Alignment.center,
+      child: VIcon(icon, size: 21, color: c.onPrimary),
     );
   }
 }

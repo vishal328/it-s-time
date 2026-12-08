@@ -32,8 +32,11 @@ class OnboardingController extends AsyncNotifier<OnboardingState> {
     return next;
   }
 
-  Future<OnboardingState> saveDetails({required String displayName, required String dateOfBirth, required OnboardingDetailsStepGender gender}) =>
-      _save(OnboardingDetailsStep(displayName: displayName, dateOfBirth: dateOfBirth, gender: gender));
+  Future<OnboardingState> saveDetails({
+    required String displayName,
+    required String dateOfBirth,
+    required OnboardingDetailsStepGender gender,
+  }) => _save(OnboardingDetailsStep(displayName: displayName, dateOfBirth: dateOfBirth, gender: gender));
 
   Future<OnboardingState> saveAvatar(AvatarConfig avatar) async {
     final next = await _save(OnboardingAvatarStep(avatar: Avatar.fromJson(avatar.toJson())));
@@ -66,8 +69,7 @@ class OnboardingController extends AsyncNotifier<OnboardingState> {
   }
 
   /// Shuffle or Customize changed the draft.
-  Future<void> setAvatarDraft(AvatarConfig avatar) =>
-      ref.read(databaseProvider).writeSetting(_draftKey, jsonEncode(avatar.toJson()));
+  Future<void> setAvatarDraft(AvatarConfig avatar) => ref.read(databaseProvider).writeSetting(_draftKey, jsonEncode(avatar.toJson()));
 }
 
 final onboardingProvider = AsyncNotifierProvider<OnboardingController, OnboardingState>(OnboardingController.new);

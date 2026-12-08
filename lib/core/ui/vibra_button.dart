@@ -64,10 +64,15 @@ class _VibraButtonState extends State<VibraButton> with UiStateMixin {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (widget.icon != null) ...[
-                IconTheme(data: IconThemeData(color: fg, size: 20), child: widget.icon!),
+                IconTheme(
+                  data: IconThemeData(color: fg, size: 20),
+                  child: widget.icon!,
+                ),
                 const SizedBox(width: 8),
               ],
-              Flexible(child: Text(widget.label, style: style, overflow: TextOverflow.ellipsis)),
+              Flexible(
+                child: Text(widget.label, style: style, overflow: TextOverflow.ellipsis),
+              ),
             ],
           );
 

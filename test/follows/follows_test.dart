@@ -38,7 +38,13 @@ class FakeFollows {
     if (isPath(o, 'config')) return FakeResponse(200, publicConfig());
     if (isPath(o, 'catalog/tags')) return FakeResponse(200, FakeOnboarding.tagCatalog());
     if (isPath(o, '/me')) return FakeResponse(200, me);
-    if (isPath(o, 'users/$omarId')) return FakeResponse(200, {...omar(), 'isFollowing': following, 'counters': {'followers': followers, 'following': 9, 'posts': 3}});
+    if (isPath(o, 'users/$omarId')) {
+      return FakeResponse(200, {
+        ...omar(),
+        'isFollowing': following,
+        'counters': {'followers': followers, 'following': 9, 'posts': 3},
+      });
+    }
     if (o.path.contains('/follows/')) {
       writes.add('${o.method} ${o.path.split('/').last}');
       if (refuse != null) return refuse!;
@@ -52,8 +58,14 @@ class FakeFollows {
       lists.add('${o.path.split('/api/v1').last}${cursor == null ? '' : '?$cursor'}');
       if (o.path.endsWith('/following')) return const FakeResponse(200, {'items': [], 'nextCursor': null});
       return cursor == null
-          ? FakeResponse(200, {'items': [fan(0, followsYou: true), for (var i = 1; i < 30; i++) fan(i)], 'nextCursor': 'page2'})
-          : FakeResponse(200, {'items': [for (var i = 30; i < 35; i++) fan(i)], 'nextCursor': null});
+          ? FakeResponse(200, {
+              'items': [fan(0, followsYou: true), for (var i = 1; i < 30; i++) fan(i)],
+              'nextCursor': 'page2',
+            })
+          : FakeResponse(200, {
+              'items': [for (var i = 30; i < 35; i++) fan(i)],
+              'nextCursor': null,
+            });
     }
     return const FakeResponse(404, {'code': 'NOT_FOUND', 'message': 'No such person', 'details': null});
   }

@@ -3,6 +3,8 @@
 // bio, vibe, Follow (E-01), stat cards (Followers and Following open S17), "N tags in common" and their
 // tags with yours highlighted. ⋯ → Share profile. Online: the green dot and "· Online" (D-01 presence).
 // Chat, Gift, Report and Block appear with their tickets (C-01, G-02, S-01).
+import '../../../core/ui/vibe_icon.dart';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -28,6 +30,10 @@ import '../../follows/data/follows_controller.dart';
 import '../../follows/presentation/follows_screen.dart';
 import '../../tags/data/tag_catalog_repository.dart';
 import 'tags_section.dart';
+import 'my_posts_carousel.dart';
+import '../../explore/data/posts_controller.dart';
+import '../../../core/ui/empty_state.dart';
+import '../../../core/ui/status_bar_scrim.dart';
 import '../../../core/ui/ui_state.dart';
 import '../../../core/ui/icon_text.dart';
 import '../../safety/safety.dart';
@@ -53,8 +59,6 @@ final userProfileProvider = FutureProvider.autoDispose.family<UserProfile, ({Str
   },
 );
 
-/// darker(hex, .7) like the prototype's shade(): each channel times f.
-Color _shade(Color c, double f) => Color.from(alpha: 1, red: c.r * f, green: c.g * f, blue: c.b * f);
 Color _hex(String hex) => Color(int.parse('FF${hex.substring(1)}', radix: 16));
 
 class UserProfileScreen extends ConsumerWidget {
@@ -115,6 +119,13 @@ class UserProfileScreen extends ConsumerWidget {
     final avatar = AvatarConfig.fromJson(p.avatar.toJson());
     final base = _hex(avatar.color);
     final top = MediaQuery.paddingOf(context).top;
+    // The brand gradient tinted with the person's avatar colour: personal, but never a dull grey or
+    // brown band.
+    final heroGradient = LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [for (final g in AppColors.gradient.colors) Color.lerp(g, base, .3)!],
+    );
     final shown = p.tagIds.toSet();
     final overrides = ref.watch(followOverridesProvider);
     final following = isFollowingNow(overrides, p.id, p.isFollowing);
@@ -154,185 +165,201 @@ class UserProfileScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: c.bg,
-      body: ListView(
-        padding: EdgeInsets.zero,
-        children: [
-          Container(
-            key: const Key('user-hero'),
-            padding: EdgeInsets.fromLTRB(16, top + 4, 16, 70),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [base, _shade(base, .7)]),
-              borderRadius: const BorderRadius.vertical(bottom: Radius.circular(34)),
-            ),
-            child: Row(
-              children: [
-                _HeroButton(icon: VIcons.back, label: context.t('common.back'), onTap: () => _back(context)),
-                const Spacer(),
-                _HeroButton(
-                  key: const Key('user-more'),
-                  icon: VIcons.more,
-                  label: context.t('userProfile.more'),
-                  onTap: () => _more(context, ref, p),
-                ),
-              ],
-            ),
-          ),
-          Transform.translate(
-            offset: const Offset(0, -62),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Column(
+      body: StatusBarScrim(
+        showAfter: 116,
+        // The hero's gradient down to its rounded corners (70 - 34 below the 42 px buttons).
+        header: (decoration: BoxDecoration(gradient: heroGradient), height: top + 82),
+        child: ListView(
+          padding: EdgeInsets.zero,
+          children: [
+            Container(
+              key: const Key('user-hero'),
+              padding: EdgeInsets.fromLTRB(16, top + 4, 16, 70),
+              decoration: BoxDecoration(
+                gradient: heroGradient,
+                borderRadius: const BorderRadius.vertical(bottom: Radius.circular(34)),
+              ),
+              child: Row(
                 children: [
-                  Container(
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: c.card,
-                      border: Border.all(color: c.bg, width: 5),
-                    ),
-                    child: VibraAvatar(avatar, size: 116, online: online),
+                  _HeroButton(icon: VIcons.back, label: context.t('common.back'), onTap: () => _back(context)),
+                  const Spacer(),
+                  _HeroButton(
+                    key: const Key('user-more'),
+                    icon: VIcons.more,
+                    label: context.t('userProfile.more'),
+                    onTap: () => _more(context, ref, p),
                   ),
-                  const SizedBox(height: 10),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          [if (p.country != null) p.country!.flag, '${p.displayName ?? ''}${p.age != null ? ', ${p.age}' : ''}'].join(' '),
-                          style: VibraType.titleMedium.copyWith(color: c.ink),
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-                      if (p.verified) ...[const SizedBox(width: 8), const VerifiedBadge(size: 20)],
-                      if (gender != null) ...[const SizedBox(width: 8), GenderSign(gender)],
-                    ],
-                  ),
-                  if (identity.isNotEmpty || orientation.isNotEmpty)
-                    Text(
-                      [if (identity.isNotEmpty) identity, if (orientation.isNotEmpty) orientation].join(' · '),
-                      key: const Key('user-identity'),
-                      style: VibraType.bodySmall.copyWith(color: c.muted, fontWeight: FontWeight.w700),
-                    ),
-                  Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(text: place),
-                        if (online) ...[
-                          const TextSpan(text: ' · '),
-                          TextSpan(
-                            text: context.t('userProfile.online'),
-                            style: VibraType.bodySmall.copyWith(color: AppColors.onlineText, fontWeight: FontWeight.w600),
-                          ),
-                        ],
-                      ],
-                    ),
-                    key: const Key('user-place'),
-                    style: VibraType.bodySmall.copyWith(color: c.muted, fontWeight: FontWeight.w600),
-                    textAlign: TextAlign.center,
-                  ),
-                  if (p.bio != null) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      p.bio!,
-                      style: VibraType.bodyLarge.copyWith(color: c.ink),
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
-                  if (p.vibe != null) ...[
-                    const SizedBox(height: 10),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                      decoration: BoxDecoration(color: c.vibePillBg, borderRadius: BorderRadius.circular(8)),
-                      child: Text(
-                        '${p.vibe!.emoji} ${p.vibe!.label}',
-                        style: VibraType.bodySmall.copyWith(color: c.vibePillText, fontWeight: FontWeight.w800),
-                      ),
-                    ),
-                  ],
-                  if (!p.isMe) ...[
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        if (ref.watch(configProvider).value?.config.features['chat'] ?? true) ...[
-                          Expanded(child: _ChatButton(userId: p.id)),
-                          const SizedBox(width: 10),
-                        ],
-                        Expanded(
-                          child: VibraButton(
-                            key: const Key('user-follow'),
-                            label: context.t(following ? 'follows.following' : 'follows.followPlus'),
-                            variant: following ? VibraButtonVariant.white : VibraButtonVariant.ghost,
-                            onPressed: () => toggleFollow(context, ref, userId: p.id, name: p.displayName ?? '', was: following),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                  const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      for (final (i, (n, key, kind)) in [
-                        (followers, 'profile.followers', FollowListKind.followers),
-                        (p.counters.following, 'profile.following', FollowListKind.following),
-                        (p.counters.posts, 'userProfile.posts', null),
-                      ].indexed) ...[
-                        if (i > 0) const SizedBox(width: 10),
-                        Expanded(
-                          child: _Stat(
-                            key: Key('user-stat-$i'),
-                            value: n,
-                            label: context.t(key),
-                            onTap: kind == null ? null : () => context.push(followsRoute(p.id, kind)),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                  if (p.commonTagIds.isNotEmpty) ...[
-                    const SizedBox(height: 14),
-                    Container(
-                      key: const Key('user-common'),
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                      decoration: BoxDecoration(color: AppColors.commonCardBg, borderRadius: BorderRadius.circular(22)),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          IconText(
-                            VIcons.target,
-                            context.t(p.commonTagIds.length == 1 ? 'userProfile.commonOne' : 'userProfile.commonMany', {
-                              'n': '${p.commonTagIds.length}',
-                            }),
-                            style: VibraType.bodyStrong.copyWith(color: AppColors.commonCardText, fontWeight: FontWeight.w800),
-                          ),
-                          Text(context.t('userProfile.commonBody'), style: VibraType.bodySmall.copyWith(color: c.muted)),
-                        ],
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 14),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: c.card,
-                      borderRadius: BorderRadius.circular(22),
-                      boxShadow: [BoxShadow(color: c.shadow, blurRadius: 14, offset: const Offset(0, 2))],
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(context.t('profile.tags'), style: VibraType.headline.copyWith(color: c.ink)),
-                        const SizedBox(height: 12),
-                        if (catalog != null) TagsSection(catalog: catalog, tagIds: p.tagIds, common: p.commonTagIds.toSet()),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 30),
                 ],
               ),
             ),
-          ),
-        ],
+            Transform.translate(
+              offset: const Offset(0, -62),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Column(
+                  children: [
+                    Container(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: c.card,
+                        border: Border.all(color: c.bg, width: 5),
+                      ),
+                      child: VibraAvatar(avatar, size: 116, online: online),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            [
+                              if (p.country != null) p.country!.flag,
+                              '${p.displayName ?? ''}${p.age != null ? ', ${p.age}' : ''}',
+                            ].join(' '),
+                            style: VibraType.titleMedium.copyWith(color: c.ink),
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                        if (p.verified) ...[const SizedBox(width: 8), const VerifiedBadge(size: 20)],
+                        if (gender != null) ...[const SizedBox(width: 8), GenderSign(gender)],
+                      ],
+                    ),
+                    if (identity.isNotEmpty || orientation.isNotEmpty)
+                      Text(
+                        [if (identity.isNotEmpty) identity, if (orientation.isNotEmpty) orientation].join(' · '),
+                        key: const Key('user-identity'),
+                        style: VibraType.bodySmall.copyWith(color: c.muted, fontWeight: FontWeight.w700),
+                      ),
+                    Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(text: place),
+                          if (online) ...[
+                            const TextSpan(text: ' · '),
+                            TextSpan(
+                              text: context.t('userProfile.online'),
+                              style: VibraType.bodySmall.copyWith(color: AppColors.onlineText, fontWeight: FontWeight.w600),
+                            ),
+                          ],
+                        ],
+                      ),
+                      key: const Key('user-place'),
+                      style: VibraType.bodySmall.copyWith(color: c.muted, fontWeight: FontWeight.w600),
+                      textAlign: TextAlign.center,
+                    ),
+                    if (p.bio != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        p.bio!,
+                        style: VibraType.bodyLarge.copyWith(color: c.ink),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                    if (p.vibe != null) ...[
+                      const SizedBox(height: 10),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                        decoration: BoxDecoration(color: c.vibePillBg, borderRadius: BorderRadius.circular(8)),
+                        child: VibeLabel(
+                          vibeKey: p.vibe!.key,
+                          emoji: p.vibe!.emoji,
+                          label: p.vibe!.label,
+                          iconColor: c.vibePillText,
+                          style: VibraType.bodySmall.copyWith(color: c.vibePillText, fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                    ],
+                    if (!p.isMe) ...[
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          if (ref.watch(configProvider).value?.config.features['chat'] ?? true) ...[
+                            Expanded(child: _ChatButton(userId: p.id)),
+                            const SizedBox(width: 10),
+                          ],
+                          Expanded(
+                            child: VibraButton(
+                              key: const Key('user-follow'),
+                              label: context.t(following ? 'follows.following' : 'follows.followPlus'),
+                              variant: following ? VibraButtonVariant.white : VibraButtonVariant.ghost,
+                              onPressed: () => toggleFollow(context, ref, userId: p.id, name: p.displayName ?? '', was: following),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        for (final (i, (n, key, kind)) in [
+                          (followers, 'profile.followers', FollowListKind.followers),
+                          (p.counters.following, 'profile.following', FollowListKind.following),
+                          (p.counters.posts, 'userProfile.posts', null),
+                        ].indexed) ...[
+                          if (i > 0) const SizedBox(width: 10),
+                          Expanded(
+                            child: _Stat(
+                              key: Key('user-stat-$i'),
+                              value: n,
+                              label: context.t(key),
+                              onTap: kind != null
+                                  ? () => context.push(followsRoute(p.id, kind))
+                                  : p.isMe
+                                  ? null
+                                  : () => context.push(userPostsRoute(p.id)),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    if (p.commonTagIds.isNotEmpty) ...[
+                      const SizedBox(height: 14),
+                      Container(
+                        key: const Key('user-common'),
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                        decoration: BoxDecoration(color: AppColors.commonCardBg, borderRadius: BorderRadius.circular(22)),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            IconText(
+                              VIcons.target,
+                              context.t(p.commonTagIds.length == 1 ? 'userProfile.commonOne' : 'userProfile.commonMany', {
+                                'n': '${p.commonTagIds.length}',
+                              }),
+                              style: VibraType.bodyStrong.copyWith(color: AppColors.commonCardText, fontWeight: FontWeight.w800),
+                            ),
+                            Text(context.t('userProfile.commonBody'), style: VibraType.bodySmall.copyWith(color: c.muted)),
+                          ],
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 14),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: c.card,
+                        borderRadius: BorderRadius.circular(22),
+                        boxShadow: [BoxShadow(color: c.shadow, blurRadius: 14, offset: const Offset(0, 2))],
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(context.t('profile.tags'), style: VibraType.headline.copyWith(color: c.ink)),
+                          const SizedBox(height: 12),
+                          if (catalog != null) TagsSection(catalog: catalog, tagIds: p.tagIds, common: p.commonTagIds.toSet()),
+                        ],
+                      ),
+                    ),
+                    if (!p.isMe) _UserPosts(userId: p.id),
+                    const SizedBox(height: 30),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -472,4 +499,38 @@ class _ChatButtonState extends ConsumerState<_ChatButton> with UiStateMixin {
             if (mounted) ui.update(() => _busy = false);
           },
   );
+}
+
+/// S07's posts route: everything [userId] shares with you, as a list.
+String userPostsRoute(String userId) => '/users/$userId/posts';
+
+/// Their posts as the same swipe cards as your own profile, or "No posts yet".
+class _UserPosts extends ConsumerWidget {
+  const _UserPosts({required this.userId});
+  final String userId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    final source = UserPostsSource(userId);
+    final s = ref.watch(postListProvider(source)).value;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 22, 4, 8),
+          child: Text(context.t('userProfile.posts').toUpperCase(), style: VibraType.overline.copyWith(color: c.muted)),
+        ),
+        if (s == null)
+          const Padding(
+            padding: EdgeInsets.all(16),
+            child: Center(child: VibraLoader()),
+          )
+        else if (s.items.isEmpty)
+          const EmptyState('feed-none', key: Key('user-posts-empty'), textId: 'userposts-none')
+        else
+          MyPostsCarousel(posts: s.items, hasMore: s.hasMore, onLoadMore: () => ref.read(postListProvider(source).notifier).loadMore()),
+      ],
+    );
+  }
 }

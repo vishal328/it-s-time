@@ -46,7 +46,8 @@ mixin _LiveRefresh {
 
   void listenLive(Ref ref, Future<void> Function() refresh) {
     final sub = ref.read(realtimeEventsProvider).stream.listen((e) {
-      if (e.name != 'message.new' && e.name != 'message.read' && e.name != 'chat.closed') return;
+      // soulmate.letter: the row's letters and the Soulmates chip change.
+      if (!const {'message.new', 'message.read', 'chat.closed', 'soulmate.letter'}.contains(e.name)) return;
       _live?.cancel();
       _live = Timer(_liveDelay, () => unawaited(refresh().catchError((Object _) {})));
     });
@@ -93,6 +94,20 @@ class ChatListController extends AsyncNotifier<ChatListState> with _LiveRefresh 
   Future<void> refresh() async {
     final fresh = await _first();
     if (ref.mounted) state = AsyncData(fresh);
+  }
+
+  /// You read [chatId]: its unread count (and the Chat tab badge) clears at once, also when the
+  /// socket's message.read did not arrive.
+  Future<void> markReadLocally(String chatId) async {
+    final s = state.value;
+    if (s == null) return;
+    final i = s.items.indexWhere((c) => c.id == chatId);
+    if (i < 0 || s.items[i].unreadCount == 0) return;
+    final json = s.items[i].toJson()..['unreadCount'] = 0;
+    final read = ChatListItem.fromJson(json);
+    final items = [...s.items]..[i] = read;
+    state = AsyncData(ChatListState(items: items, nextCursor: s.nextCursor, loadingMore: s.loadingMore, fromCache: s.fromCache));
+    await _db.upsertChats([_row(_owner, read)]);
   }
 
   Future<void> loadMore() async {

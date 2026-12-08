@@ -1,4 +1,4 @@
-// Dev flavor only: every shared widget, to compare with the prototype side by side (390 x 844).
+// Debug builds only: every shared widget, to compare with the prototype side by side (390 x 844).
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -137,11 +137,18 @@ class _ComponentGalleryState extends State<ComponentGallery> with UiStateMixin {
                   const SizedBox(height: 10),
                   VibraButton(label: context.t('gallery.sample.disabled'), onPressed: null),
                   const SizedBox(height: 10),
-                  Row(children: [
-                    VibraButton(label: context.t('gallery.sample.follow'), small: true, onPressed: () {}),
-                    const SizedBox(width: 8),
-                    VibraButton(label: context.t('gallery.sample.chat'), small: true, variant: VibraButtonVariant.ghost, onPressed: () {}),
-                  ]),
+                  Row(
+                    children: [
+                      VibraButton(label: context.t('gallery.sample.follow'), small: true, onPressed: () {}),
+                      const SizedBox(width: 8),
+                      VibraButton(
+                        label: context.t('gallery.sample.chat'),
+                        small: true,
+                        variant: VibraButtonVariant.ghost,
+                        onPressed: () {},
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ),
@@ -150,27 +157,37 @@ class _ComponentGalleryState extends State<ComponentGallery> with UiStateMixin {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  VibraChipRow(children: [
-                    for (final (i, k) in [(0, 'all'), (1, 'online'), (2, 'nearby')].indexed.map((e) => e.$2))
-                      VibraChip(
-                        label: context.t('gallery.sample.$k'),
-                        selected: _chip == i,
-                        count: i == 1 ? 12 : null,
-                        onTap: () => ui.update(() => _chip = i),
-                      ),
-                    VibraChip(label: context.t('gallery.sample.music'), selected: true, soft: true, onTap: () {}),
-                  ]),
+                  VibraChipRow(
+                    children: [
+                      for (final (i, k) in [(0, 'all'), (1, 'online'), (2, 'nearby')].indexed.map((e) => e.$2))
+                        VibraChip(
+                          label: context.t('gallery.sample.$k'),
+                          selected: _chip == i,
+                          count: i == 1 ? 12 : null,
+                          onTap: () => ui.update(() => _chip = i),
+                        ),
+                      VibraChip(label: context.t('gallery.sample.music'), selected: true, soft: true, onTap: () {}),
+                    ],
+                  ),
                   const SizedBox(height: 12),
-                  Wrap(spacing: 6, runSpacing: 6, children: [
-                    VibraTag(label: context.t('gallery.sample.music')),
-                    VibraTag(label: context.t('gallery.sample.travel'), common: true),
-                    VibraTag(label: context.t('gallery.sample.music'), small: true),
-                  ]),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      VibraTag(label: context.t('gallery.sample.music')),
+                      VibraTag(label: context.t('gallery.sample.travel'), common: true),
+                      VibraTag(label: context.t('gallery.sample.music'), small: true),
+                    ],
+                  ),
                   const SizedBox(height: 12),
-                  Wrap(spacing: 8, runSpacing: 8, children: [
-                    VibraTagChip(label: context.t('gallery.sample.music'), selected: true, onTap: () {}),
-                    VibraTagChip(label: context.t('gallery.sample.travel'), onTap: () {}),
-                  ]),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      VibraTagChip(label: context.t('gallery.sample.music'), selected: true, onTap: () {}),
+                      VibraTagChip(label: context.t('gallery.sample.travel'), onTap: () {}),
+                    ],
+                  ),
                 ],
               ),
             ),
@@ -188,7 +205,9 @@ class _ComponentGalleryState extends State<ComponentGallery> with UiStateMixin {
             ),
             _section(
               context.t('gallery.card'),
-              VibraCard(child: Text(context.t('gallery.sample.cardBody'), style: VibraType.body.copyWith(color: c.ink))),
+              VibraCard(
+                child: Text(context.t('gallery.sample.cardBody'), style: VibraType.body.copyWith(color: c.ink)),
+              ),
             ),
             _section(
               context.t('gallery.sheet'),
@@ -198,10 +217,16 @@ class _ComponentGalleryState extends State<ComponentGallery> with UiStateMixin {
                 onPressed: () => showVibraSheet<void>(
                   context,
                   title: context.t('gallery.sample.sheetTitle'),
-                  builder: (ctx) => Column(children: [
-                    VibraSheetOption(label: ctx.t('gallery.sample.mute'), trailing: const VIcon(VIcons.bellOff), onTap: () => Navigator.pop(ctx)),
-                    VibraSheetOption(label: ctx.t('gallery.sample.report'), danger: true, onTap: () => Navigator.pop(ctx)),
-                  ]),
+                  builder: (ctx) => Column(
+                    children: [
+                      VibraSheetOption(
+                        label: ctx.t('gallery.sample.mute'),
+                        trailing: const VIcon(VIcons.bellOff),
+                        onTap: () => Navigator.pop(ctx),
+                      ),
+                      VibraSheetOption(label: ctx.t('gallery.sample.report'), danger: true, onTap: () => Navigator.pop(ctx)),
+                    ],
+                  ),
                 ),
               ),
             ),

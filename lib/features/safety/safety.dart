@@ -20,9 +20,7 @@ import '../../core/ui/vibra_loader.dart';
 import '../../core/ui/vibra_sheet.dart';
 import '../../core/ui/vibra_text_field.dart';
 import '../../core/ui/vibra_toast.dart';
-import '../chats/data/chats_controller.dart';
-import '../discover/data/discover_controller.dart';
-import '../notifications/notifications_controller.dart';
+import '../home/live_sync.dart';
 
 /// The reasons, in the phone's language; fetched once per session.
 final reportReasonsProvider = FutureProvider<List<ReportReason>>((ref) async {
@@ -140,9 +138,6 @@ Future<bool> blockUser(BuildContext context, WidgetRef ref, {required String use
     return false;
   }
   if (context.mounted) VibraToast.show(context, context.t('block.done', {'name': name}));
-  ref.invalidate(discoverProvider);
-  ref.invalidate(notificationsProvider);
-  unawaited(ref.read(chatListProvider.notifier).refresh().catchError((Object _) {}));
-  unawaited(ref.read(requestsProvider.notifier).refresh().catchError((Object _) {}));
+  ref.read(liveSyncProvider).afterBlock();
   return true;
 }

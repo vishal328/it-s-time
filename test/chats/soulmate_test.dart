@@ -19,15 +19,13 @@ Future<dynamic> openChat(WidgetTester tester, FakeChats server) async {
   return app;
 }
 
-/// The letters that are lit on the bar.
+/// The lit tiles of the letter bar under the header (an unlocked tile is filled with the gradient).
 List<int> lit(WidgetTester tester) => [
   for (var i = 0; i < 8; i++)
-    if ((tester
-                    .widget<Container>(find.descendant(of: find.byKey(Key('soul-letter-$i')), matching: find.byType(Container)).first)
-                    .decoration!
-                as BoxDecoration)
-            .gradient !=
-        null)
+    if (find
+        .descendant(of: find.byKey(Key('soul-letter-$i')), matching: find.byType(Container))
+        .evaluate()
+        .any((e) => ((e.widget as Container).decoration as BoxDecoration?)?.gradient != null))
       i,
 ];
 
@@ -77,12 +75,12 @@ void main() {
     expect(find.byKey(const Key('chats-soulmates')), findsNothing);
   });
 
-  testWidgets('S13: the bar shows the letters; a new one arrives live with its system row', (tester) async {
+  testWidgets('S13: the letter bar under the header shows the letters; a new one arrives live with its system row', (tester) async {
     final server = FakeChats();
     server.details[chatId] = {...server.detailOf(chatId), 'soulmateLetters': 2};
     server.messages[chatId] = [msg('1', 'hey')];
     final app = await openChat(tester, server);
-    expect(find.text('Tap to see how to unlock the next letter'), findsOneWidget);
+    expect(find.byKey(const Key('soul-bar')), findsOneWidget);
     expect(lit(tester), [0, 1]);
 
     final socket = app.realtime.current!;
@@ -93,14 +91,15 @@ void main() {
     expect(find.textContaining('Letter "U" unlocked!'), findsOneWidget);
   });
 
-  testWidgets('S13: all 8 says You are SOULMATES; the finale row follows the last letter', (tester) async {
+  testWidgets('S13: all 8 turn the bar into the gradient band; the finale row follows the last letter', (tester) async {
     final server = FakeChats();
     server.details[chatId] = {...server.detailOf(chatId), 'soulmateLetters': 8};
     server.messages[chatId] = [
       {...msg('5', ''), 'senderId': null, 'kind': 'system', 'text': 'soulmate:8'},
     ];
     await openChat(tester, server);
-    expect(find.textContaining('You are SOULMATES'), findsOneWidget);
+    // All 8: the word turns into the gradient pill.
+    expect(find.byKey(const Key('soul-complete')), findsOneWidget);
     expect(find.textContaining('Letter "E" unlocked!'), findsOneWidget);
     final letter = tester.getTopLeft(find.textContaining('Letter "E" unlocked!')).dy;
     final finale = tester.getTopLeft(find.textContaining('You are now SOULMATES!')).dy;

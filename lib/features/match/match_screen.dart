@@ -4,6 +4,8 @@
 // tags in common, View profile) with Skip and Chat now. Nobody: the match-none empty state with Try
 // again and Change filters. Vibe Match and Tag Match ask the server (POST /match/vibe or /tags) with
 // your Discover filters; Chat now starts a chat under the C-01 rules.
+import '../../core/ui/vibe_icon.dart';
+
 import 'dart:math';
 
 import 'package:dio/dio.dart';
@@ -277,7 +279,12 @@ class _MatchScreenState extends ConsumerState<MatchScreen> with TickerProviderSt
             child: Column(
               children: [
                 const SizedBox(height: 6),
-                IconText(VIcons.sparkle, context.t('match.found'), trailing: true, style: VibraType.titleMedium.copyWith(color: c.onPrimary)),
+                IconText(
+                  VIcons.sparkle,
+                  context.t('match.found'),
+                  trailing: true,
+                  style: VibraType.titleMedium.copyWith(color: c.onPrimary),
+                ),
                 Text(
                   context.t(widget.mode == MatchMode.tags ? 'match.foundTags' : 'match.foundVibe'),
                   style: VibraType.note.copyWith(color: c.onPrimary.withValues(alpha: .75)),
@@ -338,8 +345,11 @@ class _MatchScreenState extends ConsumerState<MatchScreen> with TickerProviderSt
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                           decoration: BoxDecoration(color: c.vibePillBg, borderRadius: BorderRadius.circular(8)),
-                          child: Text(
-                            '${p.vibe!.emoji} ${p.vibe!.label}',
+                          child: VibeLabel(
+                            vibeKey: p.vibe!.key,
+                            emoji: p.vibe!.emoji,
+                            label: p.vibe!.label,
+                            iconColor: c.vibePillText,
                             style: VibraType.bodySmall.copyWith(color: c.vibePillText, fontWeight: FontWeight.w800),
                           ),
                         ),
@@ -354,7 +364,10 @@ class _MatchScreenState extends ConsumerState<MatchScreen> with TickerProviderSt
                       ],
                       const SizedBox(height: 14),
                       if (common.isEmpty)
-                        Text(context.t('match.sayHiFind'), style: VibraType.bodySmall.copyWith(color: c.muted, fontWeight: FontWeight.w800))
+                        Text(
+                          context.t('match.sayHiFind'),
+                          style: VibraType.bodySmall.copyWith(color: c.muted, fontWeight: FontWeight.w800),
+                        )
                       else
                         IconText(
                           VIcons.target,

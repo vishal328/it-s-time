@@ -12,9 +12,12 @@ import '../../../core/api/api_client.dart';
 import '../../../core/api/generated/vibra_api.dart';
 import '../../../core/auth/session.dart';
 import '../../../core/db/app_database.dart';
+import '../../../core/media/crop_photo_screen.dart';
 import '../../../core/providers.dart';
 import '../../../core/realtime/realtime_manager.dart';
+import '../../../core/router/router.dart';
 import 'outbox.dart';
+import 'chats_controller.dart';
 
 const conversationPageSize = 40;
 
@@ -232,6 +235,15 @@ class ConversationController extends AsyncNotifier<ConversationState> {
     ref.listen(outboxVersionProvider, (_, _) => unawaited(_reloadLocal()));
     final sub = ref.read(realtimeEventsProvider).stream.listen(_onEvent);
     ref.onDispose(sub.cancel);
+    // Back in front or the socket is back: messages sent meanwhile (no event reached us) come in.
+    ref.listen<bool>(appForegroundProvider, (was, now) {
+      if (now && was == false) unawaited(refresh().catchError((Object _) {}));
+    });
+    ref.listen<RealtimeStatus>(realtimeProvider, (was, now) {
+      if (now == RealtimeStatus.online && was != null && was != RealtimeStatus.online) {
+        unawaited(refresh().catchError((Object _) {}));
+      }
+    });
     ref.onDispose(() => _typingTimer?.cancel());
 
     final local = await _local();
@@ -329,15 +341,32 @@ class ConversationController extends AsyncNotifier<ConversationState> {
     if (v) unawaited(markRead());
   }
 
+  /// A read call is on its way / another is due when it lands (a burst of messages sends two calls,
+  /// not one per message).
+  bool _reading = false;
+  bool _readAgain = false;
+
   Future<void> markRead() async {
+    if (_reading) {
+      _readAgain = true;
+      return;
+    }
     final s = state.value;
     if (!_visible || s == null) return;
     final theirs = s.stored.where((b) => !b.mine);
     if (theirs.isEmpty) return;
+    _reading = true;
     try {
       await ref.read(apiProvider).chats.readChat(id: chatId, body: const ReadChatBody());
+      if (ref.mounted && ref.read(chatListProvider.exists)) await ref.read(chatListProvider.notifier).markReadLocally(chatId);
     } on DioException catch (_) {
       // Next time.
+    } finally {
+      _reading = false;
+    }
+    if (_readAgain && ref.mounted) {
+      _readAgain = false;
+      await markRead();
     }
   }
 
@@ -471,6 +500,8 @@ class ConversationController extends AsyncNotifier<ConversationState> {
       throw ApiException.from(e);
     }
     await _db.deleteCachedMessage(_me, chatId, id);
+    // The chat list's preview may have been this message.
+    _refreshList();
     final s = state.value;
     if (s != null && ref.mounted) {
       state = AsyncData(
@@ -510,9 +541,15 @@ class ConversationController extends AsyncNotifier<ConversationState> {
     } on DioException catch (e) {
       throw ApiException.from(e);
     }
+    // Pinned, muted or deleted: the chat list shows it when you go back.
+    _refreshList();
     final d = (await ref.read(apiProvider).chats.getChat(id: chatId)).data!;
     final s = state.value;
     if (s != null && ref.mounted) state = AsyncData(s.copyWith(detail: d));
+  }
+
+  void _refreshList() {
+    if (ref.read(chatListProvider.exists)) unawaited(ref.read(chatListProvider.notifier).refresh().catchError((Object _) {}));
   }
 }
 
@@ -520,8 +557,12 @@ final conversationProvider = AsyncNotifierProvider.autoDispose.family<Conversati
   ConversationController.new,
 );
 
-/// Picks one photo from the gallery (its file path), or null when cancelled. Tests replace it.
+/// Picks one photo from the gallery and crops it (its file path), or null when cancelled. Tests replace it.
 final photoPickerProvider = Provider<Future<String?> Function()>(
-  (_) =>
-      () async => (await ImagePicker().pickImage(source: ImageSource.gallery))?.path,
+  (ref) => () async {
+    final path = (await ImagePicker().pickImage(source: ImageSource.gallery))?.path;
+    final nav = ref.read(routerProvider).routerDelegate.navigatorKey.currentState;
+    if (path == null || nav == null) return path;
+    return cropPhoto(nav, path);
+  },
 );

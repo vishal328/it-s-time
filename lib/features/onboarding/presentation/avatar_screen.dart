@@ -114,7 +114,10 @@ class _AvatarStepScreenState extends ConsumerState<AvatarStepScreen> with Single
                   animation: _shuffle,
                   builder: (context, child) {
                     final t = _shuffle.isAnimating ? math.sin(_shuffle.value * math.pi) : 0.0;
-                    return Transform.rotate(angle: -8 * math.pi / 180 * t, child: Transform.scale(scale: 1 - .1 * t, child: child));
+                    return Transform.rotate(
+                      angle: -8 * math.pi / 180 * t,
+                      child: Transform.scale(scale: 1 - .1 * t, child: child),
+                    );
                   },
                   child: DecoratedBox(
                     decoration: const BoxDecoration(shape: BoxShape.circle, boxShadow: [AppColors.onboardingAvatarShadow]),

@@ -15,6 +15,7 @@ const Map<String, String> stringsEn = {
   'update.android': 'Open Google Play and update Vibra.',
   'update.versions': 'Your version {current} · needed {minimum}',
   'offline.cached': "You're offline. Showing saved settings.",
+  'offline.banner': "You're offline. Showing saved content.",
 
   // S01 Welcome / Login.
   'welcome.tagline': 'Feel the vibe. Make friends worldwide.',
@@ -41,7 +42,7 @@ const Map<String, String> stringsEn = {
   'auth.error.deleted': 'This account was deleted.',
   'auth.error.link': "That page couldn't be opened.",
 
-  // Dev flavor only: email login and the session screen.
+  // Debug builds only: email login and the session screen.
   'devLogin.title': 'Continue with email',
   'devLogin.body': 'Development builds only. Signs in (or creates) a test account with just an email.',
   'devLogin.email': 'Email',
@@ -84,6 +85,8 @@ const Map<String, String> stringsEn = {
   'onboarding.nameHint': 'e.g. Aarav',
   'onboarding.dob': 'Date of birth',
   'onboarding.dobHint': 'Select your date of birth',
+  'onboarding.dobDone': 'Done',
+  'onboarding.dobAge': "You're {age}",
   'onboarding.gender': 'Gender identity',
   'onboarding.gender.woman': 'Woman',
   'onboarding.gender.man': 'Man',
@@ -220,6 +223,15 @@ const Map<String, String> stringsEn = {
   'compose.photoLimit': 'Up to {n} photos.',
   'compose.removePhoto': 'Remove photo',
   'compose.posted': 'Posted',
+  'crop.title': 'Crop photo',
+  'crop.step': 'Photo {n} of {total}',
+  'crop.done': 'Done',
+  'crop.hint': 'Pinch to zoom, drag to move',
+  'crop.original': 'Original',
+  'crop.square': 'Square',
+  'crop.portrait': 'Portrait 4:5',
+  'crop.wide': 'Wide 16:9',
+  'crop.failed': 'This photo could not be opened.',
   'post.title': 'Post',
   'post.gone': 'This post is not available.',
   'profile.saved': 'Saved',
@@ -258,11 +270,19 @@ const Map<String, String> stringsEn = {
   'notifySettings.soulmate': 'SOULMATE letters',
   'notifySettings.call': 'Missed calls',
   'notifySettings.news': 'News and offers',
+  'notifySettings.reminders': 'Reminders when you are away',
   'settings.title': 'Settings',
   'settings.open': 'Settings',
   'settings.preferences': 'Preferences',
   'settings.profile': 'Profile',
   'language.title': 'Language',
+  'appearance.title': 'Appearance',
+  'appearance.system': 'System default',
+  'appearance.systemHint': "Follows your phone's light or dark setting",
+  'appearance.light': 'Light',
+  'appearance.lightHint': 'Always light',
+  'appearance.dark': 'Dark',
+  'appearance.darkHint': 'Always dark, easier on the eyes at night',
   'language.name.en': 'English',
   'language.name.hi': 'हिन्दी',
   'language.name.gu': 'ગુજરાતી',
@@ -336,7 +356,8 @@ const Map<String, String> stringsEn = {
   'account.exportReady': 'Your data is ready. We emailed you the link.',
   'account.delete': 'Delete account',
   'account.deleteTitle': 'Delete account?',
-  'account.deleteBody': 'This permanently removes your profile, posts and chats. Changed your mind? Sign in again within 30 days to keep your account.',
+  'account.deleteBody':
+      'This permanently removes your profile, posts and chats. Changed your mind? Sign in again within 30 days to keep your account.',
   'account.error': "Couldn't do that. Try again.",
   'account.loadError': "Couldn't load your account. Try again.",
   'report.title': 'Report {name}',
@@ -369,7 +390,8 @@ const Map<String, String> stringsEn = {
   'verification.pendingTitle': 'We are checking your selfie',
   'verification.pendingBody': "You'll get a notification when it's done.",
   'verification.approvedTitle': "You're verified",
-  'verification.approvedBody': 'The Verified badge shows on your profile, in Discover and in chats. A new avatar or date of birth needs a new selfie.',
+  'verification.approvedBody':
+      'The Verified badge shows on your profile, in Discover and in chats. A new avatar or date of birth needs a new selfie.',
   'verification.rejectedTitle': 'Your last selfie was not approved',
   'verification.error': "Couldn't send your selfie. Try again.",
   'verification.loadError': "Couldn't load your verification. Try again.",
@@ -549,6 +571,7 @@ const Map<String, String> stringsEn = {
   'conversation.record': 'Hold to record a voice message',
   'conversation.slideCancel': '‹ Slide to cancel',
   'conversation.releaseCancel': 'Release to cancel',
+  'conversation.toLatest': 'Jump to latest',
   'conversation.micDenied': 'Allow the microphone to send voice messages.',
   'conversation.tooShort': 'Hold the mic to record a voice message.',
   'conversation.play': 'Play',
@@ -569,7 +592,8 @@ const Map<String, String> stringsEn = {
   // S11 Chats and S12 Message requests (C-03).
   'tab.chat.label': 'Chat',
   'chats.title': 'Chats',
-  'chats.new': '{n} new',
+  'chats.new': '{n} unread',
+  'chats.subtitle': 'Your conversations',
   'chats.search': 'Search chats',
   'chats.all': 'All',
   'chats.unread': 'Unread',
@@ -625,6 +649,7 @@ const Map<String, String> stringsEn = {
   // S06 Discover (D-04).
   'discover.title': 'Discover',
   'discover.activeNow': '{n} active now',
+  'discover.subtitle': 'Find people who match your vibe',
   'discover.filter': 'Filter',
   'discover.clear': '✕ Clear',
   'discover.clearFilter': 'Clear filter',
@@ -664,8 +689,10 @@ const Map<String, String> stringsEn = {
   'location.allow.allow': 'Allow',
   'location.allow.notNow': 'Not now',
   'location.allow.openSettings': 'Open settings',
-  'location.allow.blockedBody': 'Location is blocked for Vibra. Turn it on in Settings to see people nearby. Your exact location is never shown.',
-  'location.allow.serviceOffBody': 'Location is turned off on this phone. Turn it on to see people nearby. Your exact location is never shown.',
+  'location.allow.blockedBody':
+      'Location is blocked for Vibra. Turn it on in Settings to see people nearby. Your exact location is never shown.',
+  'location.allow.serviceOffBody':
+      'Location is turned off on this phone. Turn it on to see people nearby. Your exact location is never shown.',
   'location.refused': "No problem, you'll keep seeing people worldwide.",
   'location.failed': "We couldn't find your city. You'll keep seeing people worldwide.",
   'location.on': 'Showing people near {city}',
@@ -707,6 +734,8 @@ const Map<String, String> stringsEn = {
   'empty.match-none.body': 'Try changing your filters or come back later.',
   'empty.feed-none.title': 'No posts yet',
   'empty.feed-none.body': 'Follow people to see their posts here.',
+  'empty.userposts-none.title': 'No posts yet',
+  'empty.userposts-none.body': 'When they share something, it will show up here.',
   'empty.myposts-none.title': 'Share your first post',
   'empty.myposts-none.body': 'Your posts will show up here.',
   'empty.chats-none.title': 'No chats here',
@@ -722,9 +751,10 @@ const Map<String, String> stringsEn = {
   'empty.blocked-none.title': 'No blocked users',
   'empty.blocked-none.body': 'People you block will be listed here.',
 
-  // Media upload test screen (dev flavor only).
+  // Media upload test screen (debug builds only).
   'mediaTest.title': 'Photo upload test',
-  'mediaTest.body': 'Pick a photo: it is resized to 1080 px, saved as WebP under 300 KB, uploaded straight to storage and shown back from its URL.',
+  'mediaTest.body':
+      'Pick a photo: it is resized to 1080 px, saved as WebP under 300 KB, uploaded straight to storage and shown back from its URL.',
   'mediaTest.pick': 'Pick a photo',
   'mediaTest.gallery': 'Choose from gallery',
   'mediaTest.camera': 'Take a photo',
@@ -744,7 +774,7 @@ const Map<String, String> stringsEn = {
   'mediaError.WEBP_UNSUPPORTED': "This device can't prepare photos yet.",
   'mediaError.other': "The upload didn't work. Try again.",
 
-  // Push test screen (dev flavor only).
+  // Push test screen (debug builds only).
   'pushTest.title': 'Push test',
   'pushTest.body': 'An admin test push (Integrations > Firebase) with the screen /dev/push opens this screen when tapped.',
   'pushTest.opened': 'Opened from a push',
@@ -764,7 +794,7 @@ const Map<String, String> stringsEn = {
   'pushTest.allow': 'Allow notifications',
   'pushTest.registerAgain': 'Register again',
 
-  // Component gallery (dev flavor only).
+  // Component gallery (debug builds only).
   'gallery.title': 'Components',
   'gallery.buttons': 'Buttons',
   'gallery.chips': 'Chips and tags',

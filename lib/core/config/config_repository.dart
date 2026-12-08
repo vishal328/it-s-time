@@ -26,7 +26,12 @@ final PublicConfig kDefaultConfig = PublicConfig.fromJson(const {
   'login': {'google': true, 'apple': true, 'email': false},
   'minAppVersion': {'ios': '0.0.0', 'android': '0.0.0'},
   'maintenance': {'enabled': false, 'message': ''},
-  'uploads': {'imageMaxBytes': 307200, 'imageMaxDimension': 1600, 'imageFormats': ['webp'], 'voiceMaxSeconds': 60},
+  'uploads': {
+    'imageMaxBytes': 307200,
+    'imageMaxDimension': 1600,
+    'imageFormats': ['webp'],
+    'voiceMaxSeconds': 60,
+  },
   'onboarding': {
     'minAge': 18,
     'minTags': 3,

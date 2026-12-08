@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/vibra_typography.dart';
+import 'vibra_icons.dart';
 
 class VibraFieldLabel extends StatelessWidget {
   const VibraFieldLabel(this.text, {super.key});
@@ -97,9 +98,20 @@ class VibraPickerField extends StatelessWidget {
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: c.line, width: 1.5),
           ),
-          child: Text(
-            value ?? hint,
-            style: VibraType.body.copyWith(color: value == null ? c.muted : c.ink, fontWeight: FontWeight.w400),
+          // A chevron, so it reads as a choice to open rather than a box to type in.
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  value ?? hint,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: VibraType.body.copyWith(color: value == null ? c.muted : c.ink, fontWeight: FontWeight.w400),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Transform.rotate(angle: 1.5708, child: VIcon(VIcons.chev, size: 18, color: c.muted)),
+            ],
           ),
         ),
       ),

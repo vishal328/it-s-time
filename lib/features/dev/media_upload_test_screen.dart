@@ -1,4 +1,4 @@
-// Dev flavor only: pick a photo, upload it with progress, show it back from its URL. Also tries an
+// Debug builds only: pick a photo, upload it with progress, show it back from its URL. Also tries an
 // oversized and a wrong-type upload to show the server refusing them.
 import 'dart:typed_data';
 
@@ -114,10 +114,10 @@ class _MediaUploadTestScreenState extends ConsumerState<MediaUploadTestScreen> w
       _busy = true;
       _progress = 0;
     });
-    await _run(() => uploader.uploadBytes(
-          Uint8List(oversized ? uploader.maxBytes + 1024 : 1024),
-          contentType: oversized ? 'image/webp' : 'image/png',
-        ));
+    await _run(
+      () =>
+          uploader.uploadBytes(Uint8List(oversized ? uploader.maxBytes + 1024 : 1024), contentType: oversized ? 'image/webp' : 'image/png'),
+    );
   }
 
   @override
@@ -157,7 +157,11 @@ class _MediaUploadTestScreenState extends ConsumerState<MediaUploadTestScreen> w
           ],
           if (_error != null) ...[
             const SizedBox(height: 16),
-            Text(_error!, key: const Key('media-error'), style: VibraType.bodySmall.copyWith(color: c.danger)),
+            Text(
+              _error!,
+              key: const Key('media-error'),
+              style: VibraType.bodySmall.copyWith(color: c.danger),
+            ),
           ],
           if (media?.url != null) ...[
             const SizedBox(height: 20),

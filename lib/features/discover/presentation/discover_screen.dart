@@ -4,6 +4,9 @@
 // "🎯 N tags in common"), the empty state with Clear filter, the "Add tags" hint, and the vibe button.
 // The list pages as it scrolls and refreshes on pull. "👋 Hi" starts or opens the chat (C-04); the bell
 // comes with notifications.
+import '../../../core/ui/vibra_text_tabs.dart';
+import '../../../core/ui/vibe_icon.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -17,6 +20,7 @@ import '../../../core/theme/vibra_typography.dart';
 import '../../../core/ui/empty_state.dart';
 import '../../../core/ui/vibra_scroll_list.dart';
 import '../../../core/ui/gender_sign.dart';
+import '../../../core/ui/scroll_fab.dart';
 import '../../../core/ui/vibra_button.dart';
 import '../../../core/ui/vibra_chips.dart';
 import '../../../core/ui/vibra_icons.dart';
@@ -49,8 +53,10 @@ class DiscoverScreen extends ConsumerWidget {
     ref.listen(filterSheetRequestProvider, (_, _) => showDiscoverFilterSheet(context, ref));
     final filters = ref.watch(discoverFiltersProvider).value ?? DiscoverFilters.initial;
     final async = ref.watch(discoverProvider);
-    final activeNow = ref.watch(discoverActiveNowProvider).value;
-    final me = ref.watch(meProvider).value?.me;
+    final activeNow = ref.watch(discoverActiveNowLiveProvider);
+    // Only what this screen shows of your profile: a profile refresh with nothing new here does not
+    // rebuild the list.
+    final noTags = ref.watch(meProvider.select((m) => m.value?.me.tagIds.isEmpty)) ?? false;
     final nf = filters.activeCount;
     void clear() => ref.read(discoverFiltersProvider.notifier).apply(DiscoverFilters.initial);
 
@@ -82,7 +88,6 @@ class DiscoverScreen extends ConsumerWidget {
             : const VibraLoader(),
       );
     } else {
-      final noTags = me != null && me.tagIds.isEmpty;
       list = RefreshIndicator(
         onRefresh: () => _refresh(ref),
         child: NotificationListener<ScrollNotification>(
@@ -95,15 +100,15 @@ class DiscoverScreen extends ConsumerWidget {
             bottom: 96,
             empty: s.items.isEmpty
                 ? EmptyState(
-                  'discover-none',
-                  action: VibraButton(
-                    key: const Key('discover-clear-filter'),
-                    label: context.t('discover.clearFilter'),
-                    variant: VibraButtonVariant.ghost,
-                    expand: false,
-                    onPressed: clear,
-                  ),
-                )
+                    'discover-none',
+                    action: VibraButton(
+                      key: const Key('discover-clear-filter'),
+                      label: context.t('discover.clearFilter'),
+                      variant: VibraButtonVariant.ghost,
+                      expand: false,
+                      onPressed: clear,
+                    ),
+                  )
                 : null,
             children: [
               // H-06: the Discover banner slot.
@@ -167,80 +172,66 @@ class DiscoverScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: c.bg,
-      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
-      // Lifted above the floating tab bar (Home lets content run behind it).
-      floatingActionButton: Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
-        child: _VibeButton(vibe: me?.vibe),
-      ),
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // .top
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          context.t('discover.activeNow', {'n': '${activeNow ?? 0}'}),
-                          key: const Key('discover-active-now'),
-                          style: VibraType.bodySmall.copyWith(color: c.muted),
-                        ),
-                        Text(context.t('discover.title'), style: VibraType.titleLarge.copyWith(color: c.ink)),
-                      ],
+      // The vibe button floats above the tab bar (Home lets content run behind it) and steps aside
+      // while scrolling down the list, so it never covers a row's Hi.
+      body: ScrollFab(
+        fab: const _VibeButton(),
+        body: SafeArea(
+          bottom: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // .top
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            // "N active now" when anyone is; otherwise what the list is for (never "0 active now").
+                            (activeNow ?? 0) > 0 ? context.t('discover.activeNow', {'n': '$activeNow'}) : context.t('discover.subtitle'),
+                            key: const Key('discover-active-now'),
+                            style: VibraType.bodySmall.copyWith(color: c.muted),
+                          ),
+                          Text(context.t('discover.title'), style: VibraType.titleLarge.copyWith(color: c.ink)),
+                        ],
+                      ),
                     ),
-                  ),
-                  VibraRoundButton(
-                    key: const Key('discover-filter'),
-                    icon: VIcons.filter,
-                    label: context.t('discover.filter'),
-                    badge: nf,
-                    onTap: () => showDiscoverFilterSheet(context, ref),
-                  ),
-                  const SizedBox(width: 8),
-                  const BellButton(),
+                    VibraRoundButton(
+                      key: const Key('discover-filter'),
+                      icon: VIcons.filter,
+                      label: context.t('discover.filter'),
+                      badge: nf,
+                      onTap: () => showDiscoverFilterSheet(context, ref),
+                    ),
+                    const SizedBox(width: 8),
+                    const BellButton(),
+                  ],
+                ),
+              ),
+              // G-01: the way into S32 (prototype v4's Vibe Match and Tag Match tiles, lost in v5).
+              // The text tabs: this list ("For You"), then Vibe Match and Tag Match, which open S32.
+              VibraTextTabs(
+                padding: const EdgeInsets.fromLTRB(22, 0, 22, 8),
+                selected: 0,
+                onSelect: (i) {
+                  if (i == 1) context.push(matchRoute(MatchMode.vibe));
+                  if (i == 2) context.push(matchRoute(MatchMode.tags));
+                },
+                tabs: [
+                  VibraTextTab(key: const Key('discover-for-you'), label: context.t('explore.forYou')),
+                  VibraTextTab(key: const Key('discover-vibe-match'), label: context.t('match.vibe')),
+                  VibraTextTab(key: const Key('discover-tag-match'), label: context.t('match.tags')),
                 ],
               ),
-            ),
-            // G-01: the way into S32 (prototype v4's Vibe Match and Tag Match tiles, lost in v5).
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: VibraButton(
-                      key: const Key('discover-vibe-match'),
-                      label: context.t('match.vibe'),
-                      icon: const VIcon(VIcons.bolt, size: 18),
-                      variant: VibraButtonVariant.gradient,
-                      small: true,
-                      onPressed: () => context.push(matchRoute(MatchMode.vibe)),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: VibraButton(
-                      key: const Key('discover-tag-match'),
-                      label: context.t('match.tags'),
-                      icon: const VIcon(VIcons.target, size: 18),
-                      variant: VibraButtonVariant.white,
-                      small: true,
-                      onPressed: () => context.push(matchRoute(MatchMode.tags)),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (nf > 0) _ActiveFilters(filters: filters, onClear: clear),
-            Expanded(child: list),
-          ],
+              if (nf > 0) _ActiveFilters(filters: filters, onClear: clear),
+              Expanded(child: list),
+            ],
+          ),
         ),
       ),
     );
@@ -284,7 +275,7 @@ class _PersonRow extends ConsumerWidget {
     final sub = showCity
         ? context.t('discover.city', {'city': city})
         : p.vibe != null
-        ? '${p.vibe!.emoji} ${p.vibe!.label}'
+        ? p.vibe!.label
         : (p.bio ?? '').replaceAll('\n', ' ');
     final g = GenderSign.codeOf(p.gender);
     final n = p.commonTagCount;
@@ -320,8 +311,28 @@ class _PersonRow extends ConsumerWidget {
                     Padding(
                       padding: const EdgeInsets.only(top: 2),
                       child: showCity
-                          ? IconText(VIcons.pin, sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: VibraType.bodySmall.copyWith(color: c.muted))
-                          : Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: VibraType.bodySmall.copyWith(color: c.muted)),
+                          ? IconText(
+                              VIcons.pin,
+                              sub,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: VibraType.bodySmall.copyWith(color: c.muted),
+                            )
+                          : p.vibe != null
+                          ? VibeLabel(
+                              vibeKey: p.vibe!.key,
+                              emoji: p.vibe!.emoji,
+                              label: sub,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: VibraType.bodySmall.copyWith(color: c.muted),
+                            )
+                          : Text(
+                              sub,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: VibraType.bodySmall.copyWith(color: c.muted),
+                            ),
                     ),
                   if (n > 0)
                     Padding(
@@ -345,12 +356,14 @@ class _PersonRow extends ConsumerWidget {
 
 /// .vibe-fab: 58 px gradient circle; your vibe's emoji with a small "+", or a plus.
 class _VibeButton extends ConsumerWidget {
-  const _VibeButton({required this.vibe});
-  final MeVibe? vibe;
+  const _VibeButton();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
+    // Rebuilt when your vibe changes, not on every profile refresh.
+    ref.watch(meProvider.select((m) => '${m.value?.me.vibe?.key}|${m.value?.me.vibe?.emoji}'));
+    final vibe = ref.read(meProvider).value?.me.vibe;
     return Semantics(
       button: true,
       label: context.t('discover.vibe'),
@@ -368,7 +381,7 @@ class _VibeButton extends ConsumerWidget {
               if (vibe == null)
                 VIcon(VIcons.plus, size: 28, color: c.onPrimary)
               else ...[
-                Text(vibe!.emoji, style: VibraType.emojiFab),
+                VibeGlyph(vibeKey: vibe.key, emoji: vibe.emoji, size: 28, color: c.onPrimary),
                 Positioned(
                   right: -2,
                   bottom: -2,

@@ -135,9 +135,19 @@ class _Badge extends StatelessWidget {
             ),
             const SizedBox(height: 2),
             if (a.unlocked)
-              IconText(VIcons.check, context.t('achievements.unlocked'), style: VibraType.caption.copyWith(color: c.muted), iconColor: AppColors.onlineText)
+              IconText(
+                VIcons.check,
+                context.t('achievements.unlocked'),
+                style: VibraType.caption.copyWith(color: c.muted),
+                iconColor: AppColors.onlineText,
+              )
             else
-              Text(a.description, maxLines: 2, overflow: TextOverflow.ellipsis, style: VibraType.caption.copyWith(color: c.muted)),
+              Text(
+                a.description,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: VibraType.caption.copyWith(color: c.muted),
+              ),
             if (!a.unlocked && a.threshold > 1) ...[
               const Spacer(),
               Text(

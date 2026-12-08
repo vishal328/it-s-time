@@ -12,8 +12,10 @@ import 'package:image_picker/image_picker.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/api/generated/vibra_api.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/media/crop_photo_screen.dart';
 import '../../../core/media/image_encoder.dart';
 import '../../../core/providers.dart';
+import '../../../core/router/router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/vibra_typography.dart';
 import '../../../core/ui/vibra_button.dart';
@@ -28,13 +30,22 @@ import '../../profile/data/me_controller.dart';
 import '../data/posts_controller.dart';
 import '../../../core/ui/ui_state.dart';
 
-/// Picks up to [max] photos from the gallery (their paths). Tests replace it.
+/// Picks up to [max] photos from the gallery, each then cropped to the shape the person picks (their
+/// paths; a photo whose crop screen is closed is left out). Tests replace it.
 final postPhotoPickerProvider = Provider<Future<List<String>> Function(int max)>(
-  (_) => (max) async {
+  (ref) => (max) async {
     final picked = max == 1
         ? [?(await ImagePicker().pickImage(source: ImageSource.gallery))]
         : await ImagePicker().pickMultiImage(limit: max);
-    return [for (final x in picked) x.path];
+    final out = <String>[];
+    for (final (i, x) in picked.indexed) {
+      final nav = ref.read(routerProvider).routerDelegate.navigatorKey.currentState;
+      if (nav == null) return [for (final x in picked) x.path];
+      final step = picked.length > 1 ? (n: i + 1, total: picked.length) : null;
+      final cropped = await cropPhoto(nav, x.path, step: step);
+      if (cropped != null) out.add(cropped);
+    }
+    return out;
   },
 );
 
@@ -298,7 +309,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> with UiStat
                         _Row(
                           key: const Key('compose-add-photo'),
                           icon: VIcons.image,
-                          tint: AppColors.sysCommonBg,
+                          tint: context.tones.sysCommonBg,
                           label: context.t('compose.addPhoto'),
                           value: _photos.isEmpty ? null : '${_photos.length}/${limits.maxImages}',
                           onTap: _busy ? null : _addPhotos,

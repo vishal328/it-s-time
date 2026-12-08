@@ -20,7 +20,7 @@ import '../../../core/theme/vibra_typography.dart';
 import '../../../core/ui/empty_state.dart';
 import '../../../core/ui/vibra_scroll_list.dart';
 import '../../../core/ui/vibra_button.dart';
-import '../../../core/ui/vibra_chips.dart';
+import '../../../core/ui/vibra_text_tabs.dart';
 import '../../../core/ui/vibra_icons.dart';
 import '../../../core/ui/vibra_loader.dart';
 import '../../../core/ui/vibra_search_field.dart';
@@ -170,7 +170,7 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> with UiStateMix
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        context.t('chats.new', {'n': '$badge'}),
+                        badge > 0 ? context.t('chats.new', {'n': '$badge'}) : context.t('chats.subtitle'),
                         key: const Key('chats-new'),
                         style: VibraType.bodySmall.copyWith(color: c.muted),
                       ),
@@ -184,30 +184,26 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> with UiStateMix
                 ),
                 if (requests.isNotEmpty && _q.isEmpty) _RequestsBanner(count: requests.length),
                 if (_q.isEmpty)
-                  VibraChipRow(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                    children: [
-                      VibraChip(
-                        key: const Key('chats-all'),
-                        label: context.t('chats.all'),
-                        selected: _filter == 'all',
-                        onTap: () => ui.update(() => _filter = 'all'),
-                      ),
-                      VibraChip(
-                        key: const Key('chats-unread'),
-                        label: context.t('chats.unread'),
-                        selected: _filter == 'unread',
-                        onTap: () => ui.update(() => _filter = 'unread'),
-                      ),
-                      if (s?.items.any((x) => x.soulmateLetters != null) ?? false)
-                        VibraChip(
-                          key: const Key('chats-soulmates'),
-                          label: context.t('chats.soulmates'),
-                          icon: const VIcon(VIcons.hearts, size: 16),
-                          selected: _filter == 'soul',
-                          onTap: () => ui.update(() => _filter = 'soul'),
-                        ),
-                    ],
+                  Builder(
+                    builder: (context) {
+                      // Text tabs: All · Unread (with how many) · Soulmates (when any chat has the bar).
+                      final soul = s?.items.any((x) => x.soulmateLetters != null) ?? false;
+                      final keys = ['all', 'unread', if (soul) 'soul'];
+                      return VibraTextTabs(
+                        padding: const EdgeInsets.fromLTRB(22, 0, 22, 10),
+                        selected: keys.indexOf(_filter).clamp(0, keys.length - 1),
+                        onSelect: (i) => ui.update(() => _filter = keys[i]),
+                        tabs: [
+                          VibraTextTab(key: const Key('chats-all'), label: context.t('chats.all')),
+                          VibraTextTab(
+                            key: const Key('chats-unread'),
+                            label: context.t('chats.unread'),
+                            count: s?.items.where((x) => x.unreadCount > 0).length ?? 0,
+                          ),
+                          if (soul) VibraTextTab(key: const Key('chats-soulmates'), label: context.t('chats.soulmates')),
+                        ],
+                      );
+                    },
                   ),
                 // H-06: the Chat list banner slot.
                 const AnnouncementBanner(MeAnnouncementsItemSlot.chats),
@@ -236,7 +232,7 @@ class _RequestsBanner extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
       child: Material(
-        color: AppColors.requestBannerBg,
+        color: context.tones.requestBannerBg,
         borderRadius: BorderRadius.circular(22),
         child: InkWell(
           key: const Key('requests-banner'),
@@ -246,7 +242,7 @@ class _RequestsBanner extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             child: Row(
               children: [
-                const VIcon(VIcons.mail, size: 24, color: AppColors.requestBannerText),
+                VIcon(VIcons.mail, size: 24, color: context.tones.requestBannerText),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -254,16 +250,16 @@ class _RequestsBanner extends StatelessWidget {
                     children: [
                       Text(
                         count == 1 ? context.t('chats.requestBannerOne') : context.t('chats.requestBanner', {'n': '$count'}),
-                        style: VibraType.bodyStrong.copyWith(color: AppColors.requestBannerText),
+                        style: VibraType.bodyStrong.copyWith(color: context.tones.requestBannerText),
                       ),
                       Text(
                         context.t('chats.requestBannerBody'),
-                        style: VibraType.bodySmall.copyWith(color: AppColors.requestBannerMuted, fontWeight: FontWeight.w500),
+                        style: VibraType.bodySmall.copyWith(color: context.tones.requestBannerMuted, fontWeight: FontWeight.w500),
                       ),
                     ],
                   ),
                 ),
-                const VIcon(VIcons.chev, size: 20, color: AppColors.requestBannerMuted),
+                VIcon(VIcons.chev, size: 20, color: context.tones.requestBannerMuted),
               ],
             ),
           ),
@@ -280,22 +276,14 @@ class _ChatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16),
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: c.card,
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: [BoxShadow(color: c.shadow, blurRadius: 14, offset: const Offset(0, 2))],
-      ),
-      child: Column(
-        children: [
-          for (final (i, chat) in items.indexed) ...[
-            if (i > 0) Divider(height: 1, thickness: 1, color: c.rowDivider),
-            _ChatRow(chat: chat),
-          ],
+    // A clean list on the page (no boxed card); hairlines start under the names, as in iOS lists.
+    return Column(
+      children: [
+        for (final (i, chat) in items.indexed) ...[
+          if (i > 0) Divider(height: 1, thickness: 1, indent: 20 + 56 + 14, endIndent: 20, color: c.rowDivider),
+          _ChatRow(chat: chat),
         ],
-      ),
+      ],
     );
   }
 }
@@ -336,14 +324,14 @@ class _ChatRow extends ConsumerWidget {
       key: Key('chat-row-${chat.id}'),
       onTap: () => context.push(chatRowRoute(chat)),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
         // The time and badge sit at the top (align-self: flex-start); the rest is centred.
         child: IntrinsicHeight(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Center(child: VibraAvatar(AvatarConfig.fromJson(chat.other.avatar.toJson()), size: 54, online: online)),
-              const SizedBox(width: 13),
+              Center(child: VibraAvatar(AvatarConfig.fromJson(chat.other.avatar.toJson()), size: 56, online: online)),
+              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -372,16 +360,35 @@ class _ChatRow extends ConsumerWidget {
                       ],
                     ),
                     Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: (previewIcon == null ? Text.new : (String t, {TextStyle? style, int? maxLines, TextOverflow? overflow}) =>
-                          IconText(previewIcon!, t, trailing: iconAfter, style: style, maxLines: maxLines, overflow: overflow))(
-                        preview,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: VibraType.note.copyWith(
-                          color: unread ? c.ink : c.muted,
-                          fontWeight: unread ? FontWeight.w700 : FontWeight.w500,
-                        ),
+                      padding: const EdgeInsets.only(top: 3),
+                      child: Row(
+                        children: [
+                          // My last message: one tick sent, two delivered, two in brand colour read.
+                          if (mine) ...[
+                            VIcon(
+                              last.state == ChatListItemLastMessageState.sent ? VIcons.check : VIcons.checkAll,
+                              key: Key('chat-ticks-${chat.id}'),
+                              size: 15,
+                              color: last.state == ChatListItemLastMessageState.read ? c.primary : c.subtle,
+                            ),
+                            const SizedBox(width: 4),
+                          ],
+                          Flexible(
+                            child:
+                                (previewIcon == null
+                                ? Text.new
+                                : (String t, {TextStyle? style, int? maxLines, TextOverflow? overflow}) =>
+                                      IconText(previewIcon!, t, trailing: iconAfter, style: style, maxLines: maxLines, overflow: overflow))(
+                                  preview,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: VibraType.note.copyWith(
+                                    color: unread ? c.ink : c.muted,
+                                    fontWeight: unread ? FontWeight.w700 : FontWeight.w500,
+                                  ),
+                                ),
+                          ),
+                        ],
                       ),
                     ),
                     if (chat.soulmateLetters case final n? when n < 8) SoulSegments(key: Key('soul-bar-${chat.id}'), letters: n),
@@ -396,8 +403,8 @@ class _ChatRow extends ConsumerWidget {
                   children: [
                     if (last != null)
                       Text(
-                        chatTime(L10nScope.of(context), last.createdAt, DateTime.now()),
-                        style: VibraType.caption.copyWith(color: c.muted),
+                        chatTime(L10nScope.of(context), last.createdAt, DateTime.now(), clock: (t) => clockTime(context, t)),
+                        style: VibraType.caption.copyWith(color: unread ? c.primary : c.muted, fontWeight: unread ? FontWeight.w800 : null),
                       ),
                     if (unread)
                       Container(
@@ -407,7 +414,7 @@ class _ChatRow extends ConsumerWidget {
                         height: 20,
                         padding: const EdgeInsets.symmetric(horizontal: 6),
                         alignment: Alignment.center,
-                        decoration: BoxDecoration(color: c.pink, borderRadius: BorderRadius.circular(10)),
+                        decoration: BoxDecoration(gradient: AppColors.gradient, borderRadius: BorderRadius.circular(10)),
                         child: Text(
                           '${chat.unreadCount}',
                           style: VibraType.micro.copyWith(color: c.onPrimary, fontWeight: FontWeight.w800),

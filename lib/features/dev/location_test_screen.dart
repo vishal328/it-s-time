@@ -1,4 +1,4 @@
-// Dev flavor only (D-02): what the server holds for your location, and the Nearby flow as the S06
+// Debug builds only (D-02): what the server holds for your location, and the Nearby flow as the S06
 // chip will run it (D-04). Open with vibra://app/dev/location.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

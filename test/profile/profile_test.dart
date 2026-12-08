@@ -15,7 +15,8 @@ class FakeProfile {
   Map<String, Object?> me = {
     'id': testUser.id,
     'handle': 'aarav204',
-    'displayName': 'Aarav', 'verified': false,
+    'displayName': 'Aarav',
+    'verified': false,
     'bio': 'New here, say hi 👋',
     'country': {'code': 'IN', 'name': 'India', 'flag': '🇮🇳'},
     'avatar': {'body': 'blob', 'color': '#B9A3F5', 'eyes': 'dots', 'mouth': 'smile', 'top': 'none', 'extra': 'none', 'bg': '#EDE7FF'},
@@ -73,7 +74,9 @@ class FakeProfile {
     } else if (isPath(o, 'me/location')) {
       me['location'] = o.method == 'DELETE' ? null : {...b, 'updatedAt': '2026-11-30T09:00:00.000Z'};
     } else if (isPath(o, 'me/vibe')) {
-      me['vibe'] = b['vibeKey'] == null ? null : {'key': b['vibeKey'], 'emoji': '🌙', 'label': 'Deep Talks', 'expiresAt': '2026-12-01T10:00:00.000Z'};
+      me['vibe'] = b['vibeKey'] == null
+          ? null
+          : {'key': b['vibeKey'], 'emoji': '🌙', 'label': 'Deep Talks', 'expiresAt': '2026-12-01T10:00:00.000Z'};
     }
     return FakeResponse(200, me);
   }
@@ -125,7 +128,11 @@ void main() {
     await tapKey(tester, 'profile-vibe');
     expect(find.text('Set your vibe'), findsOneWidget);
     await tapKey(tester, 'vibe-deep-talks');
-    expect(find.text('🌙 Deep Talks'), findsOneWidget);
+    // The pill now shows the vibe (the closing sheet may still list it too).
+    expect(
+      find.descendant(of: find.byKey(const Key('profile-vibe')), matching: find.textContaining('Deep Talks', findRichText: true)),
+      findsOneWidget,
+    );
     expect(r.server.bodies.last, {'vibeKey': 'deep-talks'});
     await tester.pump(const Duration(seconds: 3));
     await tapKey(tester, 'profile-vibe');
@@ -212,7 +219,9 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
     await tester.tap(find.text('Done'));
     await settle(tester);
-    expect(r.server.bodies.last, {'tagIds': [1, 10, 11]});
+    expect(r.server.bodies.last, {
+      'tagIds': [1, 10, 11],
+    });
 
     await tapKey(tester, 'cat-identity');
     expect(find.byKey(const Key('private-note')), findsOneWidget);

@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api/api_client.dart';
 import '../auth/session.dart';
+import '../offline/network_status.dart';
 import '../providers.dart';
 import 'realtime_transport.dart';
 
@@ -121,6 +122,7 @@ class RealtimeManager extends Notifier<RealtimeStatus> {
       _attempt = 0;
       _renewed = false;
       state = RealtimeStatus.online;
+      ref.read(networkStatusProvider.notifier).report(true);
       final watched = ref.read(presenceProvider.notifier).watched;
       if (watched.isNotEmpty) unawaited(_subscribe(c, gen, watched));
     };

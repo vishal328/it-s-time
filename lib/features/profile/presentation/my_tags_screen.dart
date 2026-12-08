@@ -51,7 +51,10 @@ class MyTagsScreen extends ConsumerWidget {
                   children: [
                     Padding(
                       padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
-                      child: Text(context.t('profile.tagsIntro', {'max': '10'}), style: VibraType.label.copyWith(color: c.muted, fontWeight: FontWeight.w500)),
+                      child: Text(
+                        context.t('profile.tagsIntro', {'max': '10'}),
+                        style: VibraType.label.copyWith(color: c.muted, fontWeight: FontWeight.w500),
+                      ),
                     ),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -104,10 +107,19 @@ class _CategoryBox extends StatelessWidget {
               children: [
                 Text(cat.emoji, style: VibraType.titleMedium),
                 const SizedBox(height: 6),
-                Text(cat.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: VibraType.label.copyWith(color: c.ink, fontWeight: FontWeight.w800, height: 1.2)),
+                Text(
+                  cat.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: VibraType.label.copyWith(color: c.ink, fontWeight: FontWeight.w800, height: 1.2),
+                ),
                 const Spacer(),
                 if (cat.isPrivate)
-                  IconText(VIcons.lock, context.t('profile.privateCount', {'n': '${cat.tags.length}'}), style: VibraType.caption.copyWith(color: c.muted))
+                  IconText(
+                    VIcons.lock,
+                    context.t('profile.privateCount', {'n': '${cat.tags.length}'}),
+                    style: VibraType.caption.copyWith(color: c.muted),
+                  )
                 else
                   Text(context.t('profile.tagCount', {'n': '${cat.tags.length}'}), style: VibraType.caption.copyWith(color: c.muted)),
               ],
@@ -122,7 +134,10 @@ class _CategoryBox extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 6),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(color: c.primary, borderRadius: BorderRadius.circular(9)),
-                  child: Text('$count', style: VibraType.micro.copyWith(color: c.onPrimary, fontWeight: FontWeight.w800)),
+                  child: Text(
+                    '$count',
+                    style: VibraType.micro.copyWith(color: c.onPrimary, fontWeight: FontWeight.w800),
+                  ),
                 ),
               ),
           ],
@@ -224,7 +239,10 @@ class _CategoryTagsScreenState extends ConsumerState<CategoryTagsScreen> with Ui
                                     GestureDetector(
                                       key: const Key('visibility-link'),
                                       onTap: () => _visibility(cat),
-                                      child: Text(context.t('profile.visibilityLink'), style: VibraType.bodySmall.copyWith(color: c.primary, fontWeight: FontWeight.w800)),
+                                      child: Text(
+                                        context.t('profile.visibilityLink'),
+                                        style: VibraType.bodySmall.copyWith(color: c.primary, fontWeight: FontWeight.w800),
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -247,7 +265,12 @@ class _CategoryTagsScreenState extends ConsumerState<CategoryTagsScreen> with Ui
                               runSpacing: 8,
                               children: [
                                 for (final t in cat.tags)
-                                  VibraTagChip(key: Key('tag-${t.id}'), label: t.label, selected: _picked!.contains(t.id), onTap: () => _toggle(cat, t.id)),
+                                  VibraTagChip(
+                                    key: Key('tag-${t.id}'),
+                                    label: t.label,
+                                    selected: _picked!.contains(t.id),
+                                    onTap: () => _toggle(cat, t.id),
+                                  ),
                               ],
                             ),
                           ],
@@ -287,8 +310,10 @@ class _VisibilitySwitch extends ConsumerWidget {
               child: Text(cat.emoji, style: VibraType.headline),
             ),
             const SizedBox(width: 14),
-            Expanded(child: Text(context.t('profile.visibility.show', {'name': cat.name}), style: VibraType.bodyStrong.copyWith(color: c.ink))),
-            Switch(
+            Expanded(
+              child: Text(context.t('profile.visibility.show', {'name': cat.name}), style: VibraType.bodyStrong.copyWith(color: c.ink)),
+            ),
+            Switch.adaptive(
               key: const Key('visibility-switch'),
               value: on,
               activeTrackColor: c.primary,

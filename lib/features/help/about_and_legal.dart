@@ -50,14 +50,19 @@ Future<void> showAboutVibra(BuildContext context) {
                 for (final e in value.items)
                   Container(
                     padding: const EdgeInsets.symmetric(vertical: 10),
-                    decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.rowDivider))),
+                    decoration: BoxDecoration(
+                      border: Border(bottom: BorderSide(color: c.rowDivider)),
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text.rich(
                           TextSpan(
                             children: [
-                              TextSpan(text: e.version, style: VibraType.bodyStrong.copyWith(color: c.ink)),
+                              TextSpan(
+                                text: e.version,
+                                style: VibraType.bodyStrong.copyWith(color: c.ink),
+                              ),
                               TextSpan(
                                 text: ' · ${MaterialLocalizations.of(sheet).formatCompactDate(DateTime.parse(e.date))}',
                                 style: VibraType.caption.copyWith(color: c.muted, fontWeight: FontWeight.w600),
@@ -75,7 +80,12 @@ Future<void> showAboutVibra(BuildContext context) {
                   ),
               ],
               AsyncError() => [Text(sheet.t('help.loadError'), style: VibraType.body.copyWith(color: c.muted))],
-              _ => [const Padding(padding: EdgeInsets.all(16), child: Center(child: VibraLoader()))],
+              _ => [
+                const Padding(
+                  padding: EdgeInsets.all(16),
+                  child: Center(child: VibraLoader()),
+                ),
+              ],
             },
           ],
         );
@@ -167,7 +177,9 @@ class _LegalGateState extends ConsumerState<LegalGate> {
         await ref
             .read(apiProvider)
             .help
-            .acceptPage(body: AcceptPageBody(key: AcceptPageBodyKey.fromJson(p.key.value), version: p.version));
+            .acceptPage(
+              body: AcceptPageBody(key: AcceptPageBodyKey.fromJson(p.key.value), version: p.version),
+            );
       }
     } on DioException catch (_) {
       // The server still has it pending: asked again next launch.

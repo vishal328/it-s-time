@@ -21,6 +21,7 @@ import '../../core/ui/vibra_icons.dart';
 import '../../core/ui/vibra_loader.dart';
 import '../../core/ui/vibra_sub_header.dart';
 import '../../core/ui/vibra_toast.dart';
+import '../home/live_sync.dart';
 
 const verificationRoute = '/verification';
 
@@ -48,8 +49,14 @@ class VerificationController extends AsyncNotifier<MyVerification> {
     if (path == null) return false;
     final media = await ref.read(mediaUploaderProvider).uploadFile(path, purpose: MediaUploadUrlBodyPurpose.selfie);
     try {
-      final res = await ref.read(apiProvider).verification.submitVerification(body: VerificationSubmitBody(poseKey: pose.key, mediaId: media.id));
+      final res = await ref
+          .read(apiProvider)
+          .verification
+          .submitVerification(
+            body: VerificationSubmitBody(poseKey: pose.key, mediaId: media.id),
+          );
       state = AsyncData(res.data!);
+      ref.read(liveSyncProvider).afterProfileChange();
     } on DioException catch (e) {
       throw ApiException.from(e);
     }
@@ -92,9 +99,17 @@ class VerificationScreen extends ConsumerWidget {
         const SizedBox(height: 24),
         icon,
         const SizedBox(height: 18),
-        Text(title, textAlign: TextAlign.center, style: VibraType.titleSmall.copyWith(color: c.ink)),
+        Text(
+          title,
+          textAlign: TextAlign.center,
+          style: VibraType.titleSmall.copyWith(color: c.ink),
+        ),
         const SizedBox(height: 8),
-        Text(body, textAlign: TextAlign.center, style: VibraType.body.copyWith(color: c.muted)),
+        Text(
+          body,
+          textAlign: TextAlign.center,
+          style: VibraType.body.copyWith(color: c.muted),
+        ),
       ],
     );
     Widget roundIcon(VIconData icon) => Container(
@@ -136,10 +151,7 @@ class VerificationScreen extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(context.t('verification.rejectedTitle'), style: VibraType.bodyStrong.copyWith(color: c.ink)),
-                  if (v.reason != null) ...[
-                    const SizedBox(height: 4),
-                    Text(v.reason!, style: VibraType.body.copyWith(color: c.muted)),
-                  ],
+                  if (v.reason != null) ...[const SizedBox(height: 4), Text(v.reason!, style: VibraType.body.copyWith(color: c.muted))],
                 ],
               ),
             ),

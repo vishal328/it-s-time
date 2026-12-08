@@ -56,7 +56,15 @@ Map<String, Object?> chatItem(
 
 Map<String, Object?> requestItem(int n, {String name = 'Omar', String message = 'Hi! Can we be friends? 😊'}) => {
   'id': uid(300 + n),
-  'from': {'id': uid(400 + n), 'handle': name.toLowerCase(), 'displayName': name, 'verified': false, 'flag': '🇯🇵', 'avatar': _avatar, 'age': 27},
+  'from': {
+    'id': uid(400 + n),
+    'handle': name.toLowerCase(),
+    'displayName': name,
+    'verified': false,
+    'flag': '🇯🇵',
+    'avatar': _avatar,
+    'age': 27,
+  },
   'message': message,
   'createdAt': '2026-12-01T08:00:00.000Z',
   'expiresAt': '2026-12-31T08:00:00.000Z',
@@ -89,8 +97,16 @@ class FakeChats {
     'letters': letters,
     'show': show,
     'milestones': [
-      for (final (i, l) in ['Both accept the chat', 'Both reply on separate days', 'Chat continues for 3 days', 'Discover a shared tag',
-        'Send appreciation', 'Answer a connection prompt', 'Both confirm to continue', 'Final milestone 💞'].indexed)
+      for (final (i, l) in [
+        'Both accept the chat',
+        'Both reply on separate days',
+        'Chat continues for 3 days',
+        'Discover a shared tag',
+        'Send appreciation',
+        'Answer a connection prompt',
+        'Both confirm to continue',
+        'Final milestone 💞',
+      ].indexed)
         {'key': 'k$i', 'letter': 'SOULMATE'[i], 'label': l, 'done': i < letters},
     ],
     'prompt': letters < 8 ? {'id': uid(900), 'text': 'What made you smile today?'} : null,
@@ -258,7 +274,7 @@ void main() {
     view.resetDevicePixelRatio();
   });
 
-  testWidgets('S11: rows with pin, "You:", photo, unread badges; pinned first; "N new" and the tab badge', (tester) async {
+  testWidgets('S11: rows with pin, "You:", photo, unread badges; pinned first; "N unread" and the tab badge', (tester) async {
     final server = FakeChats(
       chats: [
         chatItem(1, name: 'Leela', text: 'see you!', pinned: true),
@@ -271,7 +287,7 @@ void main() {
     await openChats(tester, server: server);
     expect(find.text('Chats'), findsOneWidget);
     // 2 unread chats + 1 request.
-    expect(find.text('3 new'), findsOneWidget);
+    expect(find.text('3 unread'), findsOneWidget);
     expect(find.byKey(const Key('chat-pinned')), findsOneWidget);
     expect(find.text('You: Where are you from?'), findsOneWidget);
     expect(find.textContaining('Photo'), findsOneWidget);

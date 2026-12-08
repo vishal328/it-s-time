@@ -13,7 +13,7 @@ val keyProperties = Properties().apply {
 }
 
 android {
-    namespace = "com.vibra"
+    namespace = "com.vibra.social"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -23,35 +23,17 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.vibra"
+        applicationId = "com.vibra.social"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        resValue("string", "app_name", "Vibra")
     }
 
-    // resValue (the app name per flavor) is off by default in AGP 9.
+    // resValue (the app name) is off by default in AGP 9.
     buildFeatures {
         resValues = true
-    }
-
-    // Flavors: run with --flavor <name> --dart-define-from-file=env/<name>.json
-    flavorDimensions += "env"
-    productFlavors {
-        create("dev") {
-            dimension = "env"
-            // Same ID as prod: the Firebase apps are registered for com.vibra.
-            resValue("string", "app_name", "Vibra Dev")
-        }
-        create("staging") {
-            dimension = "env"
-            applicationIdSuffix = ".staging"
-            resValue("string", "app_name", "Vibra Staging")
-        }
-        create("prod") {
-            dimension = "env"
-            resValue("string", "app_name", "Vibra")
-        }
     }
 
     signingConfigs {

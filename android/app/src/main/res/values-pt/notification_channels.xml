@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android notification categories (MainActivity.createChannels); ids match push-sender.ts. -->
+<resources>
+    <string name="channel_messages">Mensagens</string>
+    <string name="channel_messages_desc">Conversas e pedidos de mensagem</string>
+    <string name="channel_activity">Atividade</string>
+    <string name="channel_activity_desc">Curtidas, seguidores, comentários e visitas</string>
+    <string name="channel_reminders">Lembretes</string>
+    <string name="channel_reminders_desc">O que você perdeu e novidades</string>
+</resources>

@@ -1,7 +1,9 @@
-// .toggle: a 46 x 28 pill (grey off, primary on) with a white 22 px knob that slides across.
+// .toggle: a 46 x 28 pill (grey off, primary on) with a white 22 px knob that slides across. On iPhone it
+// takes the iOS switch's proportions (51 x 31, 27 px knob) so it feels native, in the brand colour.
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import 'liquid_glass.dart';
 
 class VibraToggle extends StatelessWidget {
   const VibraToggle({super.key, required this.value, required this.onChanged, required this.label});
@@ -14,6 +16,8 @@ class VibraToggle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final ios = isApple(context);
+    final (w, h, knob) = ios ? (51.0, 31.0, 27.0) : (46.0, 28.0, 22.0);
     return Semantics(
       toggled: value,
       label: label,
@@ -21,15 +25,16 @@ class VibraToggle extends StatelessWidget {
       child: GestureDetector(
         onTap: onChanged == null ? null : () => onChanged!(!value),
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          width: 46,
-          height: 28,
-          padding: const EdgeInsets.all(3),
+          duration: Duration(milliseconds: ios ? 260 : 200),
+          curve: ios ? Curves.easeOutBack : Curves.linear,
+          width: w,
+          height: h,
+          padding: EdgeInsets.all((h - knob) / 2),
           alignment: value ? Alignment.centerRight : Alignment.centerLeft,
-          decoration: BoxDecoration(color: value ? c.primary : AppColors.toggleOff, borderRadius: BorderRadius.circular(14)),
+          decoration: BoxDecoration(color: value ? c.primary : context.tones.toggleOff, borderRadius: BorderRadius.circular(h / 2)),
           child: Container(
-            width: 22,
-            height: 22,
+            width: knob,
+            height: knob,
             decoration: const BoxDecoration(color: AppColors.toggleKnob, shape: BoxShape.circle, boxShadow: [AppColors.toggleKnobShadow]),
           ),
         ),

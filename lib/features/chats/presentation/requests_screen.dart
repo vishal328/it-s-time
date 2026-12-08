@@ -142,7 +142,9 @@ class _RequestCardState extends ConsumerState<_RequestCard> with UiStateMixin {
                     children: [
                       Row(
                         children: [
-                          Flexible(child: Text(who.trim(), style: VibraType.bodyStrong.copyWith(color: c.ink))),
+                          Flexible(
+                            child: Text(who.trim(), style: VibraType.bodyStrong.copyWith(color: c.ink)),
+                          ),
                           if (r.from.verified) ...[const SizedBox(width: 5), const VerifiedBadge(size: 15)],
                         ],
                       ),

@@ -1,5 +1,8 @@
 // S05 · What's your vibe today?: the server's vibes as 2-column cards, one optional pick (tap again to
 // clear). "Let's go 🚀" saves it and finishes onboarding.
+import '../../../core/ui/vibe_icon.dart';
+import '../../../core/ui/pop_on_select.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -48,21 +51,45 @@ class _VibeStepScreenState extends ConsumerState<VibeStepScreen> with UiStateMix
       child: GestureDetector(
         key: Key('ob-vibe-${v.key}'),
         onTap: () => ui.update(() => _vibe = on ? null : v.key),
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: c.card,
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: on ? c.primary : Colors.transparent, width: 2),
-            boxShadow: [BoxShadow(color: c.shadow, blurRadius: 14, offset: const Offset(0, 2))],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(v.emoji, style: VibraType.titleLarge.copyWith(height: 1.2)),
-              const SizedBox(height: 4),
-              Text(v.label, style: VibraType.bodyStrong.copyWith(color: c.ink, fontWeight: FontWeight.w800)),
-            ],
+        child: PopOnSelect(
+          selected: on,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOut,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: c.card,
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: on ? c.primary : Colors.transparent, width: 2),
+              boxShadow: [BoxShadow(color: c.shadow, blurRadius: 14, offset: const Offset(0, 2))],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // The icon sits in a soft disc of its accent colour, which fills in when picked.
+                Builder(
+                  builder: (context) {
+                    final accent = vibeStyle(context, v.key)?.$2 ?? c.primary;
+                    return AnimatedContainer(
+                      duration: const Duration(milliseconds: 220),
+                      width: 46,
+                      height: 46,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: accent.withValues(alpha: on ? .22 : .1),
+                        shape: BoxShape.circle,
+                      ),
+                      child: VibeGlyph(vibeKey: v.key, emoji: v.emoji, size: 26),
+                    );
+                  },
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  v.label,
+                  style: VibraType.bodyStrong.copyWith(color: c.ink, fontWeight: FontWeight.w800),
+                ),
+              ],
+            ),
           ),
         ),
       ),

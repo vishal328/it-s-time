@@ -1,9 +1,11 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/l10n/l10n.dart';
 import 'core/l10n/language.dart';
+import 'core/offline/offline_banner.dart';
 import 'core/providers.dart';
 import 'core/push/push_providers.dart';
 import 'core/realtime/realtime_manager.dart';
@@ -13,6 +15,11 @@ import 'core/theme/vibra_typography.dart';
 
 TextTheme _textTheme(Color ink, Color muted) => VibraType.textTheme(ink: ink, muted: muted);
 
+// Built once per brightness (and platform, which a theme fixes when made): a new ThemeData on every
+// root rebuild would make every screen that reads the theme rebuild.
+final _themes = <(Brightness, TargetPlatform), ThemeData>{};
+ThemeData _theme(Brightness b) => _themes[(b, defaultTargetPlatform)] ??= vibraTheme(b, _textTheme);
+
 class VibraApp extends ConsumerWidget {
   const VibraApp({super.key});
 
@@ -20,9 +27,11 @@ class VibraApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
     // Push: Firebase, device registration and tap handling (does nothing without a Firebase app).
-    ref.watch(pushStartupProvider);
+    // Listened to, not watched: they only need to be alive. Watching would rebuild the whole app on
+    // every socket connect, drop and reconnect (each trip to the background).
+    ref.listen(pushStartupProvider, (_, _) {});
     // One Socket.IO connection while signed in and in the foreground (D-01).
-    ref.watch(realtimeProvider);
+    ref.listen(realtimeProvider, (_, _) {});
     final themeMode = ref.watch(themeModeProvider).value ?? ThemeMode.system;
     // S-07: the chosen language and its server texts (a switch rebuilds every screen, no restart).
     final lang = ref.watch(appLanguageProvider).value ?? deviceLanguage();
@@ -33,8 +42,8 @@ class VibraApp extends ConsumerWidget {
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       title: 'Vibra',
       debugShowCheckedModeBanner: false,
-      theme: vibraTheme(Brightness.light, _textTheme),
-      darkTheme: vibraTheme(Brightness.dark, _textTheme),
+      theme: _theme(Brightness.light),
+      darkTheme: _theme(Brightness.dark),
       themeMode: themeMode,
       routerConfig: router,
       builder: (context, child) {
@@ -44,7 +53,7 @@ class VibraApp extends ConsumerWidget {
           child: Theme(
             // Taller lines and no negative tracking for hi, gu and ja.
             data: theme.copyWith(textTheme: VibraType.forLocale(theme.textTheme, l10n.locale)),
-            child: MediaQuery.withClampedTextScaling(minScaleFactor: 1.0, maxScaleFactor: 1.3, child: child!),
+            child: MediaQuery.withClampedTextScaling(minScaleFactor: 1.0, maxScaleFactor: 1.3, child: OfflineBanner(child: child!)),
           ),
         );
       },
@@ -53,4 +62,4 @@ class VibraApp extends ConsumerWidget {
 }
 
 /// The app theme for one brightness (tests and previews).
-ThemeData vibraThemeFor(Brightness b) => vibraTheme(b, _textTheme);
+ThemeData vibraThemeFor(Brightness b) => _theme(b);

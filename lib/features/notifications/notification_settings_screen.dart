@@ -20,7 +20,20 @@ import '../../core/ui/vibra_toggle.dart';
 const notificationSettingsRoute = '/settings/notifications';
 
 /// The switches, in S26's order.
-const notifyTypes = ['message', 'like', 'follow', 'visitor', 'comment', 'reply', 'request', 'achievement', 'soulmate', 'call', 'news'];
+const notifyTypes = [
+  'message',
+  'like',
+  'follow',
+  'visitor',
+  'comment',
+  'reply',
+  'request',
+  'achievement',
+  'soulmate',
+  'call',
+  'news',
+  'reminders',
+];
 
 class NotificationSettingsController extends AsyncNotifier<Map<String, Object?>> {
   @override
@@ -187,7 +200,7 @@ class NotificationSettingsScreen extends ConsumerWidget {
                           padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
                           child: Text(
                             context.t('notifySettings.quietHelp'),
-                            style: VibraType.caption.copyWith(color: AppColors.requestBannerMuted),
+                            style: VibraType.caption.copyWith(color: context.tones.requestBannerMuted),
                           ),
                         ),
                       ],

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- HTTPS only (staging, prod). The dev flavor overrides this file to allow the local API. -->
+<!-- HTTPS only. Debug builds override this file to allow the local API. -->
 <network-security-config>
     <base-config cleartextTrafficPermitted="false" />
 </network-security-config>

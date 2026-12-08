@@ -47,12 +47,18 @@ class TagsSection extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Text('${cat.emoji} ${cat.name}', style: VibraType.bodySmall.copyWith(color: c.muted, fontWeight: FontWeight.w800)),
+                  Text(
+                    '${cat.emoji} ${cat.name}',
+                    style: VibraType.bodySmall.copyWith(color: c.muted, fontWeight: FontWeight.w800),
+                  ),
                   if (onlyYou) ...[
                     const SizedBox(width: 6),
                     VIcon(VIcons.lock, size: 12, color: c.privateLock),
                     const SizedBox(width: 3),
-                    Text(context.t('profile.onlyYou'), style: VibraType.bodySmall.copyWith(color: c.privateLock, fontWeight: FontWeight.w800)),
+                    Text(
+                      context.t('profile.onlyYou'),
+                      style: VibraType.bodySmall.copyWith(color: c.privateLock, fontWeight: FontWeight.w800),
+                    ),
                   ],
                 ],
               ),

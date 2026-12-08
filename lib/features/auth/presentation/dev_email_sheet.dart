@@ -1,4 +1,4 @@
-// Dev flavor only: "Continue with Email" asks for an email and calls POST /auth/dev-login (the server
+// Debug builds only: "Continue with Email" asks for an email and calls POST /auth/dev-login (the server
 // has the route only outside production). Reached only behind `if (kDevBuild)`.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

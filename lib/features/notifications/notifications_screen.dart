@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/ui/vibra_text_tabs.dart';
 import '../../core/analytics/analytics.dart';
 import '../../core/api/generated/vibra_api.dart';
 import '../../core/l10n/l10n.dart';
@@ -14,7 +15,6 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/vibra_typography.dart';
 import '../../core/ui/empty_state.dart';
 import '../../core/ui/vibra_scroll_list.dart';
-import '../../core/ui/vibra_chips.dart';
 import '../../core/ui/vibra_loader.dart';
 import '../../core/ui/vibra_round_button.dart';
 import '../../core/ui/vibra_icons.dart';
@@ -96,17 +96,12 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> with 
                 ],
               ),
             ),
-            VibraChipRow(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-              children: [
-                for (final (cat, key) in _chips)
-                  VibraChip(
-                    key: Key('notif-chip-${cat?.value ?? 'all'}'),
-                    label: context.t(key),
-                    selected: _category == cat,
-                    onTap: () => ui.update(() => _category = cat),
-                  ),
-              ],
+            VibraTextTabs(
+              scrollable: true,
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              selected: _chips.indexWhere((x) => x.$1 == _category).clamp(0, _chips.length - 1),
+              onSelect: (i) => ui.update(() => _category = _chips[i].$1),
+              tabs: [for (final (cat, key) in _chips) VibraTextTab(key: Key('notif-chip-${cat?.value ?? 'all'}'), label: context.t(key))],
             ),
             Expanded(
               child: s == null
@@ -129,8 +124,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> with 
                           bottom: 30,
                           empty: s.items.isEmpty ? const EmptyState('notifications-none', key: Key('notifications-empty')) : null,
                           children: [
-                            if (fresh.isNotEmpty) ...[_Group(context.t('notifications.new')), _Card(items: fresh)],
-                            if (old.isNotEmpty) ...[_Group(context.t('notifications.earlier')), _Card(items: old)],
+                            if (fresh.isNotEmpty) ...[_Group(context.t('notifications.new')), _Card(items: fresh, category: _category)],
+                            if (old.isNotEmpty) ...[_Group(context.t('notifications.earlier')), _Card(items: old, category: _category)],
                             if (s.loadingMore)
                               const Padding(
                                 padding: EdgeInsets.all(16),
@@ -162,8 +157,9 @@ class _Group extends StatelessWidget {
 
 /// .mcard of rows.
 class _Card extends StatelessWidget {
-  const _Card({required this.items});
+  const _Card({required this.items, required this.category});
   final List<AppNotification> items;
+  final GetNotificationsCategory? category;
 
   @override
   Widget build(BuildContext context) {
@@ -178,7 +174,10 @@ class _Card extends StatelessWidget {
       ),
       child: Column(
         children: [
-          for (final (i, n) in items.indexed) ...[if (i > 0) Divider(height: 1, thickness: 1, color: c.rowDivider), _Row(n)],
+          for (final (i, n) in items.indexed) ...[
+            if (i > 0) Divider(height: 1, thickness: 1, color: c.rowDivider),
+            _Row(n, category: category),
+          ],
         ],
       ),
     );
@@ -186,10 +185,28 @@ class _Card extends StatelessWidget {
 }
 
 class _Row extends ConsumerWidget {
-  const _Row(this.n);
+  const _Row(this.n, {required this.category});
   final AppNotification n;
 
+  /// The chip the row is shown under (its list is loaded).
+  final GetNotificationsCategory? category;
+
   static const _icon = {'visitors': VIcons.eye, 'likes': VIcons.heartF, 'activity': VIcons.comment, 'follows': VIcons.plus};
+
+  /// What the row is about, by its type (the chip's icon for types not listed).
+  static VIconData? _typeIcon(String type) => switch (type) {
+    'request.received' || 'request.accepted' => VIcons.chat,
+    'social.follow' => VIcons.plus,
+    'post.like' => VIcons.heartF,
+    'post.comment' || 'post.reply' => VIcons.comment,
+    'profile.visitor' => VIcons.eye,
+    'achievement.unlocked' => VIcons.trophy,
+    'verification.approved' || 'verification.rejected' => VIcons.shield,
+    'support.reply' => VIcons.help,
+    'report.handled' => VIcons.flag,
+    'soulmate.letter' => VIcons.hearts,
+    _ => null,
+  };
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -229,11 +246,11 @@ class _Row extends ConsumerWidget {
     }
     final broadcast = n.actor == null;
     return Material(
-      color: n.read ? c.card : AppColors.notificationUnreadBg,
+      color: n.read ? c.card : context.tones.notificationUnreadBg,
       child: InkWell(
         key: Key('notif-${n.id}'),
         onTap: () {
-          if (!n.read) ref.read(notificationsProvider(null).notifier).markRead([n.id]);
+          if (!n.read) ref.read(notificationsProvider(category).notifier).markRead([n.id]);
           // H-04: opening a campaign row counts as opening the campaign (same event as its push).
           if (n.campaignId case final String id) {
             ref.read(analyticsProvider).track('push.opened', {'type': 'campaign', 'campaignId': id, 'from': 'inbox'});
@@ -256,25 +273,27 @@ class _Row extends ConsumerWidget {
                         height: 48,
                         alignment: Alignment.center,
                         decoration: const BoxDecoration(gradient: AppColors.gradient, shape: BoxShape.circle),
-                        child: VIcon(VIcons.megaphone, size: 22, color: c.onPrimary),
+                        // A row with no person (an achievement, a visit, an announcement) shows what it is about.
+                        child: VIcon(_typeIcon(n.type) ?? VIcons.megaphone, size: 22, color: c.onPrimary),
                       )
                     else
                       VibraAvatar(AvatarConfig.fromJson(n.actor!.avatar.toJson()), size: 48),
-                    Positioned(
-                      right: 0,
-                      bottom: 0,
-                      child: Container(
-                        width: 22,
-                        height: 22,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: c.card,
-                          shape: BoxShape.circle,
-                          boxShadow: [BoxShadow(color: c.shadow, blurRadius: 4, offset: const Offset(0, 1))],
+                    if (!broadcast)
+                      Positioned(
+                        right: 0,
+                        bottom: 0,
+                        child: Container(
+                          width: 22,
+                          height: 22,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: c.card,
+                            shape: BoxShape.circle,
+                            boxShadow: [BoxShadow(color: c.shadow, blurRadius: 4, offset: const Offset(0, 1))],
+                          ),
+                          child: VIcon(_typeIcon(n.type) ?? _icon[n.category.value] ?? VIcons.bell, size: 12, color: c.primary),
                         ),
-                        child: VIcon(_icon[n.category.value] ?? VIcons.bell, size: 12, color: c.primary),
                       ),
-                    ),
                   ],
                 ),
               ),

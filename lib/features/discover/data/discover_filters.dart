@@ -38,17 +38,28 @@ class DiscoverFilters {
 
   /// The number on the filter button (prototype activeFilters()).
   int get activeCount =>
-      genders.length + orientations.length + countries.length + (nearby ? 1 : 0) + (maxAge != discoverDefaultMaxAge ? 1 : 0) + (verified ? 1 : 0);
+      genders.length +
+      orientations.length +
+      countries.length +
+      (nearby ? 1 : 0) +
+      (maxAge != discoverDefaultMaxAge ? 1 : 0) +
+      (verified ? 1 : 0);
 
-  DiscoverFilters copyWith({bool? nearby, List<String>? countries, List<String>? genders, List<String>? orientations, int? maxAge, bool? verified}) =>
-      DiscoverFilters(
-        nearby: nearby ?? this.nearby,
-        countries: countries ?? this.countries,
-        genders: genders ?? this.genders,
-        orientations: orientations ?? this.orientations,
-        maxAge: maxAge ?? this.maxAge,
-        verified: verified ?? this.verified,
-      );
+  DiscoverFilters copyWith({
+    bool? nearby,
+    List<String>? countries,
+    List<String>? genders,
+    List<String>? orientations,
+    int? maxAge,
+    bool? verified,
+  }) => DiscoverFilters(
+    nearby: nearby ?? this.nearby,
+    countries: countries ?? this.countries,
+    genders: genders ?? this.genders,
+    orientations: orientations ?? this.orientations,
+    maxAge: maxAge ?? this.maxAge,
+    verified: verified ?? this.verified,
+  );
 
   /// Worldwide: no Nearby, no countries.
   DiscoverFilters worldwide() => copyWith(nearby: false, countries: const []);
@@ -100,5 +111,6 @@ class DiscoverFilters {
       listEquals(other.orientations, orientations);
 
   @override
-  int get hashCode => Object.hash(nearby, maxAge, verified, Object.hashAll(countries), Object.hashAll(genders), Object.hashAll(orientations));
+  int get hashCode =>
+      Object.hash(nearby, maxAge, verified, Object.hashAll(countries), Object.hashAll(genders), Object.hashAll(orientations));
 }

@@ -1,6 +1,7 @@
 // S01 Welcome / Login (prototype `welcome`): the brand gradient, six floating avatars, the wordmark,
 // the sign-in buttons for the methods switched on in the remote config, and the legal line whose links
-// open the config's BR-09 pages in an in-app browser. The email button exists only in dev builds.
+// open the config's BR-09 pages in an in-app browser. The email button exists only in debug builds,
+// where it always shows.
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -15,18 +16,21 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/vibra_typography.dart';
+import '../../../core/ui/liquid_glass.dart';
 import '../../../core/ui/vibra_button.dart';
 import '../../../core/ui/vibra_icons.dart';
 import '../../../core/ui/vibra_toast.dart';
 import '../../avatar/vibra_avatar.dart';
 import 'dev_email_sheet.dart';
+import '../../../core/ui/nav_bar_backdrop.dart';
 import '../../../core/ui/ui_state.dart';
 
 enum SignInMethod { apple, google, email }
 
 /// Opens a legal page in an in-app browser (Safari View Controller / Custom Tabs). Tests replace it.
 final legalLinkOpenerProvider = Provider<Future<bool> Function(Uri)>(
-  (_) => (uri) => launchUrl(uri, mode: LaunchMode.inAppBrowserView),
+  (_) =>
+      (uri) => launchUrl(uri, mode: LaunchMode.inAppBrowserView),
 );
 
 /// The translated message for a failed sign-in.
@@ -81,9 +85,13 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> with UiStateMixin
     final login = ref.watch(launchStateProvider.select((s) => s.config?.config.login));
     final env = ref.watch(envProvider);
     final methods = [
-      if (login?.apple ?? true) SignInMethod.apple,
+      // Sign in with Apple only on iPhone (and Mac): Apple requires it next to Google there; Android
+      // offers Google alone.
+      if ((login?.apple ?? true) && isApple(context)) SignInMethod.apple,
       if (login?.google ?? true) SignInMethod.google,
-      if (kDevBuild && env.isDev && (login?.email ?? false)) SignInMethod.email,
+      // Debug builds always offer email login (the server has POST /auth/dev-login outside production),
+      // whatever the remote config says; release builds never include it.
+      if (kDevBuild && env.isDev) SignInMethod.email,
     ];
     final busy = _busy != null;
 
@@ -115,52 +123,49 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> with UiStateMixin
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
-      child: Scaffold(
-        body: DecoratedBox(
-          decoration: const BoxDecoration(gradient: AppColors.gradient),
-          child: SafeArea(
-            bottom: false,
-            child: LayoutBuilder(
-              builder: (context, box) => SingleChildScrollView(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: box.maxHeight),
-                  child: IntrinsicHeight(
-                    child: Padding(
-                      padding: EdgeInsets.fromLTRB(24, 0, 24, 34 + MediaQuery.paddingOf(context).bottom * .5),
-                      child: DefaultTextStyle(
-                        style: VibraType.bodyLarge.copyWith(color: c.onPrimary),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            const FloatingAvatars(),
-                            // .logo: 46 px / 800; the brand wordmark in its place.
-                            Padding(
-                              padding: const EdgeInsets.only(top: 9, bottom: 12),
-                              child: Align(
-                                alignment: Alignment.centerLeft,
-                                child: SvgPicture.asset(
-                                  'assets/brand/vibra-wordmark-white.svg',
-                                  height: 37,
-                                  semanticsLabel: 'Vibra',
+      // Full bleed: the gradient runs under the navigation bar too.
+      child: NavBarColor(
+        color: Colors.transparent,
+        child: Scaffold(
+          body: DecoratedBox(
+            decoration: const BoxDecoration(gradient: AppColors.gradient),
+            child: SafeArea(
+              bottom: false,
+              child: LayoutBuilder(
+                builder: (context, box) => SingleChildScrollView(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: box.maxHeight),
+                    child: IntrinsicHeight(
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(24, 0, 24, 34 + MediaQuery.paddingOf(context).bottom * .5),
+                        child: DefaultTextStyle(
+                          style: VibraType.bodyLarge.copyWith(color: c.onPrimary),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              const FloatingAvatars(),
+                              // .logo: 46 px / 800; the brand wordmark in its place.
+                              Padding(
+                                padding: const EdgeInsets.only(top: 9, bottom: 12),
+                                child: Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: SvgPicture.asset('assets/brand/vibra-wordmark-white.svg', height: 37, semanticsLabel: 'Vibra'),
                                 ),
                               ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(context.t('welcome.tagline'), style: VibraType.lead.copyWith(color: c.onPrimary)),
-                            const SizedBox(height: 6),
-                            Opacity(opacity: .8, child: Text(context.t('welcome.subline'))),
-                            const SizedBox(height: 22),
-                            const Spacer(),
-                            if (methods.isEmpty)
-                              Text(context.t('welcome.noMethods'), textAlign: TextAlign.center)
-                            else
-                              for (final (i, m) in methods.indexed) ...[
-                                if (i > 0) const SizedBox(height: 10),
-                                button(m),
-                              ],
-                            const SizedBox(height: 14),
-                            const _LegalLine(),
-                          ],
+                              const SizedBox(height: 2),
+                              Text(context.t('welcome.tagline'), style: VibraType.lead.copyWith(color: c.onPrimary)),
+                              const SizedBox(height: 6),
+                              Opacity(opacity: .8, child: Text(context.t('welcome.subline'))),
+                              const SizedBox(height: 22),
+                              const Spacer(),
+                              if (methods.isEmpty)
+                                Text(context.t('welcome.noMethods'), textAlign: TextAlign.center)
+                              else
+                                for (final (i, m) in methods.indexed) ...[if (i > 0) const SizedBox(height: 10), button(m)],
+                              const SizedBox(height: 14),
+                              const _LegalLine(),
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -181,7 +186,14 @@ class FloatingAvatars extends StatefulWidget {
   const FloatingAvatars({super.key});
 
   /// [x, y, size, delay s] from the prototype.
-  static const spots = [(10.0, 30.0, 96.0, 0.0), (230.0, 10.0, 84.0, .6), (120.0, 110.0, 130.0, .3), (10.0, 200.0, 76.0, 1.0), (250.0, 170.0, 100.0, 1.4), (150.0, 250.0, 62.0, .9)];
+  static const spots = [
+    (10.0, 30.0, 96.0, 0.0),
+    (230.0, 10.0, 84.0, .6),
+    (120.0, 110.0, 130.0, .3),
+    (10.0, 200.0, 76.0, 1.0),
+    (250.0, 170.0, 100.0, 1.4),
+    (150.0, 250.0, 62.0, .9),
+  ];
 
   @override
   State<FloatingAvatars> createState() => _FloatingAvatarsState();

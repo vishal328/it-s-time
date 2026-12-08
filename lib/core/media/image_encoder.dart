@@ -32,11 +32,7 @@ class PlatformImageEncoder implements ImageEncoder {
   @override
   Future<EncodedImage> toWebp(String path, {required int maxSide, required int maxBytes}) async {
     try {
-      final r = (await _channel.invokeMapMethod<String, Object?>('encodeWebp', {
-        'path': path,
-        'maxSide': maxSide,
-        'maxBytes': maxBytes,
-      }))!;
+      final r = (await _channel.invokeMapMethod<String, Object?>('encodeWebp', {'path': path, 'maxSide': maxSide, 'maxBytes': maxBytes}))!;
       return EncodedImage(bytes: r['bytes']! as Uint8List, width: r['width']! as int, height: r['height']! as int);
     } on PlatformException catch (e) {
       throw MediaUploadException(e.code, e.message ?? '');

@@ -18,6 +18,7 @@ import '../../core/ui/vibra_scroll_list.dart';
 import '../../core/ui/vibra_sub_header.dart';
 import '../../core/ui/vibra_toast.dart';
 import '../avatar/vibra_avatar.dart';
+import '../home/live_sync.dart';
 
 const blockListRoute = '/settings/blocked';
 
@@ -60,6 +61,8 @@ class BlockListController extends AsyncNotifier<BlockListState> {
       state = AsyncData(s);
       throw ApiException.from(e);
     }
+    // They can show again in Discover, feeds and chats.
+    ref.read(liveSyncProvider).afterBlock();
   }
 }
 

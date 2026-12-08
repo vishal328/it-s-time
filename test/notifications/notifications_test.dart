@@ -27,7 +27,9 @@ Map<String, Object?> notif(
   'id': id,
   'type': type,
   'category': 'activity',
-  'actor': type == 'broadcast' || type == 'campaign' ? null : {'id': '00000000-0000-4000-8000-000000000409', 'displayName': 'Omar', 'avatar': _avatar},
+  'actor': type == 'broadcast' || type == 'campaign'
+      ? null
+      : {'id': '00000000-0000-4000-8000-000000000409', 'displayName': 'Omar', 'avatar': _avatar},
   'count': count,
   'title': title,
   'body': body,

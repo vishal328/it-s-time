@@ -79,11 +79,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> with UiSt
   }
 
   Future<void> _pickCountry() async {
-    final picked = await showVibraSheet<CountryItem>(
-      context,
-      title: context.t('profile.country'),
-      builder: (_) => const _CountryPicker(),
-    );
+    final picked = await showVibraSheet<CountryItem>(context, title: context.t('profile.country'), builder: (_) => const _CountryPicker());
     if (picked != null) {
       ui.update(() {
         _country = picked;
@@ -96,7 +92,12 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> with UiSt
   Widget build(BuildContext context) {
     final c = context.colors;
     final me = ref.watch(meProvider).value?.me;
-    if (me == null) return Scaffold(backgroundColor: c.bg, body: const Center(child: VibraLoader()));
+    if (me == null) {
+      return Scaffold(
+        backgroundColor: c.bg,
+        body: const Center(child: VibraLoader()),
+      );
+    }
     _init(me);
     final lockedUntil = me.usernameChangeableAt;
     return Scaffold(
@@ -130,15 +131,22 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> with UiSt
                                 child: Container(
                                   width: 30,
                                   height: 30,
-                                  decoration: BoxDecoration(color: c.primary, shape: BoxShape.circle, border: Border.all(color: c.bg, width: 3)),
+                                  decoration: BoxDecoration(
+                                    color: c.primary,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(color: c.bg, width: 3),
+                                  ),
                                   alignment: Alignment.center,
-                                  child: VIcon(VIcons.pen, size: 14, color: c.onPrimary),
+                                  child: VIcon(VIcons.sparkle, size: 15, color: c.onPrimary),
                                 ),
                               ),
                             ],
                           ),
                           const SizedBox(height: 6),
-                          Text(context.t('profile.changeAvatar'), style: VibraType.bodyStrong.copyWith(color: c.primary, fontWeight: FontWeight.w800)),
+                          Text(
+                            context.t('profile.changeAvatar'),
+                            style: VibraType.bodyStrong.copyWith(color: c.primary, fontWeight: FontWeight.w800),
+                          ),
                         ],
                       ),
                     ),
@@ -151,7 +159,9 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> with UiSt
                     Padding(
                       padding: const EdgeInsets.only(top: 6),
                       child: Text(
-                        context.t('profile.usernameLocked', {'date': MaterialLocalizations.of(context).formatMediumDate(lockedUntil.toLocal())}),
+                        context.t('profile.usernameLocked', {
+                          'date': MaterialLocalizations.of(context).formatMediumDate(lockedUntil.toLocal()),
+                        }),
                         style: VibraType.caption.copyWith(color: c.muted),
                       ),
                     ),
@@ -167,7 +177,11 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> with UiSt
                   VibraFieldLabel(context.t('profile.tags')),
                   _ManageTagsRow(count: me.tagIds.length),
                   const SizedBox(height: 18),
-                  IconText(VIcons.lock, context.t('profile.edit.privacy'), style: VibraType.caption.copyWith(color: c.muted, fontWeight: FontWeight.w400)),
+                  IconText(
+                    VIcons.lock,
+                    context.t('profile.edit.privacy'),
+                    style: VibraType.caption.copyWith(color: c.muted, fontWeight: FontWeight.w400),
+                  ),
                 ],
               ),
             ),
@@ -205,8 +219,13 @@ class _ManageTagsRow extends StatelessWidget {
               child: VIcon(VIcons.tag, size: 19, color: c.primary),
             ),
             const SizedBox(width: 14),
-            Expanded(child: Text(context.t('profile.manageTags'), style: VibraType.bodyStrong.copyWith(color: c.ink))),
-            Text(context.t('profile.selected', {'n': '$count'}), style: VibraType.label.copyWith(color: c.subtle, fontWeight: FontWeight.w600)),
+            Expanded(
+              child: Text(context.t('profile.manageTags'), style: VibraType.bodyStrong.copyWith(color: c.ink)),
+            ),
+            Text(
+              context.t('profile.selected', {'n': '$count'}),
+              style: VibraType.label.copyWith(color: c.subtle, fontWeight: FontWeight.w600),
+            ),
             VIcon(VIcons.chev, size: 18, color: c.subtle),
           ],
         ),
@@ -230,7 +249,12 @@ class _CountryPickerState extends ConsumerState<_CountryPicker> with UiStateMixi
   Widget build(BuildContext context) {
     final c = context.colors;
     final all = ref.watch(countriesProvider).value;
-    if (all == null) return const Padding(padding: EdgeInsets.all(24), child: Center(child: VibraLoader()));
+    if (all == null) {
+      return const Padding(
+        padding: EdgeInsets.all(24),
+        child: Center(child: VibraLoader()),
+      );
+    }
     final q = _q.toLowerCase();
     final list = q.isEmpty ? all : all.where((x) => x.name.toLowerCase().contains(q) || x.code.toLowerCase() == q).toList();
     return Column(
@@ -238,7 +262,11 @@ class _CountryPickerState extends ConsumerState<_CountryPicker> with UiStateMixi
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: 8),
-        VibraTextField(key: const Key('country-search'), hint: context.t('profile.countrySearch'), onChanged: (v) => ui.update(() => _q = v.trim())),
+        VibraTextField(
+          key: const Key('country-search'),
+          hint: context.t('profile.countrySearch'),
+          onChanged: (v) => ui.update(() => _q = v.trim()),
+        ),
         const SizedBox(height: 8),
         SizedBox(
           height: MediaQuery.sizeOf(context).height * .5,

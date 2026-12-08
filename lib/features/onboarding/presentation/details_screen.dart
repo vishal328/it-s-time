@@ -1,4 +1,5 @@
 // S02 · Basic details: display name, date of birth (empty until picked; private), gender identity.
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -17,6 +18,7 @@ import 'onboarding_shell.dart';
 import '../../../core/ui/ui_state.dart';
 import '../../../core/ui/icon_text.dart';
 import '../../../core/ui/vibra_icons.dart';
+import '../../../core/ui/vibra_sheet.dart';
 
 const _genders = [
   (OnboardingDetailsStepGender.woman, 'onboarding.gender.woman'),
@@ -47,17 +49,17 @@ class _DetailsScreenState extends ConsumerState<DetailsScreen> with UiStateMixin
     super.dispose();
   }
 
+  /// A wheel in a sheet: three quick scrolls instead of a calendar, with the age shown as it changes.
   Future<void> _pickDob() async {
+    FocusManager.instance.primaryFocus?.unfocus();
     final now = DateTime.now();
-    final picked = await showDatePicker(
-      context: context,
-      // Only where the calendar opens: the field stays empty until a date is picked.
-      initialDate: _dob ?? DateTime(now.year - 20, now.month, now.day),
-      firstDate: DateTime(now.year - 100),
-      lastDate: now,
-      initialDatePickerMode: DatePickerMode.year,
-      helpText: context.t('onboarding.dob'),
+    final picked = await showVibraSheet<DateTime>(
+      context,
+      title: context.t('onboarding.dob'),
+      builder: (_) => _DobWheel(initial: _dob ?? DateTime(now.year - 20, now.month, now.day)),
     );
+    // Closing the sheet hands focus back to the name field; keep the keyboard down.
+    FocusManager.instance.primaryFocus?.unfocus();
     if (picked != null) ui.update(() => _dob = picked);
   }
 
@@ -93,7 +95,7 @@ class _DetailsScreenState extends ConsumerState<DetailsScreen> with UiStateMixin
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final dob = _dob == null ? null : MaterialLocalizations.of(context).formatMediumDate(_dob!);
+    final dob = _dob == null ? null : MaterialLocalizations.of(context).formatShortDate(_dob!);
     return OnboardingShell(
       step: 1,
       // Back from the first step: leave onboarding (sign out), as the prototype goes back to Welcome.
@@ -135,7 +137,80 @@ class _DetailsScreenState extends ConsumerState<DetailsScreen> with UiStateMixin
           ],
         ),
         const SizedBox(height: 16),
-        IconText(VIcons.lock, context.t('onboarding.details.privacy'), style: VibraType.caption.copyWith(color: c.muted, fontWeight: FontWeight.w400)),
+        IconText(
+          VIcons.lock,
+          context.t('onboarding.details.privacy'),
+          style: VibraType.caption.copyWith(color: c.muted, fontWeight: FontWeight.w400),
+        ),
+      ],
+    );
+  }
+}
+
+/// The date-of-birth wheel: day, month and year in the phone's order, the age under it, and Done.
+class _DobWheel extends StatefulWidget {
+  const _DobWheel({required this.initial});
+  final DateTime initial;
+
+  @override
+  State<_DobWheel> createState() => _DobWheelState();
+}
+
+class _DobWheelState extends State<_DobWheel> with UiStateMixin {
+  late DateTime _value = widget.initial;
+
+  int get _age {
+    final now = DateTime.now();
+    var a = now.year - _value.year;
+    if (now.month < _value.month || (now.month == _value.month && now.day < _value.day)) a--;
+    return a;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final now = DateTime.now();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          height: 200,
+          child: CupertinoTheme(
+            data: CupertinoThemeData(
+              brightness: Theme.of(context).brightness,
+              textTheme: CupertinoTextThemeData(dateTimePickerTextStyle: VibraType.titleSmall.copyWith(color: c.ink)),
+            ),
+            child: CupertinoDatePicker(
+              key: const Key('ob-dob-wheel'),
+              mode: CupertinoDatePickerMode.date,
+              initialDateTime: widget.initial,
+              minimumYear: now.year - 100,
+              maximumDate: now,
+              onDateTimeChanged: (d) => ui.update(() => _value = d),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 220),
+          transitionBuilder: (child, a) => FadeTransition(
+            opacity: a,
+            child: ScaleTransition(scale: Tween(begin: .9, end: 1.0).animate(a), child: child),
+          ),
+          child: Text(
+            context.t('onboarding.dobAge', {'age': '$_age'}),
+            key: ValueKey(_age),
+            textAlign: TextAlign.center,
+            style: VibraType.label.copyWith(color: c.primaryText),
+          ),
+        ),
+        const SizedBox(height: 16),
+        VibraButton(
+          key: const Key('ob-dob-done'),
+          label: context.t('onboarding.dobDone'),
+          variant: VibraButtonVariant.gradient,
+          onPressed: () => Navigator.of(context).pop(_value),
+        ),
       ],
     );
   }

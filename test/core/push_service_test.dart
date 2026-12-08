@@ -72,14 +72,16 @@ void main() {
     opened = [];
     shown = [];
     store = SecureStore(MemorySecureKeyValue());
-    api = FakeAdapter((req) => FakeResponse(200, {
-      'id': '00000000-0000-4000-8000-000000000001',
-      'deviceId': 'd',
-      'platform': 'android',
-      'pushTokenRegistered': true,
-      'appVersion': '1.0.0',
-      'lastSeenAt': '2026-12-05T10:00:00.000Z',
-    }));
+    api = FakeAdapter(
+      (req) => FakeResponse(200, {
+        'id': '00000000-0000-4000-8000-000000000001',
+        'deviceId': 'd',
+        'platform': 'android',
+        'pushTokenRegistered': true,
+        'appVersion': '1.0.0',
+        'lastSeenAt': '2026-12-05T10:00:00.000Z',
+      }),
+    );
   });
 
   test('without a Firebase app nothing starts', () async {

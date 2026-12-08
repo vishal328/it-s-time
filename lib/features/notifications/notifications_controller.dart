@@ -1,6 +1,8 @@
 // S-05 data: the notifications list (by chip, cursor paged), the bell's unread count, and marking
 // read. Loaded when S19 or a screen with the bell opens, and when the app comes back to the front;
 // never polled.
+import '../../core/offline/offline_page_cache.dart';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -53,8 +55,15 @@ class NotificationsController extends AsyncNotifier<NotificationsState> {
 
   @override
   Future<NotificationsState> build() async {
-    final p = await _page(null);
-    return NotificationsState(items: p.items, nextCursor: p.nextCursor);
+    final r = await fetchOrCached(
+      ref,
+      'notifications.${category?.value ?? 'all'}',
+      fetch: () => _page(null),
+      toJson: (p) => p.toJson(),
+      fromJson: AppNotificationPage.fromJson,
+      onBack: ref.invalidateSelf,
+    );
+    return NotificationsState(items: r.value.items, nextCursor: r.fromCache ? null : r.value.nextCursor);
   }
 
   Future<void> loadMore() async {
@@ -69,13 +78,12 @@ class NotificationsController extends AsyncNotifier<NotificationsState> {
     }
   }
 
-  /// Marks [ids] read (all when null): shown at once, the bell follows the server.
+  /// Marks [ids] read (all when null): shown at once in every loaded chip's list (All, Follows...),
+  /// the bell follows the server.
   Future<void> markRead([List<String>? ids]) async {
-    final s = state.value;
-    if (s != null) {
-      state = AsyncData(
-        NotificationsState(items: [for (final n in s.items) (ids == null || ids.contains(n.id)) ? _read(n) : n], nextCursor: s.nextCursor),
-      );
+    _showRead(ids);
+    for (final cat in <GetNotificationsCategory?>[null, ...GetNotificationsCategory.values]) {
+      if (cat != category && ref.read(notificationsProvider(cat).exists)) ref.read(notificationsProvider(cat).notifier)._showRead(ids);
     }
     try {
       final res = await ref.read(apiProvider).notifications.readNotifications(body: ReadNotificationsBody(ids: ids));
@@ -83,6 +91,18 @@ class NotificationsController extends AsyncNotifier<NotificationsState> {
     } on DioException catch (_) {
       // Next time.
     }
+  }
+
+  void _showRead(List<String>? ids) {
+    final s = state.value;
+    if (s == null) return;
+    state = AsyncData(
+      NotificationsState(
+        items: [for (final n in s.items) (ids == null || ids.contains(n.id)) ? _read(n) : n],
+        nextCursor: s.nextCursor,
+        loadingMore: s.loadingMore,
+      ),
+    );
   }
 
   static AppNotification _read(AppNotification n) => AppNotification(

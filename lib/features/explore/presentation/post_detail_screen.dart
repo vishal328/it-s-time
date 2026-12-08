@@ -21,6 +21,9 @@ import '../../../core/ui/vibra_toast.dart';
 import '../../avatar/vibra_avatar.dart';
 import '../data/posts_controller.dart';
 import 'post_card.dart';
+import '../../home/live_sync.dart';
+import '../../home/refresh_on_open.dart';
+import '../../profile/data/me_controller.dart';
 import '../../../core/ui/ui_state.dart';
 
 class PostDetailScreen extends ConsumerStatefulWidget {
@@ -190,6 +193,10 @@ class _Comments extends ConsumerWidget {
     final c = context.colors;
     final async = ref.watch(commentsProvider(post.id));
     final s = async.value;
+    // Your own comments show your avatar as it is now (a comment keeps the one you had then).
+    final me = ref.watch(meProvider.select((m) => m.value?.me));
+    Map<String, Object?> avatarOf(String authorId, Map<String, Object?> saved) =>
+        me != null && authorId == me.id ? me.avatar.toJson() : saved;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: VibraCard(
@@ -198,7 +205,9 @@ class _Comments extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              context.t('comments.title', {'n': '${post.commentCount}'}),
+              // The post's count, unless the whole list came back empty (comments since removed or
+              // hidden from you): then the header agrees with "Be the first to comment."
+              context.t('comments.title', {'n': '${s != null && s.items.isEmpty && s.nextCursor == null ? 0 : post.commentCount}'}),
               key: const Key('comments-title'),
               style: VibraType.bodyStrong.copyWith(color: c.ink),
             ),
@@ -221,7 +230,7 @@ class _Comments extends ConsumerWidget {
                 _CommentRow(
                   post: post,
                   id: cm.id,
-                  author: (name: cm.author.displayName ?? '', avatar: cm.author.avatar.toJson()),
+                  author: (name: cm.author.displayName ?? '', avatar: avatarOf(cm.author.id, cm.author.avatar.toJson())),
                   text: cm.text,
                   createdAt: cm.createdAt,
                   canDelete: cm.canDelete,
@@ -234,7 +243,7 @@ class _Comments extends ConsumerWidget {
                     child: _CommentRow(
                       post: post,
                       id: r.id,
-                      author: (name: r.author.displayName ?? '', avatar: r.author.avatar.toJson()),
+                      author: (name: r.author.displayName ?? '', avatar: avatarOf(r.author.id, r.author.avatar.toJson())),
                       text: r.text,
                       createdAt: r.createdAt,
                       canDelete: r.canDelete,
@@ -391,48 +400,52 @@ class PostListScreen extends ConsumerWidget {
     final c = context.colors;
     final async = ref.watch(postListProvider(source));
     final s = async.value;
-    return Scaffold(
-      backgroundColor: c.bg,
-      body: SafeArea(
-        child: Column(
-          children: [
-            VibraSubHeader(title: title, onBack: () => Navigator.of(context).pop()),
-            Expanded(
-              child: RefreshIndicator(
-                onRefresh: () => ref.read(postListProvider(source).notifier).refresh(),
-                child: NotificationListener<ScrollNotification>(
-                  onNotification: (n) {
-                    if (n.metrics.extentAfter < 800) ref.read(postListProvider(source).notifier).loadMore();
-                    return false;
-                  },
-                  child: VibraScrollList(
-                    key: const Key('post-list'),
-                    bottom: 30,
-                    empty: s != null && s.items.isEmpty ? EmptyState('feed-none', textId: emptyText, key: const Key('list-empty')) : null,
-                    children: [
-                      if (s == null)
-                        Padding(
-                          padding: const EdgeInsets.all(32),
-                          child: Center(
-                            child: async.hasError
-                                ? Text(context.t('explore.loadError'), style: VibraType.body.copyWith(color: c.muted))
-                                : const VibraLoader(),
-                          ),
-                        )
-                      else ...[
-                        for (final p in s.items) PostCard(key: ValueKey('list-${p.id}'), post: p),
-                        if (s.loadingMore)
-                          const Padding(
-                            padding: EdgeInsets.all(16),
-                            child: Center(child: VibraLoader()),
-                          ),
+    // Opened again later: the hashtag's or Saved's posts refresh behind what is shown.
+    return RefreshOnOpen(
+      onOpen: (ref) => ref.read(liveSyncProvider).posts(source),
+      child: Scaffold(
+        backgroundColor: c.bg,
+        body: SafeArea(
+          child: Column(
+            children: [
+              VibraSubHeader(title: title, onBack: () => Navigator.of(context).pop()),
+              Expanded(
+                child: RefreshIndicator(
+                  onRefresh: () => ref.read(postListProvider(source).notifier).refresh(),
+                  child: NotificationListener<ScrollNotification>(
+                    onNotification: (n) {
+                      if (n.metrics.extentAfter < 800) ref.read(postListProvider(source).notifier).loadMore();
+                      return false;
+                    },
+                    child: VibraScrollList(
+                      key: const Key('post-list'),
+                      bottom: 30,
+                      empty: s != null && s.items.isEmpty ? EmptyState('feed-none', textId: emptyText, key: const Key('list-empty')) : null,
+                      children: [
+                        if (s == null)
+                          Padding(
+                            padding: const EdgeInsets.all(32),
+                            child: Center(
+                              child: async.hasError
+                                  ? Text(context.t('explore.loadError'), style: VibraType.body.copyWith(color: c.muted))
+                                  : const VibraLoader(),
+                            ),
+                          )
+                        else ...[
+                          for (final p in s.items) PostCard(key: ValueKey('list-${p.id}'), post: p),
+                          if (s.loadingMore)
+                            const Padding(
+                              padding: EdgeInsets.all(16),
+                              child: Center(child: VibraLoader()),
+                            ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

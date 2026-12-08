@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android notification categories (MainActivity.createChannels); ids match push-sender.ts. -->
+<resources>
+    <string name="channel_messages">Mga mensahe</string>
+    <string name="channel_messages_desc">Mga chat at message request</string>
+    <string name="channel_activity">Aktibidad</string>
+    <string name="channel_activity_desc">Mga like, follow, comment at bisita</string>
+    <string name="channel_reminders">Mga paalala</string>
+    <string name="channel_reminders_desc">Ang na-miss mo habang wala ka, at balita</string>
+</resources>

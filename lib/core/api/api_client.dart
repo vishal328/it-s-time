@@ -1,5 +1,5 @@
-// The one Dio every API call goes through (the generated VibraApi uses it): base URL from the flavor,
-// the ngrok-skip-browser-warning header in dev only, the access token on every request, and one token
+// The one Dio every API call goes through (the generated VibraApi uses it): base URL from lib/core/env.dart,
+// the ngrok-skip-browser-warning header for an ngrok API, the access token on every request, and one token
 // refresh (shared by parallel requests) when the API answers 401.
 import 'dart:async';
 
@@ -117,6 +117,7 @@ Dio createDio({
   void Function()? onSignedOut,
   HttpClientAdapter? adapter,
   String Function()? language,
+  void Function(bool reachable)? onReachability,
 }) {
   final dio = Dio(
     BaseOptions(
@@ -124,8 +125,8 @@ Dio createDio({
       connectTimeout: const Duration(seconds: 10),
       receiveTimeout: const Duration(seconds: 20),
       headers: {
-        // Lets the app reach the dev API through ngrok without its browser warning page.
-        if (env.isDev) 'ngrok-skip-browser-warning': '1',
+        // Lets the app reach the API through ngrok without its browser warning page.
+        if (Uri.tryParse(env.apiBaseUrl)?.host.contains('ngrok') ?? false) 'ngrok-skip-browser-warning': '1',
       },
     ),
   );
@@ -137,6 +138,25 @@ Dio createDio({
         onRequest: (options, handler) {
           options.headers['Accept-Language'] = language();
           handler.next(options);
+        },
+      ),
+    );
+  }
+  // Offline support: every answer says the API is reachable, a failed connection says it is not.
+  if (onReachability != null) {
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onResponse: (response, handler) {
+          onReachability(true);
+          handler.next(response);
+        },
+        onError: (e, handler) {
+          if (e.response != null) {
+            onReachability(true);
+          } else if (e.type == DioExceptionType.connectionError || e.type == DioExceptionType.connectionTimeout) {
+            onReachability(false);
+          }
+          handler.next(e);
         },
       ),
     );

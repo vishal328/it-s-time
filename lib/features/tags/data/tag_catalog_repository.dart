@@ -97,10 +97,7 @@ class TagCatalogRepository {
     try {
       final res = await api.catalog.getTagCatalog(
         lang: lang,
-        options: Options(
-          extra: {kSkipAuth: true},
-          headers: {if (cached?['etag'] != null) 'If-None-Match': cached!['etag']},
-        ),
+        options: Options(extra: {kSkipAuth: true}, headers: {if (cached?['etag'] != null) 'If-None-Match': cached!['etag']}),
       );
       final body = res.data!.toJson();
       await db.writeSetting(key, jsonEncode({'etag': res.headers.value('etag'), 'body': body}));

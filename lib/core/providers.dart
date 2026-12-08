@@ -1,4 +1,6 @@
 // App-wide dependencies (Riverpod). main.dart overrides the ones that need setup; tests override any.
+import 'offline/network_status.dart';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -17,7 +19,7 @@ import 'media/media_uploader.dart';
 import 'storage/secure_store.dart';
 import 'l10n/language.dart';
 
-final envProvider = Provider<Env>((_) => Env.fromEnvironment());
+final envProvider = Provider<Env>((_) => Env.app);
 
 final databaseProvider = Provider<AppDatabase>((ref) {
   final db = AppDatabase();
@@ -39,6 +41,7 @@ final Provider<Dio> dioProvider = Provider<Dio>((ref) {
     store: store,
     refresher: (refreshToken) => refreshSessionTokens(VibraApi(dio), store, refreshToken),
     language: () => currentLanguage(ref),
+    onReachability: (reachable) => ref.read(networkStatusProvider.notifier).report(reachable),
   );
   return dio;
 });

@@ -1223,27 +1223,27 @@
               "termsUrl": {
                 "type": "string",
                 "format": "uri",
-                "default": "https://vibra.app/terms"
+                "default": "https://vibra.zgram.org/terms/"
               },
               "privacyUrl": {
                 "type": "string",
                 "format": "uri",
-                "default": "https://vibra.app/privacy"
+                "default": "https://vibra.zgram.org/privacy/"
               },
               "guidelinesUrl": {
                 "type": "string",
                 "format": "uri",
-                "default": "https://vibra.app/guidelines"
+                "default": "https://vibra.zgram.org/guidelines/"
               },
               "supportUrl": {
                 "type": "string",
                 "format": "uri",
-                "default": "https://vibra.app/support"
+                "default": "https://vibra.zgram.org/support/"
               },
               "deleteAccountUrl": {
                 "type": "string",
                 "format": "uri",
-                "default": "https://vibra.app/delete-account"
+                "default": "https://vibra.zgram.org/delete-account/"
               },
               "companyName": {
                 "type": "string",
@@ -1264,8 +1264,14 @@
               "domain": {
                 "type": "string",
                 "pattern": "^[a-z0-9.-]+$",
-                "default": "vibra.app",
+                "default": "vibra.zgram.org",
                 "description": "Production domain (support@ and privacy@ emails use it)"
+              },
+              "contactEmail": {
+                "type": "string",
+                "maxLength": 254,
+                "default": "helpzgram@gmail.com",
+                "description": "Contact email on the legal and support pages (empty: support@domain)"
               }
             },
             "default": {}
@@ -1469,6 +1475,11 @@
                     "type": "boolean",
                     "default": true,
                     "description": "H-04 campaigns (\"News and offers\")"
+                  },
+                  "reminders": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Re-engagement nudges to people who have not opened the app"
                   }
                 },
                 "default": {}
@@ -1479,6 +1490,51 @@
                 "maximum": 3600,
                 "default": 60,
                 "description": "At most one push per group (e.g. likes on a post) in this time"
+              }
+            },
+            "default": {}
+          },
+          "engagement": {
+            "type": "object",
+            "properties": {
+              "stepsHours": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 12,
+                  "maximum": 2160
+                },
+                "minItems": 1,
+                "maxItems": 10,
+                "default": [
+                  24,
+                  72,
+                  168,
+                  336,
+                  720
+                ],
+                "description": "Hours without opening the app before each nudge (1, 3, 7, 14, 30 days)"
+              },
+              "sendFromHour": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 23,
+                "default": 10,
+                "description": "Earliest local hour a nudge is sent"
+              },
+              "sendToHour": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 24,
+                "default": 21,
+                "description": "Nudges are sent before this local hour"
+              },
+              "batchSize": {
+                "type": "integer",
+                "minimum": 10,
+                "maximum": 5000,
+                "default": 500,
+                "description": "Most nudges queued per hourly run"
               }
             },
             "default": {}
@@ -2536,13 +2592,13 @@
             "type": "string",
             "minLength": 20,
             "maxLength": 8192,
-            "description": "The ID token from the Google or Apple SDK."
+            "description": "The Firebase Authentication ID token (FirebaseAuth currentUser.getIdToken()) after signing in with Google or Apple through Firebase."
           },
           "nonce": {
             "type": "string",
             "minLength": 1,
             "maxLength": 256,
-            "description": "The raw nonce the app passed to the SDK (Apple: the server compares its SHA-256)."
+            "description": "Ignored (kept for older apps): Firebase checks the Apple nonce itself."
           },
           "device": {
             "$ref": "#/components/schemas/SignInDevice"
@@ -2560,13 +2616,13 @@
             "type": "string",
             "minLength": 20,
             "maxLength": 8192,
-            "description": "The ID token from the Google or Apple SDK."
+            "description": "The Firebase Authentication ID token (FirebaseAuth currentUser.getIdToken()) after signing in with Google or Apple through Firebase."
           },
           "nonce": {
             "type": "string",
             "minLength": 1,
             "maxLength": 256,
-            "description": "The raw nonce the app passed to the SDK (Apple: the server compares its SHA-256)."
+            "description": "Ignored (kept for older apps): Firebase checks the Apple nonce itself."
           },
           "name": {
             "type": "object",
@@ -2635,13 +2691,13 @@
             "type": "string",
             "minLength": 20,
             "maxLength": 8192,
-            "description": "The ID token from the Google or Apple SDK."
+            "description": "The Firebase Authentication ID token (FirebaseAuth currentUser.getIdToken()) after signing in with Google or Apple through Firebase."
           },
           "nonce": {
             "type": "string",
             "minLength": 1,
             "maxLength": 256,
-            "description": "The raw nonce the app passed to the SDK (Apple: the server compares its SHA-256)."
+            "description": "Ignored (kept for older apps): Firebase checks the Apple nonce itself."
           }
         },
         "required": [
@@ -11994,6 +12050,9 @@
               },
               "news": {
                 "type": "boolean"
+              },
+              "reminders": {
+                "type": "boolean"
               }
             },
             "required": [
@@ -12007,7 +12066,8 @@
               "request",
               "message",
               "call",
-              "news"
+              "news",
+              "reminders"
             ]
           },
           "quietHours": {
@@ -12084,6 +12144,9 @@
                 "type": "boolean"
               },
               "news": {
+                "type": "boolean"
+              },
+              "reminders": {
                 "type": "boolean"
               }
             }
@@ -16288,7 +16351,7 @@
         "tags": [
           "auth"
         ],
-        "summary": "Sign in (or sign up) with a Google ID token.",
+        "summary": "Sign in (or sign up) with Google through Firebase: send the Firebase ID token.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -16358,7 +16421,7 @@
         "tags": [
           "auth"
         ],
-        "summary": "Sign in (or sign up) with an Apple ID token.",
+        "summary": "Sign in (or sign up) with Apple through Firebase: send the Firebase ID token.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -16609,56 +16672,6 @@
           },
           "429": {
             "description": "Too many requests (RATE_LIMITED)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/auth/apple/callback": {
-      "post": {
-        "operationId": "appleWebCallback",
-        "tags": [
-          "auth"
-        ],
-        "summary": "Return URL for Sign in with Apple on Android (Apple's web flow posts here). Redirects into the Android app with Apple's result; the app then calls POST /auth/apple.",
-        "requestBody": {
-          "content": {
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "code": {
-                    "type": "string"
-                  },
-                  "id_token": {
-                    "type": "string"
-                  },
-                  "state": {
-                    "type": "string"
-                  },
-                  "user": {
-                    "type": "string"
-                  },
-                  "error": {
-                    "type": "string"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "303": {
-            "description": "Redirect to the Android app (intent:// URL)"
-          },
-          "503": {
-            "description": "A dependency is down (SERVICE_UNAVAILABLE)",
             "content": {
               "application/json": {
                 "schema": {
@@ -23342,7 +23355,7 @@
           }
         ],
         "operationId": "adminSaveWebsiteSettings",
-        "summary": "Save the website settings; the site rebuilds.",
+        "summary": "Save the website settings (used by the next website deploy).",
         "requestBody": {
           "content": {
             "application/json": {
@@ -23372,45 +23385,6 @@
                 }
               }
             }
-          },
-          "401": {
-            "description": "Sign in required",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Not allowed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/admin/website/rebuild": {
-      "post": {
-        "tags": [
-          "admin-website"
-        ],
-        "security": [
-          {
-            "adminBearer": []
-          }
-        ],
-        "operationId": "adminRebuildWebsite",
-        "summary": "Rebuild the website now (calls the Cloudflare Pages deploy hook).",
-        "responses": {
-          "204": {
-            "description": "Requested"
           },
           "401": {
             "description": "Sign in required",

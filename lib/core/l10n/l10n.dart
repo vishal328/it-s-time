@@ -17,8 +17,7 @@ class L10n {
   factory L10n.forLocale(Locale device) => L10n(const Locale('en'), stringsEn);
 
   /// [lang] with the server's table [server] (English: server edits over the bundled table).
-  factory L10n.of(String lang, Map<String, String> server) =>
-      L10n(Locale(lang), lang == 'en' ? {...stringsEn, ...server} : server);
+  factory L10n.of(String lang, Map<String, String> server) => L10n(Locale(lang), lang == 'en' ? {...stringsEn, ...server} : server);
 
   /// The string for [key] with {placeholders} replaced; the key itself when missing (easy to spot).
   String t(String key, [Map<String, String> params = const {}]) {

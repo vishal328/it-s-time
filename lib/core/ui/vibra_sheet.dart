@@ -1,18 +1,25 @@
 // Bottom sheet (.sheet): 28 px top radius, grab handle 40x5, 20 px side padding, title 20/800; option
-// rows (.opt-row) with a hairline divider. Scrim rgba(20,10,40,.45).
+// rows (.opt-row) with a hairline divider. Scrim rgba(20,10,40,.45). On iPhone the sheet is Liquid Glass
+// (frosted, the screen behind faintly showing through), mostly opaque so its text stays easy to read.
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/vibra_typography.dart';
+import 'liquid_glass.dart';
 
 /// [scrollable] false: [builder] scrolls its own content (e.g. a pinned footer, S06's filter sheet);
 /// it gets the space left under the grab handle and title.
 Future<T?> showVibraSheet<T>(BuildContext context, {String? title, required WidgetBuilder builder, bool scrollable = true}) {
   final c = context.colors;
+  final glass = isApple(context);
+  const top = BorderRadius.vertical(top: Radius.circular(28));
+  Widget surface(Widget child) =>
+      glass ? LiquidGlass(borderRadius: top, tint: .84, blur: 30, fallback: const BoxDecoration(), child: child) : child;
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: c.card,
+    backgroundColor: glass ? Colors.transparent : c.card,
+    elevation: glass ? 0 : null,
     barrierColor: c.scrim,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
     constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .86),
@@ -26,32 +33,36 @@ Future<T?> showVibraSheet<T>(BuildContext context, {String? title, required Widg
             decoration: BoxDecoration(color: c.grab, borderRadius: BorderRadius.circular(3)),
           ),
         ),
-        if (title != null) ...[
-          Text(title, style: VibraType.titleSmall.copyWith(color: c.ink)),
-          const SizedBox(height: 4),
-        ],
+        if (title != null) ...[Text(title, style: VibraType.titleSmall.copyWith(color: c.ink)), const SizedBox(height: 4)],
       ];
       if (!scrollable) {
-        return SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [...head, Flexible(child: builder(ctx))],
+        return surface(
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ...head,
+                  Flexible(child: builder(ctx)),
+                ],
+              ),
             ),
           ),
         );
       }
-      return SafeArea(
-        top: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 30),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [...head, builder(ctx)],
+      return surface(
+        SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 30),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [...head, builder(ctx)],
+            ),
           ),
         ),
       );
@@ -105,10 +116,14 @@ class VibraSheetOption extends StatelessWidget {
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 15),
-        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.cardAlt))),
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: c.cardAlt)),
+        ),
         child: Row(
           children: [
-            Expanded(child: Text(label, style: VibraType.bodyStrong.copyWith(color: danger ? c.danger : c.ink))),
+            Expanded(
+              child: Text(label, style: VibraType.bodyStrong.copyWith(color: danger ? c.danger : c.ink)),
+            ),
             ?trailing,
           ],
         ),

@@ -8,6 +8,7 @@ import '../../../core/api/api_client.dart';
 import '../../../core/api/generated/vibra_api.dart';
 import '../../../core/auth/session.dart';
 import '../../../core/providers.dart';
+import '../../home/live_sync.dart';
 import '../../profile/data/me_controller.dart';
 
 /// Follow states set in this session ({userId: following}), over what the screens loaded. Cleared
@@ -34,7 +35,10 @@ class FollowOverrides extends Notifier<Map<String, bool>> {
       final res = follow ? await api.follow(userId: userId) : await api.unfollow(userId: userId);
       final s = res.data!;
       _set(userId, s.isFollowing);
-      if (s.isFollowing != was) await ref.read(meProvider.notifier).adjustFollowing(s.isFollowing ? 1 : -1);
+      if (s.isFollowing != was) {
+        await ref.read(meProvider.notifier).adjustFollowing(s.isFollowing ? 1 : -1);
+        ref.read(liveSyncProvider).afterFollow();
+      }
       return s;
     } on DioException catch (e) {
       _set(userId, was);
@@ -71,13 +75,18 @@ class FollowListState {
   final bool moreError;
   bool get hasMore => nextCursor != null;
 
-  FollowListState copyWith({List<FollowListItem>? items, String? nextCursor, bool clearCursor = false, bool? loadingMore, bool? moreError}) =>
-      FollowListState(
-        items: items ?? this.items,
-        nextCursor: clearCursor ? null : (nextCursor ?? this.nextCursor),
-        loadingMore: loadingMore ?? this.loadingMore,
-        moreError: moreError ?? this.moreError,
-      );
+  FollowListState copyWith({
+    List<FollowListItem>? items,
+    String? nextCursor,
+    bool clearCursor = false,
+    bool? loadingMore,
+    bool? moreError,
+  }) => FollowListState(
+    items: items ?? this.items,
+    nextCursor: clearCursor ? null : (nextCursor ?? this.nextCursor),
+    loadingMore: loadingMore ?? this.loadingMore,
+    moreError: moreError ?? this.moreError,
+  );
 }
 
 const followPageSize = 30;
@@ -112,9 +121,7 @@ class FollowListController extends AsyncNotifier<FollowListState> {
     try {
       final p = await _page(s.nextCursor);
       final seen = s.items.map((i) => i.id).toSet();
-      state = AsyncData(
-        FollowListState(items: [...s.items, ...p.items.where((i) => !seen.contains(i.id))], nextCursor: p.nextCursor),
-      );
+      state = AsyncData(FollowListState(items: [...s.items, ...p.items.where((i) => !seen.contains(i.id))], nextCursor: p.nextCursor));
     } on ApiException catch (_) {
       state = AsyncData(s.copyWith(loadingMore: false, moreError: true));
     }

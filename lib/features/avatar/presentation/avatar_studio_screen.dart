@@ -9,13 +9,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/ui/vibra_text_tabs.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/api/generated/vibra_api.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/ui/vibra_button.dart';
-import '../../../core/ui/vibra_chips.dart';
 import '../../../core/ui/vibra_icons.dart';
 import '../../../core/ui/vibra_loader.dart';
 import '../../../core/ui/vibra_sub_header.dart';
@@ -24,6 +24,7 @@ import '../data/avatar_parts_repository.dart';
 import '../data/avatar_providers.dart';
 import '../vibra_avatar.dart';
 import '../../../core/ui/ui_state.dart';
+import '../../home/live_sync.dart';
 
 class AvatarStudioScreen extends ConsumerStatefulWidget {
   const AvatarStudioScreen({super.key, this.random, this.initial});
@@ -72,6 +73,8 @@ class _AvatarStudioScreenState extends ConsumerState<AvatarStudioScreen> with Si
     try {
       await ref.read(apiProvider).avatar.updateMyAvatar(body: Avatar.fromJson(draft.toJson()));
       ref.invalidate(myAvatarProvider);
+      // The profile, the Profile tab and your posts' author show the new avatar.
+      ref.read(liveSyncProvider).afterProfileChange();
       if (!mounted) return;
       VibraToast.show(context, context.t('studio.saved'), icon: VIcons.sparkle);
       _close();
@@ -145,17 +148,12 @@ class _AvatarStudioScreenState extends ConsumerState<AvatarStudioScreen> with Si
                 onRandomize: () => _randomize(parts.value!),
                 onReset: () => ui.update(() => _draft = _saved),
               ),
-              VibraChipRow(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-                children: [
-                  for (final p in avatarPartOrder)
-                    VibraChip(
-                      key: Key('studio-tab-$p'),
-                      label: context.t('studio.part.$p'),
-                      selected: _part == p,
-                      onTap: () => ui.update(() => _part = p),
-                    ),
-                ],
+              VibraTextTabs(
+                scrollable: true,
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+                selected: avatarPartOrder.indexOf(_part).clamp(0, avatarPartOrder.length - 1),
+                onSelect: (i) => ui.update(() => _part = avatarPartOrder[i]),
+                tabs: [for (final p in avatarPartOrder) VibraTextTab(key: Key('studio-tab-$p'), label: context.t('studio.part.$p'))],
               ),
               Expanded(
                 child: _OptionGrid(
@@ -197,7 +195,10 @@ class _Stage extends StatelessWidget {
             builder: (context, child) {
               // @keyframes shuffle: rotate -8deg and scale .9 at the midpoint.
               final t = shuffle.isAnimating ? math.sin(shuffle.value * math.pi) : 0.0;
-              return Transform.rotate(angle: -8 * math.pi / 180 * t, child: Transform.scale(scale: 1 - .1 * t, child: child));
+              return Transform.rotate(
+                angle: -8 * math.pi / 180 * t,
+                child: Transform.scale(scale: 1 - .1 * t, child: child),
+              );
             },
             child: DecoratedBox(
               decoration: const BoxDecoration(shape: BoxShape.circle, boxShadow: [AppColors.studioAvatarShadow]),
@@ -246,10 +247,7 @@ class _OptionGrid extends StatelessWidget {
     final c = context.colors;
     final current = draft.toJson()[part]!;
     // An option the user already wears stays visible even if it was hidden since.
-    final shown = [
-      ...options,
-      if (!options.any((o) => o.value == current)) AvatarOption(current),
-    ];
+    final shown = [...options, if (!options.any((o) => o.value == current)) AvatarOption(current)];
     final isColor = part == 'color' || part == 'bg';
     return GridView.builder(
       key: Key('studio-grid-$part'),
@@ -285,7 +283,9 @@ class _OptionGrid extends StatelessWidget {
                         ? FractionallySizedBox(
                             widthFactor: .7,
                             heightFactor: .7,
-                            child: DecoratedBox(decoration: BoxDecoration(color: _hex(o.value), shape: BoxShape.circle)),
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(color: _hex(o.value), shape: BoxShape.circle),
+                            ),
                           )
                         : VibraAvatar(preview, size: 64),
                   ),

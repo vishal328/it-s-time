@@ -21,6 +21,7 @@ import '../../core/ui/vibra_toast.dart';
 import '../../core/ui/vibra_toggle.dart';
 import '../profile/data/me_controller.dart';
 import '../tags/data/tag_catalog_repository.dart';
+import '../home/live_sync.dart';
 
 const privacyRoute = '/settings/privacy';
 
@@ -43,6 +44,7 @@ class PrivacySettingsController extends AsyncNotifier<Map<String, Object?>> {
     if (before != null) state = AsyncData({...before, ...patch});
     try {
       final res = await ref.read(apiProvider).settings.updatePrivacySettings(body: PrivacySettingsPatch.fromJson(patch));
+      ref.read(liveSyncProvider).afterProfileChange();
       state = AsyncData(res.data!.toJson());
     } on DioException catch (e) {
       if (before != null) state = AsyncData(before);

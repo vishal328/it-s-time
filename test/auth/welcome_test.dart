@@ -17,11 +17,7 @@ import '../helpers.dart';
 
 class FakeSocial implements SocialSignIn {
   String? googleToken = 'google-id-token';
-  AppleCredential? appleCredential = const AppleCredential(
-    idToken: 'apple-id-token',
-    rawNonce: 'raw-nonce',
-    givenName: 'Meera',
-  );
+  AppleCredential? appleCredential = const AppleCredential(idToken: 'apple-id-token', rawNonce: 'raw-nonce', givenName: 'Meera');
   Object? error;
   var calls = 0;
 
@@ -38,6 +34,11 @@ class FakeSocial implements SocialSignIn {
     if (error != null) throw error!;
     return appleCredential;
   }
+
+  var signedOut = 0;
+
+  @override
+  Future<void> signOut() async => signedOut++;
 }
 
 const newUser = StoredUser(id: '22222222-2222-4222-8222-222222222222', onboardingStep: 'details');
@@ -50,7 +51,16 @@ FakeResponse Function(RequestOptions) api({
   FakeResponse? answer,
 }) => (o) {
   if (isPath(o, 'config')) return FakeResponse(200, publicConfig(login: login));
-  if (isPath(o, 'devices')) return const FakeResponse(200, {'id': 'd', 'deviceId': 'x', 'platform': 'android', 'pushTokenRegistered': true, 'appVersion': '1.0.0', 'lastSeenAt': '2026-11-30T00:00:00.000Z'});
+  if (isPath(o, 'devices')) {
+    return const FakeResponse(200, {
+      'id': 'd',
+      'deviceId': 'x',
+      'platform': 'android',
+      'pushTokenRegistered': true,
+      'appVersion': '1.0.0',
+      'lastSeenAt': '2026-11-30T00:00:00.000Z',
+    });
+  }
   return answer ?? FakeResponse(200, authSession(newUser, isNew: true));
 };
 
@@ -73,22 +83,32 @@ void main() {
     expect(find.text('Chat with anyone — no follow needed.'), findsOneWidget);
     expect(find.byKey(const Key('welcome-apple')), findsOneWidget);
     expect(find.byKey(const Key('welcome-google')), findsOneWidget);
-    expect(find.byKey(const Key('welcome-email')), findsNothing);
     expect(find.byType(FloatingAvatars), findsOneWidget);
-  });
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+  testWidgets('Android offers Google only (Sign in with Apple is for iPhone)', (tester) async {
+    await pumpVibraApp(tester, server: api(), signedInAs: null);
+    expect(find.byKey(const Key('welcome-google')), findsOneWidget);
+    expect(find.byKey(const Key('welcome-apple')), findsNothing);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
   testWidgets('a method switched off in the config has no button', (tester) async {
     await pumpVibraApp(tester, server: api(login: {'google': false, 'apple': true, 'email': false}), signedInAs: null);
     expect(find.byKey(const Key('welcome-google')), findsNothing);
     expect(find.byKey(const Key('welcome-apple')), findsOneWidget);
-  });
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
-  testWidgets('email login: dev builds only, and only when the config allows it', (tester) async {
+  testWidgets('email login: always in debug builds, even with the config switch off; never in release', (tester) async {
     const all = {'google': true, 'apple': true, 'email': true};
-    await pumpVibraApp(tester, server: api(login: all), signedInAs: null, env: prodEnv);
+    await pumpVibraApp(
+      tester,
+      server: api(login: all),
+      signedInAs: null,
+      env: prodEnv,
+    );
     expect(find.byKey(const Key('welcome-email')), findsNothing);
     await tester.pumpWidget(const SizedBox());
-    await pumpVibraApp(tester, server: api(login: all), signedInAs: null);
+    await pumpVibraApp(tester, server: api(), signedInAs: null);
     expect(find.byKey(const Key('welcome-email')), findsOneWidget);
   });
 
@@ -129,7 +149,7 @@ void main() {
     expect(b['nonce'], 'raw-nonce');
     expect(b['name'], {'givenName': 'Meera'});
     expect(find.byType(HomeShell), findsOneWidget);
-  });
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   testWidgets('closing the Google sheet does nothing', (tester) async {
     final social = FakeSocial()..googleToken = null;
@@ -164,7 +184,7 @@ void main() {
     await settle(tester);
     expect(find.text("Sign-in didn't work. Please try again."), findsOneWidget);
     await tester.pump(const Duration(seconds: 3));
-  });
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   testWidgets('dev email login', (tester) async {
     final app = await pumpVibraApp(tester, server: api(login: {'google': true, 'apple': true, 'email': true}), signedInAs: null);

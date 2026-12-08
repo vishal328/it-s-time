@@ -63,9 +63,7 @@ class MediaUploader {
         await storage.put<void>(
           target.uploadUrl,
           // Chunks, so progress moves smoothly.
-          data: Stream.fromIterable([
-            for (var i = 0; i < bytes.length; i += 16 * 1024) bytes.sublist(i, min(i + 16 * 1024, bytes.length)),
-          ]),
+          data: Stream.fromIterable([for (var i = 0; i < bytes.length; i += 16 * 1024) bytes.sublist(i, min(i + 16 * 1024, bytes.length))]),
           options: Options(headers: target.headers, contentType: contentType),
           cancelToken: cancel,
           onSendProgress: (sent, total) => onProgress?.call(total > 0 ? sent / total : 0),

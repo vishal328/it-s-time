@@ -1,5 +1,5 @@
 // S24 · Settings (prototype `settings`): Profile (Edit profile, Change avatar, My tags), Preferences
-// (Privacy, Notifications), Support & safety (Help center, Safety center, Community guidelines, Terms
+// (Privacy, Notifications, Language, Appearance), Support & safety (Help center, Safety center, Community guidelines, Terms
 // of use, About Vibra), Account (Block list, Clear cache, Account) and Log out with a confirmation.
 
 import 'package:flutter/material.dart';
@@ -26,6 +26,7 @@ import '../notifications/notification_settings_screen.dart';
 import '../profile/data/me_controller.dart';
 import '../../core/l10n/language.dart';
 import 'account_screen.dart';
+import 'appearance_screen.dart';
 import 'language_screen.dart';
 import 'block_list_screen.dart';
 import 'privacy_screen.dart';
@@ -127,7 +128,7 @@ class SettingsScreen extends ConsumerWidget {
                     item(
                       const Key('settings-privacy'),
                       VIcons.lock,
-                      AppColors.settingsPrivacyTint,
+                      context.tones.settingsPrivacyTint,
                       AppColors.settingsPrivacyIcon,
                       context.t('privacy.title'),
                       () => context.push(privacyRoute),
@@ -135,7 +136,7 @@ class SettingsScreen extends ConsumerWidget {
                     item(
                       const Key('settings-notifications'),
                       VIcons.bell,
-                      AppColors.settingsNotifyTint,
+                      context.tones.settingsNotifyTint,
                       AppColors.settingsNotifyIcon,
                       context.t('notifications.title'),
                       () => context.push(notificationSettingsRoute),
@@ -148,6 +149,15 @@ class SettingsScreen extends ConsumerWidget {
                       context.t('language.title'),
                       () => context.push(languageRoute),
                       trailing: muted(context.t('language.name.${ref.watch(appLanguageProvider).value ?? deviceLanguage()}')),
+                    ),
+                    item(
+                      const Key('settings-appearance'),
+                      VIcons.bulb,
+                      AppColors.settingsPurpleTint,
+                      AppColors.settingsPurpleIcon,
+                      context.t('appearance.title'),
+                      () => context.push(appearanceRoute),
+                      trailing: muted(context.t(themeModeKey(ref.watch(themeModeProvider).value ?? ThemeMode.system))),
                     ),
                   ]),
                   heading(context.t('settings.support')),
@@ -163,14 +173,14 @@ class SettingsScreen extends ConsumerWidget {
                     item(
                       const Key('settings-safety'),
                       VIcons.shield,
-                      AppColors.settingsPrivacyTint,
+                      context.tones.settingsPrivacyTint,
                       AppColors.settingsPrivacyIcon,
                       context.t('settings.safety'),
                       () => context.push(pageRoute('safety')),
                     ),
                     item(
                       const Key('settings-guidelines'),
-                      VIcons.check,
+                      VIcons.users,
                       AppColors.settingsNeutralTint,
                       AppColors.settingsNeutralIcon,
                       context.t('settings.guidelines'),
@@ -178,7 +188,7 @@ class SettingsScreen extends ConsumerWidget {
                     ),
                     item(
                       const Key('settings-terms'),
-                      VIcons.lock,
+                      VIcons.info,
                       AppColors.settingsNeutralTint,
                       AppColors.settingsNeutralIcon,
                       context.t('settings.terms'),
@@ -214,7 +224,7 @@ class SettingsScreen extends ConsumerWidget {
                     ),
                     item(
                       const Key('settings-clear-cache'),
-                      VIcons.bolt,
+                      VIcons.refresh,
                       AppColors.settingsNeutralTint,
                       AppColors.settingsNeutralIcon,
                       context.t('settings.clearCache'),

@@ -1,23 +1,24 @@
-// The Google and Apple SDKs behind one small interface (tests use a fake). Each returns null when the
-// user closes the sign-in sheet.
-import 'dart:convert';
-import 'dart:math';
-
-import 'package:crypto/crypto.dart';
+// Google and Apple sign-in through Firebase Authentication, behind one small interface (tests use a
+// fake). Each returns the Firebase ID token the server checks, or null when the user closes the sheet.
+//   Google: the native Google account picker (google_sign_in), then Firebase signs in with it.
+//   Apple:  Firebase's Apple provider (native on iOS, Apple's web page on Android).
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
-import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 import '../env.dart';
+import '../firebase/firebase_app.dart';
 
 class AppleCredential {
-  const AppleCredential({required this.idToken, required this.rawNonce, this.givenName, this.familyName});
+  const AppleCredential({required this.idToken, this.rawNonce, this.givenName, this.familyName});
+
+  /// The Firebase ID token.
   final String idToken;
 
-  /// Sent to the server, which checks that the token carries its SHA-256.
-  final String rawNonce;
+  /// Not used with Firebase sign-in (Firebase checks Apple's nonce itself).
+  final String? rawNonce;
 
-  /// Apple sends the name only the first time someone signs in to the app.
+  /// Apple shares the name only the first time someone signs in to the app.
   final String? givenName, familyName;
 }
 
@@ -30,12 +31,18 @@ class SocialSignInException implements Exception {
 }
 
 abstract interface class SocialSignIn {
-  /// The Google ID token, or null when cancelled.
+  /// The Firebase ID token after a Google sign-in, or null when cancelled.
   Future<String?> google();
 
-  /// The Apple ID token and nonce, or null when cancelled.
+  /// The Firebase ID token (and the first-time name) after an Apple sign-in, or null when cancelled.
   Future<AppleCredential?> apple();
+
+  /// Signs out of Firebase and Google on this phone (the app's own session ends separately).
+  Future<void> signOut();
 }
+
+/// Firebase error codes that mean the person closed the sign-in sheet.
+const _cancelCodes = {'canceled', 'cancelled', 'web-context-canceled', 'web-context-cancelled', 'user-cancelled'};
 
 class PlatformSocialSignIn implements SocialSignIn {
   PlatformSocialSignIn({required this.env, required this.platform});
@@ -44,61 +51,77 @@ class PlatformSocialSignIn implements SocialSignIn {
   final TargetPlatform platform;
   Future<void>? _googleReady;
 
+  Future<FirebaseAuth> _auth() async {
+    final firebase = env.firebase;
+    if (firebase == null) throw const SocialSignInException('Firebase is not set up (Env.firebase)');
+    await ensureFirebase(firebase);
+    return FirebaseAuth.instance;
+  }
+
+  Future<String> _idToken(UserCredential c) async {
+    final token = await c.user?.getIdToken();
+    if (token == null) throw const SocialSignInException('Firebase returned no ID token');
+    return token;
+  }
+
   @override
   Future<String?> google() async {
-    if (env.google.webClientId.isEmpty) throw const SocialSignInException('GOOGLE_WEB_CLIENT_ID is not set');
+    if (env.google.webClientId.isEmpty) throw const SocialSignInException('Google web client ID is not set');
+    final auth = await _auth();
     final g = GoogleSignIn.instance;
     _googleReady ??= g.initialize(
       clientId: platform == TargetPlatform.iOS && env.google.iosClientId.isNotEmpty ? env.google.iosClientId : null,
       serverClientId: env.google.webClientId,
     );
     await _googleReady;
+    final String googleIdToken;
     try {
       final account = await g.authenticate();
-      final idToken = account.authentication.idToken;
-      if (idToken == null) throw const SocialSignInException('Google returned no ID token');
-      return idToken;
+      final token = account.authentication.idToken;
+      if (token == null) throw const SocialSignInException('Google returned no ID token');
+      googleIdToken = token;
     } on GoogleSignInException catch (e) {
       if (e.code == GoogleSignInExceptionCode.canceled || e.code == GoogleSignInExceptionCode.interrupted) {
         return null;
       }
       throw SocialSignInException('google ${e.code.name}');
     }
+    try {
+      return await _idToken(await auth.signInWithCredential(GoogleAuthProvider.credential(idToken: googleIdToken)));
+    } on FirebaseAuthException catch (e) {
+      throw SocialSignInException('firebase google ${e.code}');
+    }
   }
 
   @override
   Future<AppleCredential?> apple() async {
-    final rawNonce = randomNonce();
-    // Android has no native Apple sign-in: Apple's web page, which returns through the API.
-    final web = platform == TargetPlatform.android;
-    if (web && env.appleServicesId.isEmpty) throw const SocialSignInException('APPLE_SERVICES_ID is not set');
+    final auth = await _auth();
+    final provider = AppleAuthProvider()
+      ..addScope('email')
+      ..addScope('name');
     try {
-      final c = await SignInWithApple.getAppleIDCredential(
-        scopes: const [AppleIDAuthorizationScopes.email, AppleIDAuthorizationScopes.fullName],
-        nonce: sha256.convert(utf8.encode(rawNonce)).toString(),
-        webAuthenticationOptions: web
-            ? WebAuthenticationOptions(clientId: env.appleServicesId, redirectUri: appleRedirectUri(env.apiBaseUrl))
-            : null,
+      final c = await auth.signInWithProvider(provider);
+      final name = c.user?.displayName?.trim();
+      final parts = name == null || name.isEmpty ? const <String>[] : name.split(RegExp(r'\s+'));
+      return AppleCredential(
+        idToken: await _idToken(c),
+        givenName: parts.isEmpty ? null : parts.first,
+        familyName: parts.length < 2 ? null : parts.sublist(1).join(' '),
       );
-      final idToken = c.identityToken;
-      if (idToken == null) throw const SocialSignInException('Apple returned no ID token');
-      return AppleCredential(idToken: idToken, rawNonce: rawNonce, givenName: c.givenName, familyName: c.familyName);
-    } on SignInWithAppleAuthorizationException catch (e) {
-      if (e.code == AuthorizationErrorCode.canceled) return null;
-      throw SocialSignInException('apple ${e.code.name}');
+    } on FirebaseAuthException catch (e) {
+      if (_cancelCodes.contains(e.code)) return null;
+      throw SocialSignInException('firebase apple ${e.code}');
     }
   }
-}
 
-/// The API's return URL for Apple's web flow (register the same URL for the Services ID at Apple).
-Uri appleRedirectUri(String apiBaseUrl) {
-  final base = apiBaseUrl.endsWith('/') ? apiBaseUrl.substring(0, apiBaseUrl.length - 1) : apiBaseUrl;
-  return Uri.parse('$base/auth/apple/callback');
-}
-
-/// 32 random URL-safe characters.
-String randomNonce([Random? random]) {
-  const chars = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-._';
-  final r = random ?? Random.secure();
-  return List.generate(32, (_) => chars[r.nextInt(chars.length)]).join();
+  @override
+  Future<void> signOut() async {
+    if (env.firebase == null) return;
+    try {
+      await (await _auth()).signOut();
+      if (_googleReady != null) await GoogleSignIn.instance.signOut();
+    } on Object catch (_) {
+      // Best effort: the app's own session is what counts.
+    }
+  }
 }

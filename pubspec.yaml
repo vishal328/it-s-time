@@ -33,6 +33,8 @@ dependencies:
   dio: 5.11.1
   drift: 2.35.4
   drift_flutter: 0.3.1
+  # Google and Apple sign-in go through Firebase Authentication; the server checks the Firebase ID token.
+  firebase_auth: 7.1.0
   firebase_core: 5.2.0
   firebase_messaging: 17.1.0
   flutter:
@@ -53,7 +55,6 @@ dependencies:
   path_provider: 2.1.6
   record: 7.2.0
   sentry_flutter: 10.7.0
-  sign_in_with_apple: 8.2.0
   socket_io_client: 3.1.6
   url_launcher: 6.3.3
 
@@ -67,16 +68,14 @@ dev_dependencies:
   swagger_parser: 2.4.0
 flutter:
   uses-material-design: true
-
   # Brand assets copied from docs/brand/ (read-only source). Splash PNGs in
   # assets/splash/ are used only by flutter_native_splash, so they are not bundled.
   assets:
     - assets/brand/
     - assets/empty/
     - assets/achievements/
-    - assets/icons/
-    - assets/gifts/
-    - assets/vip/
+    # assets/icons/, assets/gifts/ and assets/vip/ stay in the repo but are not bundled: no screen loads
+    # them (icons are inline SVG in vibra_icons.dart). Add a folder back here when a screen uses it.
 
   fonts:
     - family: PlusJakartaSans

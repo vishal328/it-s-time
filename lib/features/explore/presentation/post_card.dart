@@ -21,6 +21,7 @@ import '../../avatar/vibra_avatar.dart';
 import '../../follows/data/follows_controller.dart';
 import '../data/posts_controller.dart';
 import '../../../core/ui/ui_state.dart';
+import '../../profile/data/me_controller.dart';
 import '../../safety/safety.dart';
 
 String postRoute(String id) => '/posts/$id';
@@ -53,7 +54,13 @@ class PostCard extends ConsumerWidget {
               children: [
                 GestureDetector(
                   onTap: () => p.mine ? null : context.push('/users/${a.id}'),
-                  child: VibraAvatar(AvatarConfig.fromJson(a.avatar.toJson()), size: 42),
+                  // Your posts show your avatar as it is now (a post keeps the one you had then).
+                  child: VibraAvatar(
+                    AvatarConfig.fromJson(
+                      (p.mine ? ref.watch(meProvider.select((m) => m.value?.me.avatar)) : null)?.toJson() ?? a.avatar.toJson(),
+                    ),
+                    size: 42,
+                  ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -133,7 +140,11 @@ class PostCard extends ConsumerWidget {
               onTap: () => Navigator.of(sheet).pop('not_interested'),
             ),
             VibraSheetOption(key: const Key('post-hide'), label: context.t('posts.hide'), onTap: () => Navigator.of(sheet).pop('hide')),
-            VibraSheetOption(key: const Key('post-report'), label: context.t('report.titlePost'), onTap: () => Navigator.of(sheet).pop('report')),
+            VibraSheetOption(
+              key: const Key('post-report'),
+              label: context.t('report.titlePost'),
+              onTap: () => Navigator.of(sheet).pop('report'),
+            ),
           ],
         ],
       ),
@@ -380,7 +391,7 @@ class _Actions extends ConsumerWidget {
             icon: VIcon(p.liked ? VIcons.heartF : VIcons.heart, size: 18, color: p.liked ? c.danger : c.chipText),
             label: '${p.likeCount}',
             fg: p.liked ? c.danger : null,
-            bg: p.liked ? AppColors.likedBg : null,
+            bg: p.liked ? context.tones.likedBg : null,
             onTap: () => guard(() => ref.read(postOverridesProvider.notifier).like(p)),
           ),
           const SizedBox(width: 6),

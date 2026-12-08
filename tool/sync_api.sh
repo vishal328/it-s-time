@@ -30,8 +30,8 @@ if [ "${1:-}" != "--codegen-only" ]; then
     echo "Contract copied from $server ($commit)"
   else
     base="${API_BASE_URL:-}"
-    if [ -z "$base" ] && [ -f env/dev.json ]; then
-      base=$(sed -n 's/.*"API_BASE_URL": *"\([^"]*\)".*/\1/p' env/dev.json)
+    if [ -z "$base" ]; then
+      base=$(sed -n "s/.*apiBaseUrl: '\([^']*\)'.*/\1/p" lib/core/env.dart | head -1)
     fi
     [ -n "$base" ] || { echo "No server repo next to this one and no API_BASE_URL" >&2; exit 1; }
     origin=$(echo "$base" | sed -E 's#^(https?://[^/]+).*#\1#')

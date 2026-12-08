@@ -15,7 +15,21 @@ import 'notifications_test.dart' show FakeNotifications, notif;
 class FakeSettings extends FakeNotifications {
   FakeSettings(super.items);
   Map<String, Object?> types = {
-    for (final t in ['follow', 'like', 'comment', 'reply', 'visitor', 'achievement', 'soulmate', 'request', 'message', 'call', 'news']) t: true,
+    for (final t in [
+      'follow',
+      'like',
+      'comment',
+      'reply',
+      'visitor',
+      'achievement',
+      'soulmate',
+      'request',
+      'message',
+      'call',
+      'news',
+      'reminders',
+    ])
+      t: true,
   };
   Map<String, Object?>? quiet;
   final puts = <Map>[];
@@ -95,6 +109,21 @@ void main() {
     expect(q['start'], '22:00');
     expect(q['tzOffsetMinutes'], DateTime.now().timeZoneOffset.inMinutes);
     expect(find.byKey(const Key('quiet-start')), findsOneWidget);
+  });
+
+  testWidgets('S26: away reminders (re-engagement nudges) can be switched off', (tester) async {
+    final server = FakeSettings([]);
+    final app = await pumpVibraApp(tester, server: FakeProfile().call, notifications: server.call);
+    await settle(tester);
+    app.container.read(routerProvider).push('/notifications');
+    await settle(tester);
+    await tapKey(tester, 'notification-settings');
+    await tester.ensureVisible(find.byKey(const Key('notify-reminders')));
+    expect(find.text('Reminders when you are away'), findsOneWidget);
+    await tapKey(tester, 'notify-reminders');
+    expect(server.puts.last, {
+      'types': {'reminders': false},
+    });
   });
 
   testWidgets('S26: News and offers (H-04 campaigns) can be switched off', (tester) async {

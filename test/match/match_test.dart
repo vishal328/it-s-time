@@ -18,7 +18,8 @@ const _avatar = {'body': 'blob', 'color': '#B9A3F5', 'eyes': 'dots', 'mouth': 's
 Map<String, Object?> person(int n, String name, {List<Map<String, Object?>> tags = const []}) => {
   'id': uid(500 + n),
   'handle': name.toLowerCase(),
-  'displayName': name, 'verified': false,
+  'displayName': name,
+  'verified': false,
   'age': 24,
   'gender': 'woman',
   'country': {'code': 'IN', 'name': 'India', 'flag': '🇮🇳'},

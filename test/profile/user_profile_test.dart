@@ -63,7 +63,7 @@ void main() {
     expect(find.byKey(const Key('gender-m')), findsOneWidget);
     expect(find.text('Man'), findsWidgets);
     expect(find.text('@omar.k · Pune, India'), findsOneWidget);
-    expect(find.text('🌙 Deep Talks'), findsOneWidget);
+    expect(find.textContaining('Deep Talks', findRichText: true), findsOneWidget);
     expect(find.text('41'), findsOneWidget);
     expect(find.text('Posts'), findsOneWidget);
     expect(find.textContaining('1 tag in common'), findsOneWidget);
@@ -100,12 +100,7 @@ void main() {
   });
 
   testWidgets('a link opened while signed out opens after sign-in', (tester) async {
-    final app = await pumpVibraApp(
-      tester,
-      server: server(),
-      signedInAs: null,
-      refresh: () => FakeResponse(200, authSession(testUser)),
-    );
+    final app = await pumpVibraApp(tester, server: server(), signedInAs: null, refresh: () => FakeResponse(200, authSession(testUser)));
     app.container.read(routerProvider).go('/u/omar.k');
     await settle(tester);
     expect(find.byType(UserProfileScreen), findsNothing);

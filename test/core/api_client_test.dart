@@ -8,7 +8,7 @@ import 'package:vibra_app/core/storage/secure_store.dart';
 import '../helpers.dart';
 
 void main() {
-  test('dev sends ngrok-skip-browser-warning; prod does not', () async {
+  test('an ngrok API gets ngrok-skip-browser-warning; another host does not', () async {
     for (final (env, expected) in [(devEnv, '1'), (prodEnv, null)]) {
       final server = FakeAdapter((_) => const FakeResponse(200, {}));
       final dio = createDio(env: env, store: SecureStore(MemorySecureKeyValue()), refresher: noRefresh, adapter: server);

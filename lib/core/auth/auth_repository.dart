@@ -45,26 +45,19 @@ class AuthRepository {
     )).data!,
   );
 
-  Future<StoredUser> signInWithApple({
-    required String idToken,
-    required String rawNonce,
-    String? givenName,
-    String? familyName,
-  }) => _run(
+  Future<StoredUser> signInWithApple({required String idToken, String? rawNonce, String? givenName, String? familyName}) => _run(
     () async => (await api.auth.signInWithApple(
       options: _skipAuth,
       body: AppleSignInBody(
         idToken: idToken,
         nonce: rawNonce,
-        name: givenName == null && familyName == null
-            ? null
-            : AppleSignInBodyName(givenName: givenName, familyName: familyName),
+        name: givenName == null && familyName == null ? null : AppleSignInBodyName(givenName: givenName, familyName: familyName),
         device: await _device(),
       ),
     )).data!,
   );
 
-  /// Dev flavor only (the server has no such route in production).
+  /// Debug builds only (the server has no such route in production).
   Future<StoredUser> devLogin(String email) => _run(
     () async => (await api.auth.devLogin(
       options: _skipAuth,
@@ -93,7 +86,10 @@ class AuthRepository {
     final tokens = await store.readTokens();
     if (tokens != null) {
       try {
-        await api.auth.logout(options: _skipAuth, body: RefreshTokenBody(refreshToken: tokens.refreshToken));
+        await api.auth.logout(
+          options: _skipAuth,
+          body: RefreshTokenBody(refreshToken: tokens.refreshToken),
+        );
       } on DioException catch (_) {}
     }
     await store.clearTokens();
@@ -112,8 +108,7 @@ class AuthRepository {
     return user;
   }
 
-  StoredUser _user(AuthSession s) =>
-      StoredUser(id: s.user.id, onboardingStep: s.user.onboardingStep, displayName: s.user.displayName);
+  StoredUser _user(AuthSession s) => StoredUser(id: s.user.id, onboardingStep: s.user.onboardingStep, displayName: s.user.displayName);
 
   Future<SignInDevice> _device() async => SignInDevice(
     deviceId: await store.deviceId(),

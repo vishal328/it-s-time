@@ -69,7 +69,10 @@ final stringsTableProvider = FutureProvider.family<Map<String, String>, String>(
       final res = await ref
           .read(apiProvider)
           .strings
-          .getStrings(lang: lang, options: Options(headers: {if (version != null) 'If-None-Match': 'W/"$version"'}));
+          .getStrings(
+            lang: lang,
+            options: Options(headers: {if (version != null) 'If-None-Match': 'W/"$version"'}),
+          );
       final table = res.data!;
       if (table.version == version) return;
       await db.writeSetting(key, jsonEncode({'version': table.version, 'strings': table.strings}));

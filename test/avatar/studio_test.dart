@@ -16,7 +16,9 @@ Map<String, Object?> catalog({Set<String> premium = const {}}) => {
   'version': 1,
   'parts': {
     for (final e in VibraAvatarKit.options.entries)
-      e.key: [for (final v in e.value) {'value': v, 'premium': premium.contains('${e.key}/$v')}],
+      e.key: [
+        for (final v in e.value) {'value': v, 'premium': premium.contains('${e.key}/$v')},
+      ],
   },
 };
 

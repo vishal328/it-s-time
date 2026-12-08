@@ -70,7 +70,9 @@ class FakeConnection implements RealtimeConnection {
     if (event == 'presence:subscribe') {
       final ids = ((data! as Map)['userIds'] as List).cast<String>();
       return {
-        'states': [for (final id in ids) {'userId': id, 'online': _server.online.contains(id)}],
+        'states': [
+          for (final id in ids) {'userId': id, 'online': _server.online.contains(id)},
+        ],
       };
     }
     return null;

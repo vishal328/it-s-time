@@ -113,12 +113,9 @@ void main() {
     // Leaving the screen unsubscribes.
     app.container.read(routerProvider).pop();
     await settle(tester);
-    expect(
-      app.realtime.current!.emitted.where((e) => e.$1 == 'presence:unsubscribe').map((e) => (e.$2! as Map)['userIds']),
-      [
-        [omarId],
-      ],
-    );
+    expect(app.realtime.current!.emitted.where((e) => e.$1 == 'presence:unsubscribe').map((e) => (e.$2! as Map)['userIds']), [
+      [omarId],
+    ]);
   });
 
   test('WSS only; plain ws:// only to a local server in a dev build', () {

@@ -1,4 +1,4 @@
-// Dev flavor only: who is signed in and the onboarding step the API reported, with Sign out. Stands in
+// Debug builds only: who is signed in and the onboarding step the API reported, with Sign out. Stands in
 // for the onboarding screens (S02–S05) until their tickets, so the splash routing can be tried.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -31,8 +31,16 @@ class _SessionTestScreenState extends ConsumerState<SessionTestScreen> with UiSt
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         children: [
-          Expanded(child: Text(label, style: VibraType.bodySmall.copyWith(color: c.muted))),
-          Flexible(child: Text(value, textAlign: TextAlign.end, style: VibraType.bodyStrong.copyWith(color: c.ink))),
+          Expanded(
+            child: Text(label, style: VibraType.bodySmall.copyWith(color: c.muted)),
+          ),
+          Flexible(
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              style: VibraType.bodyStrong.copyWith(color: c.ink),
+            ),
+          ),
         ],
       ),
     );

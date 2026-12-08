@@ -48,12 +48,21 @@ class FollowsScreen extends ConsumerWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      context.t(async.error is ApiException && (async.error! as ApiException).status == 404 ? 'userProfile.notFound' : 'follows.loadError'),
+                      context.t(
+                        async.error is ApiException && (async.error! as ApiException).status == 404
+                            ? 'userProfile.notFound'
+                            : 'follows.loadError',
+                      ),
                       style: VibraType.body.copyWith(color: c.muted),
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 12),
-                    VibraButton(label: context.t('common.retry'), variant: VibraButtonVariant.ghost, expand: false, onPressed: () => ref.invalidate(followListProvider(key))),
+                    VibraButton(
+                      label: context.t('common.retry'),
+                      variant: VibraButtonVariant.ghost,
+                      expand: false,
+                      onPressed: () => ref.invalidate(followListProvider(key)),
+                    ),
                   ],
                 ),
               )
@@ -93,7 +102,11 @@ class FollowsScreen extends ConsumerWidget {
                   ],
                 ),
               ),
-              if (s.loadingMore) const Padding(padding: EdgeInsets.all(16), child: Center(child: VibraLoader())),
+              if (s.loadingMore)
+                const Padding(
+                  padding: EdgeInsets.all(16),
+                  child: Center(child: VibraLoader()),
+                ),
               if (s.moreError)
                 Padding(
                   padding: const EdgeInsets.all(16),
@@ -122,7 +135,10 @@ class FollowsScreen extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: VibraSegment<FollowListKind>(
-                options: [(FollowListKind.followers, context.t('profile.followers')), (FollowListKind.following, context.t('profile.following'))],
+                options: [
+                  (FollowListKind.followers, context.t('profile.followers')),
+                  (FollowListKind.following, context.t('profile.following')),
+                ],
                 selected: kind,
                 onChanged: (k) {
                   if (k != kind) context.replace(followsRoute(userId, k));
@@ -163,7 +179,10 @@ class _FollowRow extends ConsumerWidget {
                   Text.rich(
                     TextSpan(
                       children: [
-                        TextSpan(text: item.displayName ?? '', style: VibraType.bodyStrong.copyWith(color: c.ink, fontWeight: FontWeight.w800)),
+                        TextSpan(
+                          text: item.displayName ?? '',
+                          style: VibraType.bodyStrong.copyWith(color: c.ink, fontWeight: FontWeight.w800),
+                        ),
                         if (item.flag != null) TextSpan(text: ' ${item.flag}', style: VibraType.bodySmall),
                       ],
                     ),
@@ -216,7 +235,10 @@ class FollowPill extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14),
           alignment: Alignment.center,
           decoration: BoxDecoration(color: on ? c.followOnBg : c.lav2, borderRadius: BorderRadius.circular(10)),
-          child: Text(context.t(label), style: VibraType.bodySmall.copyWith(color: on ? c.muted : c.primary, fontWeight: FontWeight.w800)),
+          child: Text(
+            context.t(label),
+            style: VibraType.bodySmall.copyWith(color: on ? c.muted : c.primary, fontWeight: FontWeight.w800),
+          ),
         ),
       ),
     );

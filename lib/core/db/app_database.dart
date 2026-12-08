@@ -144,8 +144,7 @@ class AppDatabase extends _$AppDatabase {
 
   Future<void> upsertChats(List<CachedChatsCompanion> rows) => batch((b) => b.insertAllOnConflictUpdate(cachedChats, rows));
 
-  Future<void> deleteChat(String owner, String id) =>
-      (delete(cachedChats)..where((c) => c.owner.equals(owner) & c.id.equals(id))).go();
+  Future<void> deleteChat(String owner, String id) => (delete(cachedChats)..where((c) => c.owner.equals(owner) & c.id.equals(id))).go();
 
   /// The newest [limit] cached messages of [chatId], newest first.
   Future<List<CachedMessageRow>> readMessages(String owner, String chatId, {int limit = 50}) =>
@@ -155,21 +154,17 @@ class AppDatabase extends _$AppDatabase {
             ..limit(limit))
           .get();
 
-  Future<void> upsertMessages(List<CachedMessagesCompanion> rows) =>
-      batch((b) => b.insertAllOnConflictUpdate(cachedMessages, rows));
+  Future<void> upsertMessages(List<CachedMessagesCompanion> rows) => batch((b) => b.insertAllOnConflictUpdate(cachedMessages, rows));
 
   static const _configKey = 'public';
 
-  Future<ConfigCacheRow?> readConfig() =>
-      (select(configCache)..where((c) => c.key.equals(_configKey))).getSingleOrNull();
+  Future<ConfigCacheRow?> readConfig() => (select(configCache)..where((c) => c.key.equals(_configKey))).getSingleOrNull();
 
   Future<void> saveConfig({required String body, String? etag, required DateTime fetchedAt}) =>
-      into(configCache).insertOnConflictUpdate(
-        ConfigCacheCompanion.insert(key: _configKey, body: body, etag: Value(etag), fetchedAt: fetchedAt),
-      );
+      into(configCache)
+          .insertOnConflictUpdate(ConfigCacheCompanion.insert(key: _configKey, body: body, etag: Value(etag), fetchedAt: fetchedAt));
 
-  Future<String?> readSetting(String key) async =>
-      (await (select(appSettings)..where((s) => s.key.equals(key))).getSingleOrNull())?.value;
+  Future<String?> readSetting(String key) async => (await (select(appSettings)..where((s) => s.key.equals(key))).getSingleOrNull())?.value;
 
   Future<void> writeSetting(String key, String value) =>
       into(appSettings).insertOnConflictUpdate(AppSettingsCompanion.insert(key: key, value: value));
@@ -179,7 +174,9 @@ class AppDatabase extends _$AppDatabase {
   Future<void> clearCaches() => transaction(() async {
     await delete(cachedChats).go();
     await delete(cachedMessages).go();
-    await (delete(appSettings)..where((s) => s.key.like('feed.%') | s.key.like('requests.%') | s.key.like('catalog.%'))).go();
+    await (delete(
+      appSettings,
+    )..where((s) => s.key.like('feed.%') | s.key.like('requests.%') | s.key.like('catalog.%') | s.key.like('cache.%'))).go();
   });
 
   Future<void> addOutbox(OutboxCompanion row) => into(outbox).insert(row);
@@ -209,7 +206,9 @@ class AppDatabase extends _$AppDatabase {
 
   /// Rewrites one cached message (E-11: its reactions changed).
   Future<void> editCachedMessage(String owner, String chatId, String id, Map<String, Object?> Function(Map<String, Object?>) edit) async {
-    final row = await (select(cachedMessages)..where((m) => m.owner.equals(owner) & m.chatId.equals(chatId) & m.id.equals(id))).getSingleOrNull();
+    final row = await (select(
+      cachedMessages,
+    )..where((m) => m.owner.equals(owner) & m.chatId.equals(chatId) & m.id.equals(id))).getSingleOrNull();
     if (row == null) return;
     final json = edit((jsonDecode(row.json) as Map).cast<String, Object?>());
     await (update(cachedMessages)..where((m) => m.owner.equals(owner) & m.chatId.equals(chatId) & m.id.equals(id))).write(
