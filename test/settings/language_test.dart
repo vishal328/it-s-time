@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vibra_app/core/l10n/language.dart';
 import 'package:vibra_app/core/router/router.dart';
 
 import '../helpers.dart';
@@ -81,5 +82,44 @@ void main() {
     expect(server.languages.last, 'hi');
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 5));
+  });
+
+  group('AN-05: the language set in the phone\'s settings', () {
+    Future<void> turns(WidgetTester tester) async {
+      for (var i = 0; i < 5; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+        await tester.pump();
+      }
+    }
+
+    testWidgets('a new phone language (or the app\'s own in Settings) wins over the earlier pick', (tester) async {
+      addTearDown(tester.platformDispatcher.clearLocaleTestValue);
+      final db = memoryDb();
+      await db.writeSetting('app.language', 'hi');
+      await db.writeSetting('app.language.device', 'en');
+      tester.platformDispatcher.localeTestValue = const Locale('es');
+      final app = await pumpVibraApp(tester, db: db, server: FakeStrings().call);
+      await turns(tester);
+      expect(app.container.read(appLanguageProvider).value, 'es');
+      expect(await db.readSetting('app.language'), 'es');
+
+      // Changed while the app runs.
+      tester.platformDispatcher.localeTestValue = const Locale('ja');
+      await turns(tester);
+      expect(app.container.read(appLanguageProvider).value, 'ja');
+      await settle(tester);
+    });
+
+    testWidgets('the same phone language, or one Vibra does not have, keeps the pick', (tester) async {
+      addTearDown(tester.platformDispatcher.clearLocaleTestValue);
+      final db = memoryDb();
+      await db.writeSetting('app.language', 'hi');
+      await db.writeSetting('app.language.device', 'en');
+      tester.platformDispatcher.localeTestValue = const Locale('fr');
+      final app = await pumpVibraApp(tester, db: db, server: FakeStrings().call);
+      await turns(tester);
+      expect(app.container.read(appLanguageProvider).value, 'hi');
+      await settle(tester);
+    });
   });
 }

@@ -8,6 +8,7 @@ import 'dart:convert';
 import 'dart:ui' show PlatformDispatcher;
 
 import 'package:dio/dio.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api/generated/vibra_api.dart';
@@ -16,18 +17,58 @@ import '../providers.dart';
 
 const appLanguages = ['en', 'hi', 'gu', 'fil', 'es', 'pt', 'ja'];
 const _languageKey = 'app.language';
+const _deviceKey = 'app.language.device';
 
 /// The device language when it is one of the seven, else English.
-String deviceLanguage() {
-  final code = PlatformDispatcher.instance.locale.languageCode;
-  return appLanguages.contains(code) ? code : (code == 'tl' ? 'fil' : 'en');
+String deviceLanguage() => _supportedDeviceLanguage() ?? 'en';
+
+/// The device language (or the app's own language set in the phone's settings) when it is one of
+/// the seven; null otherwise.
+String? _supportedDeviceLanguage() {
+  final code = _dispatcher.locale.languageCode;
+  return appLanguages.contains(code) ? code : (code == 'tl' ? 'fil' : null);
 }
 
-class AppLanguageController extends AsyncNotifier<String> {
+/// The binding's dispatcher once the app runs (tests set its locale), the platform's before.
+PlatformDispatcher get _dispatcher {
+  try {
+    return WidgetsBinding.instance.platformDispatcher;
+  } on Object {
+    return PlatformDispatcher.instance;
+  }
+}
+
+class AppLanguageController extends AsyncNotifier<String> with WidgetsBindingObserver {
   @override
   Future<String> build() async {
-    final saved = await ref.read(databaseProvider).readSetting(_languageKey);
+    // AN-05: the phone's language for the app changed (Android 13+ and iPhone: Settings > Vibra >
+    // Language, or the phone's own language): that is the person's newest choice.
+    WidgetsBinding.instance.addObserver(this);
+    ref.onDispose(() => WidgetsBinding.instance.removeObserver(this));
+    final db = ref.read(databaseProvider);
+    final saved = await db.readSetting(_languageKey);
+    final device = _supportedDeviceLanguage();
+    final seen = await db.readSetting(_deviceKey);
+    if (device != null && seen != device) {
+      await db.writeSetting(_deviceKey, device);
+      if (saved != null && seen != null && saved != device) {
+        await db.writeSetting(_languageKey, device);
+        return device;
+      }
+    }
     return saved != null && appLanguages.contains(saved) ? saved : deviceLanguage();
+  }
+
+  @override
+  void didChangeLocales(List<Locale>? locales) {
+    final device = _supportedDeviceLanguage();
+    if (device == null || !ref.mounted) return;
+    unawaited(() async {
+      final db = ref.read(databaseProvider);
+      if (await db.readSetting(_deviceKey) == device || !ref.mounted) return;
+      await db.writeSetting(_deviceKey, device);
+      if (ref.mounted && state.value != device) await set(device);
+    }());
   }
 
   /// Switches at once (no restart) and tells the server for pushes and emails.
