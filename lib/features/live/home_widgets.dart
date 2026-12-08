@@ -90,6 +90,8 @@ class HomeWidgets {
     if (picks == null && chats == null) return;
     final t = _l10n;
     final draw = ref.read(liveAvatarProvider);
+    // Everything from providers is read before the first await (Home may go meanwhile).
+    final exploreOn = ref.read(configProvider).value?.config.features['explore'] ?? true;
     final avatars = <String, Uint8List>{};
     Future<void> avatar(String id, Avatar a) async {
       if (avatars.containsKey(id)) return;
@@ -123,7 +125,6 @@ class HomeWidgets {
       });
     }
     final unreadChats = chats?.where((c) => c.unreadCount > 0).length ?? 0;
-    final exploreOn = ref.read(configProvider).value?.config.features['explore'] ?? true;
     final shortcuts = <Map<String, Object?>>[
       {'id': 'match', 'label': t.t('match.vibe'), 'route': '/match/vibe', 'icon': 'match'},
       if (exploreOn) {'id': 'post', 'label': t.t('compose.title'), 'route': createPostRoute, 'icon': 'post'},
