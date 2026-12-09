@@ -1,7 +1,6 @@
 package com.vibra.social
 
 import android.Manifest
-import android.app.ActivityManager
 import android.app.Notification
 import android.app.NotificationManager
 import android.app.Person
@@ -49,11 +48,13 @@ object ConversationNotifications {
     private const val KEEP = 6
     private const val KEEP_MS = 24L * 60 * 60 * 1000
 
-    fun appInFront(): Boolean {
-        val info = ActivityManager.RunningAppProcessInfo()
-        ActivityManager.getMyMemoryState(info)
-        return info.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
-    }
+    /** Set by MainActivity's onStart and onStop: whether Vibra is on screen. */
+    @Volatile
+    var visible = false
+
+    // Not the process importance: while Android delivers a high-priority push it lifts the app to the
+    // foreground for a moment, so that check said "in the app" for every message push and none showed.
+    fun appInFront(): Boolean = visible
 
     private fun tag(chatId: String) = "chat-$chatId"
 

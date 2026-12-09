@@ -29,6 +29,16 @@ class MainActivity : FlutterActivity() {
         createChannels()
     }
 
+    override fun onStart() {
+        super.onStart()
+        ConversationNotifications.visible = true
+    }
+
+    override fun onStop() {
+        ConversationNotifications.visible = false
+        super.onStop()
+    }
+
     /** The notification categories people can switch off one by one in Android settings. The ids match
      *  androidChannel() in the backend's push-sender.ts; FCM uses "activity" when a push names none. */
     private fun createChannels() {
