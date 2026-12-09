@@ -233,6 +233,12 @@ void main() {
 
     // Notifications, then Home with the welcome toast.
     expect(find.byType(PermissionsScreen), findsOneWidget);
+    // The preview of what notifications bring: a message, a follow and a like.
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Hey! I think our vibes match'), findsOneWidget);
+    expect(find.text('Started following you'), findsOneWidget);
+    expect(find.text('Liked your post'), findsOneWidget);
+    expect(find.text('Turn on notifications'), findsOneWidget);
     await tapKey(tester, 'ob-not-now');
     expect(find.byType(HomeShell), findsOneWidget);
     // The admin's welcome text, with the name.

@@ -13,13 +13,23 @@ import '../../../core/ui/icon_text.dart';
 import '../../../core/ui/vibra_icons.dart';
 
 class OnboardingShell extends StatelessWidget {
-  const OnboardingShell({super.key, this.step, this.onBack, required this.children, required this.footer});
+  const OnboardingShell({
+    super.key,
+    this.step,
+    this.onBack,
+    this.centered = false,
+    required this.children,
+    required this.footer,
+  });
 
   /// 1 to 4; null hides the counter and the bar (permissions).
   final int? step;
   final VoidCallback? onBack;
   final List<Widget> children;
   final List<Widget> footer;
+
+  /// Centres a short page in the space above the footer (it still scrolls when taller).
+  final bool centered;
 
   @override
   Widget build(BuildContext context) {
@@ -47,14 +57,20 @@ class OnboardingShell extends StatelessWidget {
               const SizedBox(height: 50),
             if (step != null) _Progress(step: step!),
             Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (final (i, child) in children.indexed) OnboardingReveal(index: i, child: child),
-                    const SizedBox(height: 20),
-                  ],
+              child: LayoutBuilder(
+                builder: (context, box) => SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: centered ? box.maxHeight : 0),
+                    child: Column(
+                      mainAxisAlignment: centered ? MainAxisAlignment.center : MainAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final (i, child) in children.indexed) OnboardingReveal(index: i, child: child),
+                        const SizedBox(height: 20),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),
