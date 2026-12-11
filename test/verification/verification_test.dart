@@ -55,6 +55,7 @@ void main() {
     await settle(tester);
     app.container.read(routerProvider).push(Routes.profile);
     await settle(tester);
+    await tapKey(tester, 'my-tab-activity');
     await tester.scrollUntilVisible(find.byKey(const Key('profile-verification')), 300, scrollable: find.byType(Scrollable).last);
     await tapKey(tester, 'profile-verification');
     return app;

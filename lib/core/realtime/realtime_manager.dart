@@ -104,6 +104,9 @@ class RealtimeManager extends Notifier<RealtimeStatus> {
 
   Future<void> _open(int gen) async {
     if (gen != _gen) return;
+    // The launch renewal may still be running: connect with its new token.
+    await authInterceptorOf(ref.read(dioProvider)).settled();
+    if (gen != _gen) return;
     final tokens = await ref.read(secureStoreProvider).readTokens();
     if (gen != _gen) return;
     if (tokens == null) {

@@ -8,6 +8,8 @@ import '../../../core/api/api_client.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/vibra_typography.dart';
+import '../../../core/theme/vibra_motion.dart';
+import '../../../core/ui/pressable.dart';
 import '../../../core/ui/vibra_button.dart';
 import '../../../core/ui/vibra_icons.dart';
 import '../../../core/ui/vibra_loader.dart';
@@ -75,6 +77,104 @@ class SoulLetterBar extends StatelessWidget {
                     style: VibraType.micro.copyWith(color: c.muted, fontWeight: FontWeight.w700),
                   ),
               ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The header's SOULMATE badge: the word itself in a small pill, the unlocked letters bold in the brand
+/// colour and the rest faint, so the word visibly fills in as the two of you go. All eight: the pill
+/// turns to the gradient with hearts. It pops when a letter unlocks; tapping it opens the journey sheet.
+/// It replaces the band of letters that sat under the header in every chat. [compact] (a narrow
+/// header, a long name): hearts and "1/8" instead of the word, so the name keeps its room.
+class SoulWord extends StatefulWidget {
+  const SoulWord({super.key, required this.letters, required this.onTap, this.compact = false});
+  final int letters;
+  final VoidCallback onTap;
+  final bool compact;
+
+  /// A letter still to unlock: grey, fainter on the dark theme so the lit ones stand out.
+  static Color locked(BuildContext context) =>
+      context.colors.subtle.withValues(alpha: Theme.of(context).brightness == Brightness.dark ? .5 : 1);
+
+  /// The style of the word's letters; the header measures the full word with it.
+  static final TextStyle style = VibraType.micro.copyWith(fontWeight: FontWeight.w900, letterSpacing: 1.1, height: 1.2);
+
+  @override
+  State<SoulWord> createState() => _SoulWordState();
+}
+
+class _SoulWordState extends State<SoulWord> with SingleTickerProviderStateMixin {
+  late final AnimationController _pop = AnimationController(vsync: this, duration: const Duration(milliseconds: 600));
+
+  @override
+  void didUpdateWidget(SoulWord old) {
+    super.didUpdateWidget(old);
+    if (widget.letters > old.letters && !VibraMotion.reduced(context)) _pop.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _pop.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final n = widget.letters.clamp(0, 8);
+    final done = n >= 8;
+    final style = SoulWord.style;
+    return Semantics(
+      button: true,
+      label: '${context.t('soulmate.title')}, $n/8',
+      excludeSemantics: true,
+      child: Pressable(
+        scale: .94,
+        child: GestureDetector(
+          key: const Key('soul-word'),
+          onTap: widget.onTap,
+          child: AnimatedBuilder(
+            animation: _pop,
+            builder: (context, child) => Transform.scale(
+              scale: 1 + .15 * Curves.easeOut.transform((1 - (_pop.value - .3).abs() / .7).clamp(0.0, 1.0)),
+              child: child,
+            ),
+            child: AnimatedContainer(
+              key: done ? const Key('soul-word-done') : null,
+              duration: const Duration(milliseconds: 400),
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+              decoration: BoxDecoration(
+                color: done ? null : c.card,
+                gradient: done ? AppColors.gradient : null,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: done ? Colors.transparent : c.lav2, width: 1.5),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (widget.compact) ...[
+                    VIcon(VIcons.hearts, size: 12, color: done ? c.onPrimary : c.primaryText),
+                    const SizedBox(width: 4),
+                    Text(
+                      '$n/8',
+                      key: const Key('soul-word-count'),
+                      style: style.copyWith(color: done ? c.onPrimary : c.primaryText),
+                    ),
+                  ] else ...[
+                    if (done) ...[VIcon(VIcons.hearts, size: 12, color: c.onPrimary), const SizedBox(width: 4)],
+                    for (var i = 0; i < 8; i++)
+                      Text(
+                        soulmateLetters[i],
+                        key: Key('soul-word-$i'),
+                        style: style.copyWith(color: done ? c.onPrimary : (i < n ? c.primaryText : SoulWord.locked(context))),
+                      ),
+                  ],
+                ],
+              ),
             ),
           ),
         ),
@@ -156,32 +256,117 @@ class _LetterState extends State<_Letter> with SingleTickerProviderStateMixin {
   }
 }
 
-/// S11 (.soulbar): 8 short segments under the last message, unlocked ones on the gradient.
+/// S11: the chat row's SOULMATE progress, the same word as the chat header's pill in small type:
+/// unlocked letters in the brand colour, the rest faint.
 class SoulSegments extends StatelessWidget {
   const SoulSegments({super.key, required this.letters});
   final int letters;
 
   @override
   Widget build(BuildContext context) {
+    final c = context.colors;
+    final style = VibraType.badge.copyWith(fontWeight: FontWeight.w900, letterSpacing: 1.2, height: 1.2);
     return Padding(
-      padding: const EdgeInsets.only(top: 5),
-      child: Row(
-        children: [
-          for (var i = 0; i < 8; i++)
-            Container(
-              width: 12,
-              height: 4,
-              margin: const EdgeInsets.only(right: 2),
-              decoration: BoxDecoration(
-                color: i < letters ? null : context.tones.soulSegmentOff,
-                gradient: i < letters ? AppColors.gradient : null,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-        ],
+      padding: const EdgeInsets.only(top: 4),
+      child: Semantics(
+        label: '${context.t('soulmate.title')}, $letters/8',
+        excludeSemantics: true,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var i = 0; i < 8; i++)
+              Text(soulmateLetters[i], style: style.copyWith(color: i < letters ? c.primaryText : SoulWord.locked(context))),
+          ],
+        ),
       ),
     );
   }
+}
+
+/// The one-time tip under the header's SOULMATE word: what the word is and that it opens the journey.
+/// Its arrow points up at the word; tapping it opens the sheet, the cross just closes it.
+class SoulTip extends StatelessWidget {
+  const SoulTip({super.key, required this.onTap, required this.onClose});
+  final VoidCallback onTap, onClose;
+
+  /// How far right of the arrow the bubble ends.
+  static const arrowFromEnd = 28.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Column(
+      key: const Key('soul-tip'),
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Padding(
+          padding: const EdgeInsetsDirectional.only(end: arrowFromEnd - 8),
+          child: CustomPaint(size: const Size(16, 8), painter: _ArrowPainter(c.primary)),
+        ),
+        Material(
+          color: c.primary,
+          elevation: 6,
+          shadowColor: c.primary.withValues(alpha: .4),
+          borderRadius: BorderRadius.circular(14),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 4, 10),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 1),
+                    child: VIcon(VIcons.hearts, size: 16, color: c.onPrimary),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      context.t('soulmate.tip'),
+                      style: VibraType.caption.copyWith(color: c.onPrimary, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  Semantics(
+                    button: true,
+                    label: context.t('common.close'),
+                    child: GestureDetector(
+                      key: const Key('soul-tip-close'),
+                      behavior: HitTestBehavior.opaque,
+                      onTap: onClose,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: VIcon(VIcons.close, size: 16, color: c.onPrimary),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ArrowPainter extends CustomPainter {
+  _ArrowPainter(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()
+      ..moveTo(0, size.height)
+      ..lineTo(size.width / 2, 0)
+      ..lineTo(size.width, size.height)
+      ..close();
+    canvas.drawPath(path, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_ArrowPainter old) => old.color != color;
 }
 
 /// S11 (.soul-badge): SOULMATE on the gradient after the name.

@@ -55,10 +55,19 @@ class SessionController extends Notifier<Session> {
   AuthRepository get _repo => ref.read(authRepositoryProvider);
   SecureStore get _store => ref.read(secureStoreProvider);
 
-  /// Launch: renew the session (the same single refresh the API client uses), then pick the screen.
+  /// Launch: with a saved session the app opens signed in at once, and the session is renewed in the
+  /// background (the same single refresh the API client uses, so early requests wait for it). A refused
+  /// renewal signs out. Without a saved summary it renews first, as before.
   Future<void> restore() async {
     if (await _store.readTokens() == null) {
       state = Session.signedOut;
+      return;
+    }
+    // Only once set up: mid-onboarding, the server's step decides which screen opens.
+    final saved = await _store.readUser();
+    if (saved != null && saved.onboarded) {
+      state = Session.signedIn(saved);
+      unawaited(_renew());
       return;
     }
     try {
@@ -76,6 +85,20 @@ class SessionController extends Notifier<Session> {
       state = Session.signedOut;
     } else {
       state = Session.signedIn(user);
+    }
+  }
+
+  Future<void> _renew() async {
+    try {
+      final tokens = await authInterceptorOf(ref.read(dioProvider)).refreshNow();
+      if (tokens == null) return ended();
+      // The renewal also brings the account summary (e.g. a reset onboarding): follow it.
+      final fresh = await _store.readUser();
+      if (fresh != null && state.status == SessionStatus.signedIn && fresh.onboardingStep != state.user?.onboardingStep) {
+        state = Session.signedIn(fresh);
+      }
+    } catch (_) {
+      // Offline or the API is down: keep the session.
     }
   }
 
@@ -121,3 +144,7 @@ class SessionController extends Notifier<Session> {
   /// Push registers this device once signed in (push_providers.dart listens to the session).
   void _signedIn(StoredUser user) => state = Session.signedIn(user);
 }
+
+/// The signed-in person's id (null when signed out). Everything that holds one person's data watches
+/// it, so a different account signing in on this phone never sees the last one's lists, even briefly.
+final currentUserIdProvider = Provider<String?>((ref) => ref.watch(sessionProvider.select((s) => s.user?.id)));

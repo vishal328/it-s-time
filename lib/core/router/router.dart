@@ -23,6 +23,7 @@ import '../../features/settings/settings_screen.dart';
 import '../../features/notifications/notifications_screen.dart';
 import '../../features/explore/presentation/create_post_screen.dart';
 import '../../features/explore/presentation/explore_screen.dart';
+import '../../features/explore/presentation/explore_search_screen.dart';
 import '../../features/explore/data/posts_controller.dart';
 import '../../features/explore/presentation/post_detail_screen.dart';
 import '../../features/avatar/vibra_avatar.dart';
@@ -212,6 +213,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, state) => NavBarBackdrop(child: PostDetailScreen(postId: state.pathParameters['id']!)),
       ),
       GoRoute(
+        path: exploreSearchRoute,
+        builder: (_, _) => NavBarBackdrop(child: const ExploreSearchScreen()),
+      ),
+      GoRoute(
         path: '/hashtags/:tag',
         builder: (context, state) => NavBarBackdrop(
           child: PostListScreen(
@@ -227,7 +232,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           child: PostListScreen(source: const SavedSource(), title: context.t('saved.title'), emptyText: 'saved-none'),
         ),
       ),
-      // S07: from lists by ID, from share links (vibra.app/u/{username}) by username.
+      // S07: from lists by ID, from share links (vibra.zgram.org/u/{username}) by username.
       GoRoute(
         path: '/users/:id',
         builder: (_, state) => NavBarBackdrop(

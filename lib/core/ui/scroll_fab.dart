@@ -3,6 +3,7 @@
 // person is reading. [showAfter]: hidden until the page has scrolled that far (Explore's button only
 // appears once its "What's on your mind?" card has scrolled off, so the two never show together).
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 
 class ScrollFab extends StatefulWidget {
   const ScrollFab({super.key, required this.body, required this.fab, this.right = 18, this.bottom = 18, this.showAfter = 0});
@@ -47,10 +48,31 @@ class _ScrollFabState extends State<ScrollFab> {
       if (_run < -_threshold) _down = false;
     }
     final m = n.metrics;
-    final past = m.pixels > widget.showAfter;
+    // No threshold (Home): always past it, also at the very top or in the pull-to-refresh bounce, where
+    // pixels is 0 or below.
+    final past = widget.showAfter <= 0 || m.pixels > widget.showAfter;
     final atEnd = m.extentAfter < 1 && m.pixels > 0;
-    _visible.value = past && (!_down || atEnd);
+    _show(past && (!_down || atEnd));
     return false;
+  }
+
+  bool? _pending;
+
+  /// A list that corrects its offset while laying out sends scroll events mid-frame: the button
+  /// follows right after that frame (rebuilding inside it is not allowed).
+  void _show(bool v) {
+    if (SchedulerBinding.instance.schedulerPhase != SchedulerPhase.persistentCallbacks) {
+      _visible.value = v;
+      return;
+    }
+    final first = _pending == null;
+    _pending = v;
+    if (!first) return;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      final next = _pending;
+      _pending = null;
+      if (mounted && next != null) _visible.value = next;
+    });
   }
 
   @override

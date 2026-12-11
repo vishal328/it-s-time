@@ -5,6 +5,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -161,9 +162,14 @@ class ConversationState {
     this.reachedStart = false,
     this.typingUntil,
     this.soulLetters,
+    this.preview,
   });
 
   final ChatDetail? detail;
+
+  /// The person from the cached chat list, for the header until [detail] is known (a chat opened for
+  /// the first time on this phone).
+  final ChatListItemOther? preview;
 
   /// E-09: letters unlocked since [detail] loaded (soulmate.letter).
   final int? soulLetters;
@@ -202,6 +208,7 @@ class ConversationState {
     DateTime? typingUntil,
     bool clearTyping = false,
     int? soulLetters,
+    ChatListItemOther? preview,
   }) => ConversationState(
     detail: detail ?? this.detail,
     stored: stored ?? this.stored,
@@ -211,6 +218,7 @@ class ConversationState {
     reachedStart: reachedStart ?? this.reachedStart,
     typingUntil: clearTyping ? null : (typingUntil ?? this.typingUntil),
     soulLetters: soulLetters ?? this.soulLetters,
+    preview: preview ?? this.preview,
   );
 }
 
@@ -246,6 +254,14 @@ class ConversationController extends AsyncNotifier<ConversationState> {
       }
     });
     ref.onDispose(() => _typingTimer?.cancel());
+    // The header and paging go to the local database whenever they change, so the chat opens from it.
+    listenSelf((prev, next) {
+      final s = next.value;
+      final was = prev?.value;
+      if (s?.detail == null) return;
+      if (identical(s!.detail, was?.detail) && s.olderCursor == was?.olderCursor && s.reachedStart == was?.reachedStart) return;
+      unawaited(_saveDetail(s).catchError((Object _) {}));
+    });
 
     final local = await _local();
     unawaited(Future.microtask(() => refresh().catchError((Object _) {})));
@@ -253,17 +269,46 @@ class ConversationController extends AsyncNotifier<ConversationState> {
   }
 
   Future<ConversationState> _local([ConversationState? base]) async {
-    final cached = await _db.readMessages(_me, chatId, limit: conversationPageSize);
-    final pending = await _db.outboxFor(_me, chatId);
+    final (cached, pending) = (await _db.readMessages(_me, chatId, limit: conversationPageSize), await _db.outboxFor(_me, chatId));
     // A row saved by an older app version may not parse: skip it (the server's answer replaces it).
     final stored = [
       for (final r in cached)
         if (_parse(r.json) case final m?) Bubble.fromMessage(m, _me),
     ];
-    return (base ?? const ConversationState()).copyWith(
+    var next = (base ?? const ConversationState()).copyWith(
       stored: _merge(base?.stored ?? const [], stored),
       pending: [for (final o in pending) Bubble.fromOutbox(o)],
     );
+    if (base == null) {
+      final row = await _db.readChatDetail(_me, chatId);
+      final detail = row == null ? null : _decode(row.json, ChatDetail.fromJson);
+      if (row != null && detail != null) {
+        next = next.copyWith(detail: detail, olderCursor: row.olderCursor, reachedStart: row.reachedStart);
+      } else {
+        final chat = await _db.readChat(_me, chatId);
+        final item = chat == null ? null : _decode(chat.json, ChatListItem.fromJson);
+        if (item != null) next = next.copyWith(preview: item.other);
+      }
+    }
+    return next;
+  }
+
+  Future<void> _saveDetail(ConversationState s) => _db.saveChatDetail(
+    CachedChatDetailsCompanion.insert(
+      owner: _me,
+      id: chatId,
+      json: jsonEncode(s.detail!.toJson()),
+      olderCursor: Value(s.olderCursor),
+      reachedStart: Value(s.reachedStart),
+    ),
+  );
+
+  static T? _decode<T>(String json, T Function(Map<String, Object?>) from) {
+    try {
+      return from((jsonDecode(json) as Map).cast<String, Object?>());
+    } on Object catch (_) {
+      return null;
+    }
   }
 
   static ChatMessage? _parse(String json) {
@@ -290,8 +335,10 @@ class ConversationController extends AsyncNotifier<ConversationState> {
   Future<void> refresh() async {
     try {
       final api = ref.read(apiProvider).chats;
-      final detail = (await api.getChat(id: chatId)).data!;
-      final page = (await api.getChatMessages(id: chatId, limit: conversationPageSize)).data!;
+      // Both at once: the header and the newest messages.
+      final (detailRes, pageRes) = await (api.getChat(id: chatId), api.getChatMessages(id: chatId, limit: conversationPageSize)).wait;
+      final detail = detailRes.data!;
+      final page = pageRes.data!;
       await _db.upsertMessages([for (final m in page.items) cachedMessage(_me, m)]);
       final s = state.value ?? const ConversationState();
       final fresh = [for (final m in page.items) Bubble.fromMessage(m, _me)];
@@ -544,6 +591,8 @@ class ConversationController extends AsyncNotifier<ConversationState> {
     } on DioException catch (e) {
       throw ApiException.from(e);
     }
+    // Deleted: your history is cleared on the server, so the phone's copy goes too.
+    if (patch.deleted == true) await _db.deleteChat(_me, chatId);
     // Pinned, muted or deleted: the chat list shows it when you go back.
     _refreshList();
     final d = (await ref.read(apiProvider).chats.getChat(id: chatId)).data!;

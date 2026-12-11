@@ -934,7 +934,8 @@
                 },
                 "minItems": 1,
                 "default": [
-                  "webp"
+                  "webp",
+                  "jpeg"
                 ]
               },
               "voiceMaxSeconds": {
@@ -1349,6 +1350,20 @@
                 "maximum": 1000,
                 "default": 20,
                 "description": "Posts per person per 24 hours (0: nobody can post)"
+              },
+              "trendingDays": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 90,
+                "default": 7,
+                "description": "Trending hashtags count posts from this many days"
+              },
+              "trendingCount": {
+                "type": "integer",
+                "minimum": 3,
+                "maximum": 30,
+                "default": 10,
+                "description": "How many trending hashtags Explore shows"
               }
             },
             "default": {}
@@ -1722,6 +1737,20 @@
                 "maximum": 2,
                 "default": 0.25,
                 "description": "Extra share of the score per tag the viewer shares with the author (up to 5)"
+              },
+              "hashtagBoost": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 2,
+                "default": 0.5,
+                "description": "Extra share of the score per hashtag of the post the viewer liked, saved or used lately (up to 3)"
+              },
+              "interestDays": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 180,
+                "default": 30,
+                "description": "How far back likes, saves and own posts count for hashtag interests"
               },
               "candidates": {
                 "type": "integer",
@@ -6853,6 +6882,104 @@
         },
         "required": [
           "audience"
+        ]
+      },
+      "HashtagCount": {
+        "type": "object",
+        "properties": {
+          "tag": {
+            "type": "string",
+            "description": "Lower-case, without \"#\"."
+          },
+          "posts": {
+            "type": "integer",
+            "description": "Posts with it that you may see."
+          }
+        },
+        "required": [
+          "tag",
+          "posts"
+        ]
+      },
+      "TrendingHashtags": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HashtagCount"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "SearchPerson": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "handle": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "displayName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "flag": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "avatar": {
+            "$ref": "#/components/schemas/Avatar"
+          },
+          "verified": {
+            "type": "boolean"
+          },
+          "following": {
+            "type": "boolean",
+            "description": "You follow them."
+          }
+        },
+        "required": [
+          "id",
+          "handle",
+          "displayName",
+          "flag",
+          "avatar",
+          "verified",
+          "following"
+        ]
+      },
+      "SearchResults": {
+        "type": "object",
+        "properties": {
+          "hashtags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HashtagCount"
+            }
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchPerson"
+            }
+          }
+        },
+        "required": [
+          "hashtags",
+          "people"
         ]
       },
       "AccountInfo": {
@@ -23282,6 +23409,141 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PostPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/hashtags/trending": {
+      "get": {
+        "tags": [
+          "posts"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "operationId": "getTrendingHashtags",
+        "summary": "Hashtags most people posted with lately (config.posts.trendingDays), for Explore.",
+        "responses": {
+          "200": {
+            "description": "Trending",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrendingHashtags"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/search": {
+      "get": {
+        "tags": [
+          "posts"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "operationId": "search",
+        "summary": "Explore search as you type: hashtags starting with q (with or without \"#\"), and people by handle or name.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 50
+            },
+            "required": true,
+            "name": "q",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20,
+              "default": 8
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Results",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResults"
                 }
               }
             }

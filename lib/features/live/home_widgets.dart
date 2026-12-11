@@ -102,12 +102,7 @@ class HomeWidgets {
     final pickRows = <Map<String, Object?>>[];
     for (final p in (picks ?? const <DiscoverPerson>[]).take(5)) {
       await avatar(p.id, p.avatar);
-      pickRows.add({
-        'id': p.id,
-        'name': _name(p.displayName, p.handle),
-        'online': p.online,
-        'route': '/users/${p.id}?via=widget',
-      });
+      pickRows.add({'id': p.id, 'name': _name(p.displayName, p.handle), 'online': p.online, 'route': '/users/${p.id}?via=widget'});
     }
     final open = chats?.where((c) => c.status == ChatListItemStatus.active) ?? const <ChatListItem>[];
     // Unread first, otherwise in the chat list's order.

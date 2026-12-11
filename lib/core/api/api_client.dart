@@ -59,6 +59,8 @@ class AuthInterceptor extends Interceptor {
   @override
   Future<void> onRequest(RequestOptions options, RequestInterceptorHandler handler) async {
     if (options.extra[kSkipAuth] != true) {
+      // A renewal running (the one on launch): use its new token rather than the old one.
+      await settled();
       final tokens = await store.readTokens();
       if (tokens != null) options.headers['Authorization'] = 'Bearer ${tokens.accessToken}';
     }
@@ -92,6 +94,15 @@ class AuthInterceptor extends Interceptor {
   /// token works once, so two refreshes at the same time would end the session.
   /// Null: the session is over. Throws when the server couldn't be reached.
   Future<AuthTokens?> refreshNow() => _refreshOnce();
+
+  /// Waits for a refresh already running, if any (its outcome doesn't matter here).
+  Future<void> settled() async {
+    final running = _refreshing;
+    if (running == null) return;
+    try {
+      await running;
+    } catch (_) {}
+  }
 
   /// One refresh at a time: requests that fail together wait for the same refresh.
   Future<AuthTokens?> _refreshOnce() => _refreshing ??= _refresh().whenComplete(() => _refreshing = null);

@@ -9,6 +9,7 @@ import '../../core/api/api_client.dart';
 import '../../core/api/generated/vibra_api.dart';
 import '../../core/auth/session.dart';
 import '../../core/l10n/l10n.dart';
+import '../../core/l10n/time_ago.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/vibra_typography.dart';
@@ -19,6 +20,7 @@ import '../../core/ui/vibra_loader.dart';
 import '../../core/ui/vibra_sheet.dart';
 import '../../core/ui/vibra_sub_header.dart';
 import '../../core/ui/vibra_toast.dart';
+import '../../core/ui/pressable.dart';
 
 const accountRoute = '/settings/account';
 
@@ -87,21 +89,23 @@ class AccountScreen extends ConsumerWidget {
     String methods(AccountInfo a) => a.loginMethods.map((m) => context.t('account.method.${m.provider}')).toSet().join(', ');
     String dob(AccountInfo a) {
       final d = a.dateOfBirth;
-      return d == null ? '' : MaterialLocalizations.of(context).formatCompactDate(DateTime.parse(d));
+      return d == null ? '' : fullDate(L10nScope.of(context), DateTime.parse(d));
     }
 
-    Widget row(String label, Widget trailing, {Key? key, VoidCallback? onTap, Color? color}) => InkWell(
-      key: key,
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(label, style: VibraType.bodyStrong.copyWith(color: color ?? c.ink)),
-            ),
-            trailing,
-          ],
+    Widget row(String label, Widget trailing, {Key? key, VoidCallback? onTap, Color? color}) => Pressable.row(
+      child: InkWell(
+        key: key,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(label, style: VibraType.bodyStrong.copyWith(color: color ?? c.ink)),
+              ),
+              trailing,
+            ],
+          ),
         ),
       ),
     );

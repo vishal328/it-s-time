@@ -1,13 +1,21 @@
-// Vibra UI icons: the prototype's line icons (29) plus extras in the same style, duotone: each icon with
-// an area has a soft tone layer under its outline (VIcon draws both; line-only icons stay single tone).
-// 24x24, round 2px stroke (some icons use the prototype's own heavier stroke). Rendered with flutter_svg,
-// tinted with the surrounding IconTheme / DefaultTextStyle colour like a normal Icon.
+// Vibra UI icons. The main ones (tabs, bell, search, settings, likes, comments, save, edit, pin, mute,
+// attach) are Vibra's own SVGs from assets/icons, kept inline here (VIconData.raw); the rest are
+// Google's Material Icons in the Two Tone style (the set MUI shows as "Two tone"),
+// Apache 2.0, from the @material-design-icons/svg package. Each icon is its solid shape plus, where the
+// icon has one, a soft layer at 30% of the same colour. 24x24, tinted with the surrounding IconTheme /
+// DefaultTextStyle colour like a normal Icon. Only the Apple logo is not from the set.
 //   VIcon(VIcons.chat)   VIcon(VIcons.gift, size: 21, color: AppColors.pink)
 import 'package:flutter/widgets.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 class VIconData {
-  const VIconData(this.body, this.stroke, {this.filled = false, this.tone});
+  const VIconData(this.body, this.stroke, {this.filled = false, this.tone}) : raw = false;
+
+  /// A whole SVG file of the app's own (any viewBox, lines or shapes), tinted to the icon colour.
+  const VIconData.raw(String svg) : body = svg, stroke = 0, filled = false, tone = null, raw = true;
+
+  /// [body] is a complete SVG drawn as it is (only its colour changes).
+  final bool raw;
   final String body;
   final double stroke;
   final bool filled;
@@ -16,10 +24,16 @@ class VIconData {
   /// such as an arrow or a cross, which stays a single tone).
   final String? tone;
 
-  /// The duotone picture: [tone] filled with [toneColor] under the outline in [color].
+  /// The duotone picture: [tone] filled with [toneColor] under the shape in [color] (filled, or an
+  /// outline for a line icon).
   String duotone(Color color, Color toneColor, [double? strokeOverride]) {
     final ink = _hex(color);
     final soft = _hex(toneColor);
+    if (filled) {
+      return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">'
+          '<g fill="$soft" fill-opacity="${_alpha(toneColor)}">$tone</g>'
+          '<g fill="$ink" fill-opacity="${_alpha(color)}">$body</g></svg>';
+    }
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">'
         '<g fill="$soft" fill-opacity="${_alpha(toneColor)}" stroke="none">$tone</g>'
         '<g fill="none" stroke="$ink" stroke-opacity="${_alpha(color)}" stroke-width="${strokeOverride ?? stroke}" '
@@ -29,434 +43,515 @@ class VIconData {
   static String _hex(Color c) =>
       '#${((c.r * 255).round() << 16 | (c.g * 255).round() << 8 | (c.b * 255).round()).toRadixString(16).padLeft(6, '0')}';
   static String _alpha(Color c) => c.a.toStringAsFixed(3);
-  String svg([double? strokeOverride]) => filled
+  String svg([double? strokeOverride]) => raw
+      ? body
+      : filled
       ? '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#000">$body</svg>'
       : '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="${strokeOverride ?? stroke}" stroke-linecap="round" stroke-linejoin="round">${body.replaceAll('currentColor', '#000')}</svg>';
 }
 
 abstract final class VIcons {
-  static const home = VIconData(
-    '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
-    2,
-    filled: false,
-    tone: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  // Vibra's own icon (ic_attachment.svg).
+  static const attach = VIconData.raw(
+    r'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"><path d="M20 10.9696L11.9628 18.5497C10.9782 19.4783 9.64274 20 8.25028 20C6.85782 20 5.52239 19.4783 4.53777 18.5497C3.55315 17.6211 3 16.3616 3 15.0483C3 13.7351 3.55315 12.4756 4.53777 11.547L12.575 3.96687C13.2314 3.34779 14.1217 3 15.05 3C15.9783 3 16.8686 3.34779 17.525 3.96687C18.1814 4.58595 18.5502 5.4256 18.5502 6.30111C18.5502 7.17662 18.1814 8.01628 17.525 8.63535L9.47904 16.2154C9.15083 16.525 8.70569 16.6989 8.24154 16.6989C7.77738 16.6989 7.33224 16.525 7.00403 16.2154C6.67583 15.9059 6.49144 15.4861 6.49144 15.0483C6.49144 14.6106 6.67583 14.1907 7.00403 13.8812L14.429 6.88674" stroke="#000000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   );
-  static const compass = VIconData(
-    '<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',
-    2,
-    filled: false,
-    tone: '<circle cx="12" cy="12" r="9"/>',
+  // Vibra's own icon (ic_home.svg).
+  static const home = VIconData.raw(
+    r'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"><path d="M9 17.25C8.58579 17.25 8.25 17.5858 8.25 18C8.25 18.4142 8.58579 18.75 9 18.75H15C15.4142 18.75 15.75 18.4142 15.75 18C15.75 17.5858 15.4142 17.25 15 17.25H9Z" fill="#1C274C"/><path fill-rule="evenodd" clip-rule="evenodd" d="M12 1.25C11.2919 1.25 10.6485 1.45282 9.95055 1.79224C9.27585 2.12035 8.49642 2.60409 7.52286 3.20832L5.45628 4.4909C4.53509 5.06261 3.79744 5.5204 3.2289 5.95581C2.64015 6.40669 2.18795 6.86589 1.86131 7.46263C1.53535 8.05812 1.38857 8.69174 1.31819 9.4407C1.24999 10.1665 1.24999 11.0541 1.25 12.1672V13.7799C1.24999 15.6837 1.24998 17.1866 1.4027 18.3616C1.55937 19.567 1.88856 20.5401 2.63236 21.3094C3.37958 22.0824 4.33046 22.4277 5.50761 22.5914C6.64849 22.75 8.10556 22.75 9.94185 22.75H14.0581C15.8944 22.75 17.3515 22.75 18.4924 22.5914C19.6695 22.4277 20.6204 22.0824 21.3676 21.3094C22.1114 20.5401 22.4406 19.567 22.5973 18.3616C22.75 17.1866 22.75 15.6838 22.75 13.7799V12.1672C22.75 11.0541 22.75 10.1665 22.6818 9.4407C22.6114 8.69174 22.4646 8.05812 22.1387 7.46263C21.8121 6.86589 21.3599 6.40669 20.7711 5.95581C20.2026 5.5204 19.4649 5.06262 18.5437 4.49091L16.4771 3.20831C15.5036 2.60409 14.7241 2.12034 14.0494 1.79224C13.3515 1.45282 12.7081 1.25 12 1.25ZM8.27953 4.50412C9.29529 3.87371 10.0095 3.43153 10.6065 3.1412C11.1882 2.85833 11.6002 2.75 12 2.75C12.3998 2.75 12.8118 2.85833 13.3935 3.14119C13.9905 3.43153 14.7047 3.87371 15.7205 4.50412L17.7205 5.74537C18.6813 6.34169 19.3559 6.76135 19.8591 7.1467C20.3487 7.52164 20.6303 7.83106 20.8229 8.18285C21.0162 8.53589 21.129 8.94865 21.1884 9.58104C21.2492 10.2286 21.25 11.0458 21.25 12.2039V13.725C21.25 15.6959 21.2485 17.1012 21.1098 18.1683C20.9736 19.2163 20.717 19.8244 20.2892 20.2669C19.8649 20.7058 19.2871 20.9664 18.2858 21.1057C17.2602 21.2483 15.9075 21.25 14 21.25H10C8.09247 21.25 6.73983 21.2483 5.71422 21.1057C4.71286 20.9664 4.13514 20.7058 3.71079 20.2669C3.28301 19.8244 3.02642 19.2163 2.89019 18.1683C2.75149 17.1012 2.75 15.6959 2.75 13.725V12.2039C2.75 11.0458 2.75076 10.2286 2.81161 9.58104C2.87103 8.94865 2.98385 8.53589 3.17709 8.18285C3.36965 7.83106 3.65133 7.52164 4.14092 7.1467C4.6441 6.76135 5.31869 6.34169 6.27953 5.74537L8.27953 4.50412Z" fill="#1C274C"/></svg>',
   );
-  // A rounded speech bubble with a typing row of dots (the Chats tab and every chat entry point).
-  static const chat = VIconData(
-    '<path d="M4 7.5A4.5 4.5 0 0 1 8.5 3h7A4.5 4.5 0 0 1 20 7.5v5a4.5 4.5 0 0 1-4.5 4.5H11l-4.4 3.5c-.7.5-1.6 0-1.6-.8V16.6A4.5 4.5 0 0 1 4 12.5z"/><circle cx="8.5" cy="10" r="1.15" fill="currentColor" stroke="none"/><circle cx="12" cy="10" r="1.15" fill="currentColor" stroke="none"/><circle cx="15.5" cy="10" r="1.15" fill="currentColor" stroke="none"/>',
-    2,
-    filled: false,
-    tone: '<path d="M4 7.5A4.5 4.5 0 0 1 8.5 3h7A4.5 4.5 0 0 1 20 7.5v5a4.5 4.5 0 0 1-4.5 4.5H11l-4.4 3.5c-.7.5-1.6 0-1.6-.8V16.6A4.5 4.5 0 0 1 4 12.5z"/>',
+  // Vibra's own icon (ic_explore.svg).
+  static const compass = VIconData.raw(
+    r'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><g><g><rect width="48" height="48" fill="none"/></g><g><path d="M24,6A18,18,0,1,1,6,24,18.1,18.1,0,0,1,24,6m0-4A22,22,0,1,0,46,24,21.9,21.9,0,0,0,24,2Z"/><path d="M33.3,13.3,20,20,13.3,33.3a1.1,1.1,0,0,0,1.4,1.4L28,28l6.7-13.3A1.1,1.1,0,0,0,33.3,13.3ZM24,26a2,2,0,1,1,2-2A2,2,0,0,1,24,26Z"/></g></g></svg>',
   );
-  static const back = VIconData('<path d="M15 18l-6-6 6-6"/>', 2.4, filled: false);
-  static const filter = VIconData(
-    '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
-    2,
-    filled: false,
-    tone: '<circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
+  // Vibra's own icon (ic_chat.svg).
+  static const chat = VIconData.raw(
+    r'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"><path d="M8 12H8.009M11.991 12H12M15.991 12H16" stroke="#1C274C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 13.5997 2.37562 15.1116 3.04346 16.4525C3.22094 16.8088 3.28001 17.2161 3.17712 17.6006L2.58151 19.8267C2.32295 20.793 3.20701 21.677 4.17335 21.4185L6.39939 20.8229C6.78393 20.72 7.19121 20.7791 7.54753 20.9565C8.88837 21.6244 10.4003 22 12 22Z" stroke="#1C274C" stroke-width="1.5"/></svg>',
   );
-  static const bell = VIconData(
-    '<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
-    2,
-    filled: false,
-    tone: '<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/>',
+  // Material Icons, two tone arrow_back_ios_new.
+  static const back = VIconData('<path d="M17.77 3.77 16 2 6 12l10 10 1.77-1.77L9.54 12z"/>', 0, filled: true);
+  // Vibra's own icon (ic_filter.svg).
+  static const filter = VIconData.raw(
+    r'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"><path fill-rule="evenodd" clip-rule="evenodd" d="M15 10.5A3.502 3.502 0 0 0 18.355 8H21a1 1 0 1 0 0-2h-2.645a3.502 3.502 0 0 0-6.71 0H3a1 1 0 0 0 0 2h8.645A3.502 3.502 0 0 0 15 10.5zM3 16a1 1 0 1 0 0 2h2.145a3.502 3.502 0 0 0 6.71 0H21a1 1 0 1 0 0-2h-9.145a3.502 3.502 0 0 0-6.71 0H3z" fill="#000000"/></svg>',
   );
-  static const search = VIconData(
-    '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
-    2.2,
-    filled: false,
-    tone: '<circle cx="11" cy="11" r="7"/>',
+  // Vibra's own icon (ic_notification.svg).
+  static const bell = VIconData.raw(
+    r'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"><g><g><path d="M14.8728 19.4434C14.8728 19.7467 14.7952 20.0471 14.6445 20.3274C14.4937 20.6077 14.2728 20.8623 13.9943 21.0769C13.7157 21.2914 13.385 21.4615 13.0211 21.5776C12.6572 21.6937 12.2671 21.7535 11.8732 21.7535C11.4793 21.7535 11.0893 21.6937 10.7253 21.5776C10.3614 21.4615 10.0307 21.2914 9.75221 21.0769C9.47368 20.8623 9.25273 20.6077 9.10199 20.3274C8.95124 20.0471 8.87366 19.7467 8.87366 19.4434" stroke="#000000" stroke-width="1.5" stroke-linecap="round"/><path d="M19.6147 13.1897L19.8793 13.7605C20.8888 15.9374 19.5741 18.4819 17.2145 18.918L17.0543 18.9476C13.6293 19.5807 10.1172 19.5807 6.69218 18.9476C4.31327 18.5079 3.05472 15.876 4.20588 13.7483L4.43229 13.3298C5.05046 12.1872 5.37418 10.9085 5.37418 9.60942L5.37418 8.28813C5.37418 6.06434 6.63282 4.03213 8.62372 3.04138C10.678 2.0191 13.0852 1.98433 15.1681 2.94684L15.3728 3.04138C17.5063 4.02726 18.8723 6.16325 18.8723 8.51353L18.8723 9.82416C18.8723 10.9866 19.1256 12.1351 19.6147 13.1897Z" stroke="#000000" stroke-width="1.5"/><path d="M9.49707 14.4995L14.4971 14.4995" stroke="#000000" stroke-width="1.5" stroke-linecap="round"/></g></g></svg>',
   );
-  static const heart = VIconData(
-    '<path d="M12 20s-7.5-4.6-9.2-9.4C1.6 7.2 4 4 7.2 4c2 0 3.6 1.2 4.8 3 1.2-1.8 2.8-3 4.8-3C20 4 22.4 7.2 21.2 10.6 19.5 15.4 12 20 12 20z"/>',
-    2,
-    filled: false,
-    tone: '<path d="M12 20s-7.5-4.6-9.2-9.4C1.6 7.2 4 4 7.2 4c2 0 3.6 1.2 4.8 3 1.2-1.8 2.8-3 4.8-3C20 4 22.4 7.2 21.2 10.6 19.5 15.4 12 20 12 20z"/>',
+  // Vibra's own icon (ic_search.svg).
+  static const search = VIconData.raw(
+    r'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -0.5 25 25" fill="none"><path fill-rule="evenodd" clip-rule="evenodd" d="M7.30524 15.7137C6.4404 14.8306 5.85381 13.7131 5.61824 12.4997C5.38072 11.2829 5.50269 10.0233 5.96924 8.87469C6.43181 7.73253 7.22153 6.75251 8.23924 6.05769C10.3041 4.64744 13.0224 4.64744 15.0872 6.05769C16.105 6.75251 16.8947 7.73253 17.3572 8.87469C17.8238 10.0233 17.9458 11.2829 17.7082 12.4997C17.4727 13.7131 16.8861 14.8306 16.0212 15.7137C14.8759 16.889 13.3044 17.5519 11.6632 17.5519C10.0221 17.5519 8.45059 16.889 7.30524 15.7137V15.7137Z" stroke="#000000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M11.6702 7.20292C11.2583 7.24656 10.9598 7.61586 11.0034 8.02777C11.0471 8.43968 11.4164 8.73821 11.8283 8.69457L11.6702 7.20292ZM13.5216 9.69213C13.6831 10.0736 14.1232 10.2519 14.5047 10.0904C14.8861 9.92892 15.0644 9.4888 14.9029 9.10736L13.5216 9.69213ZM16.6421 15.0869C16.349 14.7943 15.8741 14.7947 15.5815 15.0879C15.2888 15.381 15.2893 15.8559 15.5824 16.1485L16.6421 15.0869ZM18.9704 19.5305C19.2636 19.8232 19.7384 19.8228 20.0311 19.5296C20.3237 19.2364 20.3233 18.7616 20.0301 18.4689L18.9704 19.5305ZM11.8283 8.69457C12.5508 8.61801 13.2384 9.02306 13.5216 9.69213L14.9029 9.10736C14.3622 7.83005 13.0496 7.05676 11.6702 7.20292L11.8283 8.69457ZM15.5824 16.1485L18.9704 19.5305L20.0301 18.4689L16.6421 15.0869L15.5824 16.1485Z" fill="#000000"/></svg>',
   );
-  static const heartF = VIconData(
-    '<path d="M12 20s-7.5-4.6-9.2-9.4C1.6 7.2 4 4 7.2 4c2 0 3.6 1.2 4.8 3 1.2-1.8 2.8-3 4.8-3C20 4 22.4 7.2 21.2 10.6 19.5 15.4 12 20 12 20z"/>',
-    2,
-    filled: true,
+  // Vibra's own icon (ic_heart.svg).
+  static const heart = VIconData.raw(
+    r'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"><path d="M8.96173 18.9109L9.42605 18.3219L8.96173 18.9109ZM12 5.50063L11.4596 6.02073C11.601 6.16763 11.7961 6.25063 12 6.25063C12.2039 6.25063 12.399 6.16763 12.5404 6.02073L12 5.50063ZM15.0383 18.9109L15.5026 19.4999L15.0383 18.9109ZM9.42605 18.3219C7.91039 17.1271 6.25307 15.9603 4.93829 14.4798C3.64922 13.0282 2.75 11.3345 2.75 9.1371H1.25C1.25 11.8026 2.3605 13.8361 3.81672 15.4758C5.24723 17.0866 7.07077 18.3752 8.49742 19.4999L9.42605 18.3219ZM2.75 9.1371C2.75 6.98623 3.96537 5.18252 5.62436 4.42419C7.23607 3.68748 9.40166 3.88258 11.4596 6.02073L12.5404 4.98053C10.0985 2.44352 7.26409 2.02539 5.00076 3.05996C2.78471 4.07292 1.25 6.42503 1.25 9.1371H2.75ZM8.49742 19.4999C9.00965 19.9037 9.55954 20.3343 10.1168 20.6599C10.6739 20.9854 11.3096 21.25 12 21.25V19.75C11.6904 19.75 11.3261 19.6293 10.8736 19.3648C10.4213 19.1005 9.95208 18.7366 9.42605 18.3219L8.49742 19.4999ZM15.5026 19.4999C16.9292 18.3752 18.7528 17.0866 20.1833 15.4758C21.6395 13.8361 22.75 11.8026 22.75 9.1371H21.25C21.25 11.3345 20.3508 13.0282 19.0617 14.4798C17.7469 15.9603 16.0896 17.1271 14.574 18.3219L15.5026 19.4999ZM22.75 9.1371C22.75 6.42503 21.2153 4.07292 18.9992 3.05996C16.7359 2.02539 13.9015 2.44352 11.4596 4.98053L12.5404 6.02073C14.5983 3.88258 16.7639 3.68748 18.3756 4.42419C20.0346 5.18252 21.25 6.98623 21.25 9.1371H22.75ZM14.574 18.3219C14.0479 18.7366 13.5787 19.1005 13.1264 19.3648C12.6739 19.6293 12.3096 19.75 12 19.75V21.25C12.6904 21.25 13.3261 20.9854 13.8832 20.6599C14.4405 20.3343 14.9903 19.9037 15.5026 19.4999L14.574 18.3219Z" fill="#1C274C"/></svg>',
   );
-  static const comment = VIconData('<path d="M4 5h16v11H9l-5 4z"/>', 2, filled: false, tone: '<path d="M4 5h16v11H9l-5 4z"/>');
+  // Vibra's own icon (ic_fill_heart.svg).
+  static const heartF = VIconData.raw(
+    r'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"><path d="M2 9.1371C2 14 6.01943 16.5914 8.96173 18.9109C10 19.7294 11 20.5 12 20.5C13 20.5 14 19.7294 15.0383 18.9109C17.9806 16.5914 22 14 22 9.1371C22 4.27416 16.4998 0.825464 12 5.50063C7.50016 0.825464 2 4.27416 2 9.1371Z" fill="#1C274C"/></svg>',
+  );
+  // Vibra's own icon (ic_comment.svg).
+  static const comment = VIconData.raw(
+    r'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -0.5 25 25" fill="none"><path fill-rule="evenodd" clip-rule="evenodd" d="M5.5 12.9543C5.51239 14.0398 5.95555 15.076 6.73197 15.8348C7.50838 16.5936 8.55445 17.0128 9.64 17.0003H10.2L11.86 18.7323C12.0291 18.9036 12.2598 19 12.5005 19C12.7412 19 12.9719 18.9036 13.141 18.7323L14.8 17.0003H15.36C16.4456 17.0128 17.4916 16.5936 18.268 15.8348C19.0444 15.076 19.4876 14.0398 19.5 12.9543V8.04428C19.4731 5.7845 17.6198 3.97417 15.36 4.00028H9.64C7.38021 3.97417 5.5269 5.7845 5.5 8.04428V12.9543Z" stroke="#000000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.5 8.25024C9.08579 8.25024 8.75 8.58603 8.75 9.00024C8.75 9.41446 9.08579 9.75024 9.5 9.75024V8.25024ZM15.5 9.75024C15.9142 9.75024 16.25 9.41446 16.25 9.00024C16.25 8.58603 15.9142 8.25024 15.5 8.25024V9.75024ZM9.5 11.2502C9.08579 11.2502 8.75 11.586 8.75 12.0002C8.75 12.4145 9.08579 12.7502 9.5 12.7502V11.2502ZM15.5 12.7502C15.9142 12.7502 16.25 12.4145 16.25 12.0002C16.25 11.586 15.9142 11.2502 15.5 11.2502V12.7502ZM9.5 9.75024H15.5V8.25024H9.5V9.75024ZM9.5 12.7502H15.5V11.2502H9.5V12.7502Z" fill="#000000"/></svg>',
+  );
+  // Material Icons, two tone share.
   static const share = VIconData(
-    '<path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13"/>',
-    2,
-    filled: false,
-    tone: '<path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7z"/>',
+    '<path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92c0-1.61-1.31-2.92-2.92-2.92zM18 4c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zM6 13c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm12 7.02c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1z"/>',
+    0,
+    filled: true,
+    tone: '<circle cx="18" cy="5" r="1"/><circle cx="6" cy="12" r="1"/><circle cx="18" cy="19.02" r="1"/>',
   );
-  static const save = VIconData('<path d="M6 3h12v18l-6-4-6 4z"/>', 2, filled: false, tone: '<path d="M6 3h12v18l-6-4-6 4z"/>');
+  // Vibra's own icon (ic_bookmark.svg).
+  static const save = VIconData.raw(
+    r'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"><path d="M9 5.25C8.58579 5.25 8.25 5.58579 8.25 6C8.25 6.41421 8.58579 6.75 9 6.75H15C15.4142 6.75 15.75 6.41421 15.75 6C15.75 5.58579 15.4142 5.25 15 5.25H9Z" fill="#1C274D"/><path fill-rule="evenodd" clip-rule="evenodd" d="M11.9425 1.25C9.86994 1.24999 8.23716 1.24997 6.96128 1.42337C5.65122 1.60141 4.60609 1.97468 3.78484 2.80484C2.96469 3.63387 2.59692 4.68702 2.4213 6.00741C2.24998 7.29551 2.24999 8.94462 2.25 11.0411V16.139C2.24999 17.6466 2.24998 18.8402 2.34601 19.7388C2.44091 20.6269 2.64447 21.428 3.22584 21.9638C3.69226 22.3937 4.28211 22.6646 4.91165 22.7367C5.69912 22.8268 6.43439 22.4508 7.15868 21.9377C7.89163 21.4185 8.78075 20.6321 9.90254 19.6399L9.93905 19.6076C10.4591 19.1476 10.8112 18.8372 11.105 18.6224C11.3889 18.4148 11.5623 18.3397 11.7084 18.3103C11.9009 18.2715 12.0991 18.2715 12.2916 18.3103C12.4377 18.3397 12.6111 18.4148 12.895 18.6224C13.1888 18.8372 13.5409 19.1476 14.061 19.6076L14.0975 19.64C15.2193 20.6321 16.1084 21.4186 16.8413 21.9377C17.5656 22.4508 18.3009 22.8268 19.0883 22.7367C19.7179 22.6646 20.3077 22.3937 20.7742 21.9638C21.3555 21.428 21.5591 20.6269 21.654 19.7388C21.75 18.8402 21.75 17.6466 21.75 16.139V11.041C21.75 8.94462 21.75 7.2955 21.5787 6.00741C21.4031 4.68702 21.0353 3.63387 20.2152 2.80484C19.3939 1.97468 18.3488 1.60141 17.0387 1.42337C15.7628 1.24997 14.1301 1.24999 12.0575 1.25H11.9425ZM4.8512 3.85977C5.34797 3.35762 6.02251 3.06474 7.16328 2.90971C8.32645 2.75163 9.85725 2.75 12 2.75C14.1427 2.75 15.6736 2.75163 16.8367 2.90971C17.9775 3.06474 18.652 3.35762 19.1488 3.85977C19.6467 4.36303 19.9379 5.04819 20.0918 6.20518C20.2484 7.38292 20.25 8.93223 20.25 11.0975V16.0909C20.25 17.6572 20.249 18.7702 20.1625 19.5794C20.0739 20.4088 19.9104 20.72 19.7576 20.8608C19.5238 21.0763 19.2298 21.2107 18.9178 21.2464C18.7182 21.2692 18.3835 21.192 17.7083 20.7137C17.0497 20.2472 16.2211 19.5157 15.0547 18.484L15.0286 18.4609C14.5413 18.0299 14.1372 17.6725 13.7804 17.4116C13.4074 17.1388 13.0312 16.9292 12.5878 16.8398C12.1998 16.7617 11.8002 16.7617 11.4122 16.8398C10.9688 16.9292 10.5926 17.1388 10.2196 17.4116C9.86283 17.6725 9.45871 18.0299 8.97146 18.4609L8.94527 18.484C7.77887 19.5157 6.95026 20.2472 6.29165 20.7137C5.61646 21.192 5.28182 21.2692 5.08218 21.2464C4.77019 21.2107 4.47617 21.0763 4.24237 20.8608C4.08963 20.72 3.92614 20.4088 3.83752 19.5794C3.75104 18.7702 3.75 17.6572 3.75 16.0909V11.0975C3.75 8.93223 3.75156 7.38292 3.90821 6.20518C4.06209 5.04819 4.35333 4.36303 4.8512 3.85977Z" fill="#1C274D"/></svg>',
+  );
+  // Material Icons, two tone more_horiz.
   static const more = VIconData(
-    '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
-    2.8,
-    filled: false,
+    '<path d="M6 10c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm12 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm-6 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/>',
+    0,
+    filled: true,
   );
-  static const plus = VIconData('<path d="M12 5v14M5 12h14"/>', 2.4, filled: false);
-  static const pen = VIconData(
-    '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
-    2,
-    filled: false,
-    tone: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+  // Material Icons, two tone add.
+  static const plus = VIconData('<path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>', 0, filled: true);
+  // Vibra's own icon (ic_edit.svg).
+  static const pen = VIconData.raw(
+    r'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"><path d="M21.2799 6.40005L11.7399 15.94C10.7899 16.89 7.96987 17.33 7.33987 16.7C6.70987 16.07 7.13987 13.25 8.08987 12.3L17.6399 2.75002C17.8754 2.49308 18.1605 2.28654 18.4781 2.14284C18.7956 1.99914 19.139 1.92124 19.4875 1.9139C19.8359 1.90657 20.1823 1.96991 20.5056 2.10012C20.8289 2.23033 21.1225 2.42473 21.3686 2.67153C21.6147 2.91833 21.8083 3.21243 21.9376 3.53609C22.0669 3.85976 22.1294 4.20626 22.1211 4.55471C22.1128 4.90316 22.0339 5.24635 21.8894 5.5635C21.7448 5.88065 21.5375 6.16524 21.2799 6.40005V6.40005Z" stroke="#000000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M11 4H6C4.93913 4 3.92178 4.42142 3.17163 5.17157C2.42149 5.92172 2 6.93913 2 8V18C2 19.0609 2.42149 20.0783 3.17163 20.8284C3.92178 21.5786 4.93913 22 6 22H17C19.21 22 20 20.2 20 18V13" stroke="#000000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   );
-  static const close = VIconData('<path d="M6 6l12 12M18 6 6 18"/>', 2.2, filled: false);
-
-  /// No connection (the offline pill; same 24 px stroke style).
+  // Material Icons, two tone close.
+  static const close = VIconData(
+    '<path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41z"/>',
+    0,
+    filled: true,
+  );
+  // Material Icons, two tone cloud_off.
   static const cloudOff = VIconData(
-    '<path d="M7.5 18.5h9.8a3.7 3.7 0 0 0 1.4-7.1M15.6 6.6A6 6 0 0 0 6.2 9.2 4.7 4.7 0 0 0 7.5 18.5"/><path d="m3 3 18 18"/>',
-    2,
-    filled: false,
+    '<path d="M19.35 10.04A7.49 7.49 0 0 0 12 4c-1.33 0-2.57.36-3.65.97l1.49 1.49C10.51 6.17 11.23 6 12 6c3.04 0 5.5 2.46 5.5 5.5v.5H19a2.996 2.996 0 0 1 1.79 5.4l1.41 1.41c1.09-.92 1.8-2.27 1.8-3.81 0-2.64-2.05-4.78-4.65-4.96zM3 5.27l2.77 2.77h-.42A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h11.73l2 2 1.41-1.41L4.41 3.86 3 5.27zM7.73 10l8 8H6c-2.21 0-4-1.79-4-4s1.79-4 4-4h1.73z"/>',
+    0,
+    filled: true,
+    tone: '<path d="M22 15c0-1.66-1.34-3-3-3h-1.5v-.5C17.5 8.46 15.04 6 12 6c-.77 0-1.49.17-2.16.46L20.79 17.4c.73-.55 1.21-1.41 1.21-2.4zM2 14c0 2.21 1.79 4 4 4h9.73l-8-8H6c-2.21 0-4 1.79-4 4z"/>',
   );
-
-  /// C-04: a message waiting in the outbox, and one that could not be sent (not in the brand kit's set;
-  /// drawn in the same 24 px stroke style).
+  // Material Icons, two tone schedule.
   static const clock = VIconData(
-    '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-    2,
-    filled: false,
-    tone: '<circle cx="12" cy="12" r="9"/>',
+    '<path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/>',
+    0,
+    filled: true,
+    tone: '<path d="M12 4c-4.42 0-8 3.58-8 8s3.58 8 8 8 8-3.58 8-8-3.58-8-8-8zm4.25 12.15L11 13V7h1.5v5.25l4.5 2.67-.75 1.23z"/>',
   );
+  // Material Icons, two tone error.
   static const alert = VIconData(
-    '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/>',
-    2.2,
-    filled: false,
-    tone: '<circle cx="12" cy="12" r="9"/>',
+    '<path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm-1-5h2v2h-2zm0-8h2v6h-2z"/>',
+    0,
+    filled: true,
+    tone: '<path d="M12 4c-4.42 0-8 3.58-8 8s3.58 8 8 8 8-3.58 8-8-3.58-8-8-8zm1 13h-2v-2h2v2zm0-4h-2V7h2v6z"/>',
   );
-
-  /// G-04: the voice bubble's play and pause (not in the brand kit's set; same 24 px grid, filled).
+  // Material Icons, two tone play_arrow.
   static const play = VIconData(
-    '<path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/>',
+    '<path d="m8 19 11-7L8 5v14zm2-10.36L15.27 12 10 15.36V8.64z"/>',
     0,
     filled: true,
+    tone: '<path d="M10 8.64v6.72L15.27 12z"/>',
   );
-  static const pause = VIconData(
-    '<rect x="6.5" y="5" width="4" height="14" rx="1.2"/><rect x="13.5" y="5" width="4" height="14" rx="1.2"/>',
-    0,
-    filled: true,
-  );
-  // A paper plane with its fold, pointing up-right.
+  // Material Icons, two tone pause.
+  static const pause = VIconData('<path d="M6 5h4v14H6zm8 0h4v14h-4z"/>', 0, filled: true);
+  // Material Icons, two tone send.
   static const send = VIconData(
-    '<path d="M20.5 3.5 3.8 10.1c-.8.3-.8 1.5 0 1.8l6.4 2.5 2.5 6.4c.3.8 1.5.8 1.8 0z"/><path d="m20.5 3.5-10.3 10.9"/>',
-    2,
-    filled: false,
-    tone: '<path d="M20.5 3.5 3.8 10.1c-.8.3-.8 1.5 0 1.8l6.4 2.5 2.5 6.4c.3.8 1.5.8 1.8 0z"/>',
+    '<path d="M2.01 3 2 10l15 2-15 2 .01 7L23 12 2.01 3zM4 8.25V6.03l7.51 3.22-7.51-1zm.01 9.72v-2.22l7.51-1-7.51 3.22z"/>',
+    0,
+    filled: true,
+    tone: '<path d="m4 8.25 7.51 1-7.5-3.22zm.01 9.72 7.5-3.22-7.51 1z"/>',
   );
+  // Material Icons, two tone image.
   static const image = VIconData(
-    '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',
-    2,
-    filled: false,
-    tone: '<rect x="3" y="4" width="18" height="16" rx="3"/>',
+    '<path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V5h14v14zm-4.86-7.14-3 3.86L9 13.14 6 17h12z"/>',
+    0,
+    filled: true,
+    tone: '<path d="M5 19h14V5H5v14zm4-5.86 2.14 2.58 3-3.87L18 17H6l3-3.86z"/>',
   );
+  // Material Icons, two tone card_giftcard.
   static const gift = VIconData(
-    '<rect x="3" y="8" width="18" height="5" rx="1"/><path d="M5 13v8h14v-8M12 8v13M12 8S10.5 3 8 3.5 7 8 12 8zm0 0s1.5-5 4-4.5S17 8 12 8z"/>',
-    2,
-    filled: false,
-    tone: '<rect x="3" y="8" width="18" height="5" rx="1"/><path d="M5 13v8h14v-8z"/>',
+    '<path d="M20 6h-2.18c.11-.31.18-.65.18-1a2.996 2.996 0 0 0-5.5-1.65l-.5.67-.5-.68C10.96 2.54 10.05 2 9 2 7.34 2 6 3.34 6 5c0 .35.07.69.18 1H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-5-2c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zM9 4c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm11 15H4v-2h16v2zm0-5H4V8h5.08L7 10.83 8.62 12 12 7.4l3.38 4.6L17 10.83 14.92 8H20v6z"/>',
+    0,
+    filled: true,
+    tone: '<path d="M4 17h16v2H4zm13-6.17L15.38 12 12 7.4 8.62 12 7 10.83 9.08 8H4v6h16V8h-5.08z"/>',
   );
+  // Material Icons, two tone emoji_emotions.
   static const smile = VIconData(
-    '<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5s1.2 2 3.5 2 3.5-2 3.5-2M9 9.5h.01M15 9.5h.01"/>',
-    2,
-    filled: false,
-    tone: '<circle cx="12" cy="12" r="9"/>',
+    '<circle cx="15.5" cy="9.5" r="1.5"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z"/><path d="M12 18c2.28 0 4.22-1.66 5-4H7c.78 2.34 2.72 4 5 4z"/>',
+    0,
+    filled: true,
+    tone: '<path d="M20 12c0-4.42-3.58-8-8-8s-8 3.58-8 8 3.58 8 8 8 8-3.58 8-8zM8.5 8c.83 0 1.5.67 1.5 1.5S9.33 11 8.5 11 7 10.33 7 9.5 7.67 8 8.5 8zM12 18c-2.28 0-4.22-1.66-5-4h10c-.78 2.34-2.72 4-5 4zm3.5-7c-.83 0-1.5-.67-1.5-1.5S14.67 8 15.5 8s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/>',
   );
+  // Material Icons, two tone place.
   static const pin = VIconData(
-    '<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
-    2,
-    filled: false,
-    tone: '<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/>',
+    '<path d="M12 2c4.2 0 8 3.22 8 8.2 0 3.32-2.67 7.25-8 11.8-5.33-4.55-8-8.48-8-11.8C4 5.22 7.8 2 12 2zm6 8.2C18 6.57 15.35 4 12 4s-6 2.57-6 6.2c0 2.34 1.95 5.44 6 9.14 4.05-3.7 6-6.8 6-9.14zM12 12c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z"/>',
+    0,
+    filled: true,
+    tone: '<path d="M18.5 10.2c0 2.57-2.1 5.79-6.16 9.51l-.34.3-.34-.31C7.6 15.99 5.5 12.77 5.5 10.2c0-3.84 2.82-6.7 6.5-6.7s6.5 2.85 6.5 6.7z"/>',
   );
-  static const hash = VIconData('<path d="M5 9h15M4 15h15M10 3 8 21M16 3l-2 18"/>', 2, filled: false);
-  static const chev = VIconData('<path d="m9 6 6 6-6 6"/>', 2.2, filled: false);
-  static const gear = VIconData(
-    '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
-    2,
-    filled: false,
-    tone: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>',
+  // Material Icons, two tone tag.
+  static const hash = VIconData(
+    '<path d="M20 10V8h-4V4h-2v4h-4V4H8v4H4v2h4v4H4v2h4v4h2v-4h4v4h2v-4h4v-2h-4v-4h4zm-6 4h-4v-4h4v4z"/>',
+    0,
+    filled: true,
   );
+  // Material Icons, two tone chevron_right.
+  static const chev = VIconData('<path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6-6-6z"/>', 0, filled: true);
+  // Vibra's own icon (ic_setting.svg).
+  static const gear = VIconData.raw(
+    r'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"><g><g><path d="M12 15C13.6569 15 15 13.6569 15 12C15 10.3431 13.6569 9 12 9C10.3431 9 9 10.3431 9 12C9 13.6569 10.3431 15 12 15Z" stroke="#000000" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 12.88V11.12C2 10.08 2.85 9.22 3.9 9.22C5.71 9.22 6.45 7.94 5.54 6.37C5.02 5.47 5.33 4.3 6.24 3.78L7.97 2.79C8.76 2.32 9.78 2.6 10.25 3.39L10.36 3.58C11.26 5.15 12.74 5.15 13.65 3.58L13.76 3.39C14.23 2.6 15.25 2.32 16.04 2.79L17.77 3.78C18.68 4.3 18.99 5.47 18.47 6.37C17.56 7.94 18.3 9.22 20.11 9.22C21.15 9.22 22.01 10.07 22.01 11.12V12.88C22.01 13.92 21.16 14.78 20.11 14.78C18.3 14.78 17.56 16.06 18.47 17.63C18.99 18.54 18.68 19.7 17.77 20.22L16.04 21.21C15.25 21.68 14.23 21.4 13.76 20.61L13.65 20.42C12.75 18.85 11.27 18.85 10.36 20.42L10.25 20.61C9.78 21.4 8.76 21.68 7.97 21.21L6.24 20.22C5.33 19.7 5.02 18.53 5.54 17.63C6.45 16.06 5.71 14.78 3.9 14.78C2.85 14.78 2 13.92 2 12.88Z" stroke="#000000" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"/></g></g></svg>',
+  );
+  // Material Icons, two tone casino.
   static const dice = VIconData(
-    '<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1.2" fill="currentColor"/><circle cx="16" cy="16" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="16" cy="8" r="1.2" fill="currentColor"/><circle cx="8" cy="16" r="1.2" fill="currentColor"/>',
-    2,
-    filled: false,
-    tone: '<rect x="3" y="3" width="18" height="18" rx="4"/>',
+    '<path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V5h14v14z"/><circle cx="7.5" cy="16.5" r="1.5"/><circle cx="7.5" cy="7.5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="16.5" cy="16.5" r="1.5"/><circle cx="16.5" cy="7.5" r="1.5"/>',
+    0,
+    filled: true,
+    tone: '<path d="M5 19h14V5H5v14zM16.5 6c.83 0 1.5.67 1.5 1.5S17.33 9 16.5 9 15 8.33 15 7.5 15.67 6 16.5 6zm0 9c.83 0 1.5.67 1.5 1.5s-.67 1.5-1.5 1.5-1.5-.67-1.5-1.5.67-1.5 1.5-1.5zM12 10.5c.83 0 1.5.67 1.5 1.5s-.67 1.5-1.5 1.5-1.5-.67-1.5-1.5.67-1.5 1.5-1.5zM7.5 6C8.33 6 9 6.67 9 7.5S8.33 9 7.5 9 6 8.33 6 7.5 6.67 6 7.5 6zm0 9c.83 0 1.5.67 1.5 1.5S8.33 18 7.5 18 6 17.33 6 16.5 6.67 15 7.5 15z"/>',
   );
-  static const check = VIconData('<path d="m5 12 5 5 9-10"/>', 2.6, filled: false);
-  static const checkAll = VIconData('<path d="M18 6 7 17l-5-5M22 10l-7.5 7.5L13 16"/>', 2.2, filled: false);
+  // Material Icons, two tone check.
+  static const check = VIconData('<path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z"/>', 0, filled: true);
+  // Material Icons, two tone done_all.
+  static const checkAll = VIconData(
+    '<path d="m18 7-1.41-1.41-6.34 6.34 1.41 1.41L18 7zm4.24-1.41L11.66 16.17 7.48 12l-1.41 1.41L11.66 19l12-12-1.42-1.41zM.41 13.41 6 19l1.41-1.41L1.83 12 .41 13.41z"/>',
+    0,
+    filled: true,
+  );
+  // Material Icons, two tone lock.
   static const lock = VIconData(
-    '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
-    2,
-    filled: false,
-    tone: '<rect x="4" y="11" width="16" height="10" rx="2"/>',
+    '<path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zM9 6c0-1.66 1.34-3 3-3s3 1.34 3 3v2H9V6zm9 14H6V10h12v10zm-6-3c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2z"/>',
+    0,
+    filled: true,
+    tone: '<path d="M6 20h12V10H6v10zm6-7c1.1 0 2 .9 2 2s-.9 2-2 2-2-.9-2-2 .9-2 2-2z"/>',
   );
+  // Material Icons, two tone inbox.
   static const inbox = VIconData(
-    '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13L22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/>',
-    2,
-    filled: false,
-    tone: '<path d="M5.5 5h13L22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/>',
+    '<path d="M19 3H5c-1.1 0-2 .9-2 2v14a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5v-3h3.56c.69 1.19 1.97 2 3.45 2s2.75-.81 3.45-2H19v3zm0-5h-5c0 1.1-.9 2-2 2s-2-.9-2-2H5V5h14v9z"/>',
+    0,
+    filled: true,
+    tone: '<path d="M12.01 18c-1.48 0-2.75-.81-3.45-2H5v3h14v-3h-3.55a3.98 3.98 0 0 1-3.44 2z"/>',
   );
+  // Material Icons, two tone local_offer.
   static const tag = VIconData(
-    '<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
-    2,
-    filled: false,
-    tone: '<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/>',
+    '<path d="M12.41 2.58C12.05 2.22 11.55 2 11 2H4c-1.1 0-2 .9-2 2v7c0 .55.22 1.05.59 1.42l9 9c.36.36.86.58 1.41.58s1.05-.22 1.41-.59l7-7c.37-.36.59-.86.59-1.41s-.23-1.06-.59-1.42l-9-9zM13 20.01 4 11V4h7v-.01l9 9-7 7.02z"/><circle cx="6.5" cy="6.5" r="1.5"/>',
+    0,
+    filled: true,
+    tone: '<path d="M11 4H4v7l9 9.01L20 13l-9-9zM6.5 8C5.67 8 5 7.33 5 6.5S5.67 5 6.5 5 8 5.67 8 6.5 7.33 8 6.5 8z"/>',
   );
+  // Material Icons, two tone person.
   static const user = VIconData(
-    '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>',
-    2,
-    filled: false,
-    tone: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/>',
+    '<path d="M12 14c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4zm-6 4c.22-.72 3.31-2 6-2 2.7 0 5.8 1.29 6 2H6zm6-6c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0-6c1.1 0 2 .9 2 2s-.9 2-2 2-2-.9-2-2 .9-2 2-2z"/>',
+    0,
+    filled: true,
+    tone: '<path d="M12 16c-2.69 0-5.77 1.28-6 2h12c-.2-.71-3.3-2-6-2z"/><circle cx="12" cy="8" r="2"/>',
   );
+  // Material Icons, two tone group.
   static const users = VIconData(
-    '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.3c2.1.8 3.5 2.8 3.5 5.7"/>',
-    2,
-    filled: false,
-    tone: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6z"/>',
+    '<path d="M9 12c1.93 0 3.5-1.57 3.5-3.5S10.93 5 9 5 5.5 6.57 5.5 8.5 7.07 12 9 12zm0-5c.83 0 1.5.67 1.5 1.5S9.83 10 9 10s-1.5-.67-1.5-1.5S8.17 7 9 7zm0 6.75c-2.34 0-7 1.17-7 3.5V19h14v-1.75c0-2.33-4.66-3.5-7-3.5zM4.34 17c.84-.58 2.87-1.25 4.66-1.25s3.82.67 4.66 1.25H4.34zm11.7-3.19c1.16.84 1.96 1.96 1.96 3.44V19h4v-1.75c0-2.02-3.5-3.17-5.96-3.44zM15 12c1.93 0 3.5-1.57 3.5-3.5S16.93 5 15 5c-.54 0-1.04.13-1.5.35.63.89 1 1.98 1 3.15s-.37 2.26-1 3.15c.46.22.96.35 1.5.35z"/>',
+    0,
+    filled: true,
+    tone: '<circle cx="9" cy="8.5" r="1.5"/><path d="M4.34 17h9.32c-.84-.58-2.87-1.25-4.66-1.25s-3.82.67-4.66 1.25z"/>',
   );
+  // Material Icons, two tone visibility.
   static const eye = VIconData(
-    '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
-    2,
-    filled: false,
-    tone: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/>',
+    '<path d="M12 4C7 4 2.73 7.11 1 11.5 2.73 15.89 7 19 12 19s9.27-3.11 11-7.5C21.27 7.11 17 4 12 4zm0 13a9.77 9.77 0 0 1-8.82-5.5C4.83 8.13 8.21 6 12 6s7.17 2.13 8.82 5.5A9.77 9.77 0 0 1 12 17zm0-10c-2.48 0-4.5 2.02-4.5 4.5S9.52 16 12 16s4.5-2.02 4.5-4.5S14.48 7 12 7zm0 7a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z"/>',
+    0,
+    filled: true,
+    tone: '<path d="M12 6a9.77 9.77 0 0 0-8.82 5.5C4.83 14.87 8.21 17 12 17s7.17-2.13 8.82-5.5A9.77 9.77 0 0 0 12 6zm0 10c-2.48 0-4.5-2.02-4.5-4.5S9.52 7 12 7s4.5 2.02 4.5 4.5S14.48 16 12 16z"/>',
   );
+  // Material Icons, two tone visibility_off.
   static const eyeOff = VIconData(
-    '<path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7c1.9 0 3.5-.6 4.9-1.4"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
-    2,
-    filled: false,
+    '<path d="M12 6a9.77 9.77 0 0 1 8.82 5.5 9.647 9.647 0 0 1-2.41 3.12l1.41 1.41c1.39-1.23 2.49-2.77 3.18-4.53C21.27 7.11 17 4 12 4c-1.27 0-2.49.2-3.64.57l1.65 1.65C10.66 6.09 11.32 6 12 6zm2.28 4.49 2.07 2.07c.08-.34.14-.7.14-1.07C16.5 9.01 14.48 7 12 7c-.37 0-.72.06-1.07.14L13 9.21c.58.25 1.03.71 1.28 1.28zM2.01 3.87l2.68 2.68A11.738 11.738 0 0 0 1 11.5C2.73 15.89 7 19 12 19c1.52 0 2.98-.29 4.32-.82l3.42 3.42 1.41-1.41L3.42 2.45 2.01 3.87zm7.5 7.5 2.61 2.61c-.04.01-.08.02-.12.02a2.5 2.5 0 0 1-2.5-2.5c0-.05.01-.08.01-.13zm-3.4-3.4 1.75 1.75a4.6 4.6 0 0 0-.36 1.78 4.507 4.507 0 0 0 6.27 4.14l.98.98c-.88.24-1.8.38-2.75.38a9.77 9.77 0 0 1-8.82-5.5c.7-1.43 1.72-2.61 2.93-3.53z"/>',
+    0,
+    filled: true,
+    tone: '<path d="M12 14c.04 0 .08-.01.12-.01l-2.61-2.61c0 .04-.01.08-.01.12A2.5 2.5 0 0 0 12 14zm1.01-4.79 1.28 1.28c-.26-.57-.71-1.03-1.28-1.28zm7.81 2.29A9.77 9.77 0 0 0 12 6c-.68 0-1.34.09-1.99.22l.92.92c.35-.09.7-.14 1.07-.14 2.48 0 4.5 2.02 4.5 4.5 0 .37-.06.72-.14 1.07l2.05 2.05c.98-.86 1.81-1.91 2.41-3.12zM12 17c.95 0 1.87-.13 2.75-.39l-.98-.98c-.54.24-1.14.37-1.77.37a4.507 4.507 0 0 1-4.14-6.27L6.11 7.97c-1.22.91-2.23 2.1-2.93 3.52A9.78 9.78 0 0 0 12 17z"/>',
   );
-  static const flag = VIconData('<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>', 2, filled: false, tone: '<path d="M5 4h11l-2 4 2 4H5z"/>');
+  // Material Icons, two tone flag.
+  static const flag = VIconData(
+    '<path d="M14.4 6 14 4H5v17h2v-7h5.6l.4 2h7V6h-5.6zm3.6 8h-3.36l-.4-2H7V6h5.36l.4 2H18v6z"/>',
+    0,
+    filled: true,
+    tone: '<path d="M12.36 6H7v6h7.24l.4 2H18V8h-5.24z"/>',
+  );
+  // Material Icons, two tone block.
   static const block = VIconData(
-    '<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',
-    2,
-    filled: false,
-    tone: '<circle cx="12" cy="12" r="9"/>',
+    '<path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zM4 12c0-4.42 3.58-8 8-8 1.85 0 3.55.63 4.9 1.69L5.69 16.9A7.902 7.902 0 0 1 4 12zm8 8c-1.85 0-3.55-.63-4.9-1.69L18.31 7.1A7.902 7.902 0 0 1 20 12c0 4.42-3.58 8-8 8z"/>',
+    0,
+    filled: true,
   );
+  // Material Icons, two tone delete.
   static const trash = VIconData(
-    '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
-    2,
-    filled: false,
-    tone: '<path d="M6 7l1 13h10l1-13z"/>',
+    '<path d="m15.5 4-1-1h-5l-1 1H5v2h14V4zM6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM8 9h8v10H8V9z"/>',
+    0,
+    filled: true,
+    tone: '<path d="M8 9h8v10H8z"/>',
   );
-  static const logout = VIconData('<path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l-5-5 5-5M5 12h11"/>', 2, filled: false);
+  // Material Icons, two tone logout.
+  static const logout = VIconData(
+    '<path d="M5 5h7V3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h7v-2H5V5zm16 7-4-4v3H9v2h8v3l4-4z"/>',
+    0,
+    filled: true,
+  );
+  // Material Icons, two tone photo_camera.
   static const camera = VIconData(
-    '<path d="M3 8a2 2 0 0 1 2-2h2l2-2h6l2 2h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.5"/>',
-    2,
-    filled: false,
-    tone: '<path d="M3 8a2 2 0 0 1 2-2h2l2-2h6l2 2h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+    '<path d="M4 20h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2zM4 6h4.05l1.83-2h4.24l1.83 2H20v12H4V6zm8 1c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zm0 8c-1.65 0-3-1.35-3-3s1.35-3 3-3 3 1.35 3 3-1.35 3-3 3z"/>',
+    0,
+    filled: true,
+    tone: '<path d="M20 6h-4.05l-1.83-2H9.88L8.05 6H4v12h16V6zm-8 11c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/>',
   );
+  // Material Icons, two tone public.
   static const globe = VIconData(
-    '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>',
-    2,
-    filled: false,
-    tone: '<circle cx="12" cy="12" r="9"/>',
+    '<path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1.01 17.93C7.06 19.43 4 16.07 4 12c0-.61.08-1.21.21-1.78L8.99 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.53c-.26-.81-1-1.4-1.9-1.4h-1v-3c0-.55-.45-1-1-1h-6v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41C17.92 5.77 20 8.65 20 12c0 2.08-.81 3.98-2.11 5.4z"/>',
+    0,
+    filled: true,
+    tone: '<path d="M14.99 4.59V5c0 1.1-.9 2-2 2h-2v2c0 .55-.45 1-1 1h-2v2h6c.55 0 1 .45 1 1v3h1c.89 0 1.64.59 1.9 1.4A7.991 7.991 0 0 0 20 12c0-3.35-2.08-6.23-5.01-7.41zM8.99 16v-1l-4.78-4.78C4.08 10.79 4 11.39 4 12c0 4.07 3.06 7.43 6.99 7.93V18c-1.1 0-2-.9-2-2z"/>',
   );
+  // Material Icons, two tone shield.
   static const shield = VIconData(
-    '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
-    2,
-    filled: false,
-    tone: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
+    '<path d="M12 2 4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3zm6 9.09c0 4-2.55 7.7-6 8.83-3.45-1.13-6-4.82-6-8.83v-4.7l6-2.25 6 2.25v4.7z"/>',
+    0,
+    filled: true,
+    tone: '<path d="M6 6.39v4.7c0 4 2.55 7.7 6 8.83 3.45-1.13 6-4.82 6-8.83v-4.7l-6-2.25-6 2.25z"/>',
   );
+  // Material Icons, two tone info.
   static const info = VIconData(
-    '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
-    2,
-    filled: false,
-    tone: '<circle cx="12" cy="12" r="9"/>',
+    '<path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/>',
+    0,
+    filled: true,
+    tone: '<path d="M12 4c-4.41 0-8 3.59-8 8s3.59 8 8 8 8-3.59 8-8-3.59-8-8-8zm1 13h-2v-6h2v6zm0-8h-2V7h2v2z"/>',
   );
+  // Material Icons, two tone help.
   static const help = VIconData(
-    '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/>',
-    2,
-    filled: false,
-    tone: '<circle cx="12" cy="12" r="9"/>',
+    '<path d="M11 16h2v2h-2zm1-14C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-14c-2.21 0-4 1.79-4 4h2c0-1.1.9-2 2-2s2 .9 2 2c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5 0-2.21-1.79-4-4-4z"/>',
+    0,
+    filled: true,
+    tone: '<path d="M12 4c-4.41 0-8 3.59-8 8s3.59 8 8 8 8-3.59 8-8-3.59-8-8-8zm1 14h-2v-2h2v2zm0-3h-2c0-3.25 3-3 3-5 0-1.1-.9-2-2-2s-2 .9-2 2H8c0-2.21 1.79-4 4-4s4 1.79 4 4c0 2.5-3 2.75-3 5z"/>',
   );
+  // Material Icons, two tone star.
   static const star = VIconData(
-    '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
-    2,
-    filled: false,
-    tone: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
+    '<path d="m22 9.24-7.19-.62L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.63-7.03L22 9.24zM12 15.4l-3.76 2.27 1-4.28-3.32-2.88 4.38-.38L12 6.1l1.71 4.04 4.38.38-3.32 2.88 1 4.28L12 15.4z"/>',
+    0,
+    filled: true,
+    tone: '<path d="m12 15.4-3.76 2.27 1-4.28-3.32-2.88 4.38-.38L12 6.1l1.71 4.04 4.38.38-3.32 2.88 1 4.28z"/>',
   );
+  // Material Icons, two tone workspace_premium.
   static const crown = VIconData(
-    '<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/>',
-    2,
-    filled: false,
-    tone: '<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/>',
+    '<path d="M9.68 13.69 12 11.93l2.31 1.76-.88-2.85L15.75 9h-2.84L12 6.19 11.09 9H8.25l2.31 1.84-.88 2.85zM20 10c0-4.42-3.58-8-8-8s-8 3.58-8 8c0 2.03.76 3.87 2 5.28V23l6-2 6 2v-7.72A7.96 7.96 0 0 0 20 10zm-8-6c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6 2.69-6 6-6zm0 15-4 1.02v-3.1c1.18.68 2.54 1.08 4 1.08s2.82-.4 4-1.08v3.1L12 19z"/>',
+    0,
+    filled: true,
+    tone: '<path d="M12 4c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6-2.69-6-6-6zm2.31 9.69L12 11.93l-2.32 1.76.88-2.85L8.25 9h2.84L12 6.19 12.91 9h2.84l-2.32 1.84.88 2.85zM12 19l-4 1.02v-3.1c1.18.68 2.54 1.08 4 1.08s2.82-.4 4-1.08v3.1L12 19z"/>',
   );
+  // Material Icons, two tone diamond.
   static const diamond = VIconData(
-    '<path d="M7 4h10l4 5-9 11L3 9z"/><path d="M3 9h18M12 20 9 9l3-5 3 5z"/>',
-    2,
-    filled: false,
-    tone: '<path d="M7 4h10l4 5-9 11L3 9z"/>',
+    '<path d="M19 3H5L2 9l10 12L22 9l-3-6zm-1.24 2 1.5 3h-2.65l-1.5-3h2.65zM6.24 5h2.65l-1.5 3H4.74l1.5-3zM11 16.68 5.44 10H11v6.68zM9.62 8l1.5-3h1.76l1.5 3H9.62zM13 16.68V10h5.56L13 16.68z"/>',
+    0,
+    filled: true,
+    tone: '<path d="M8.88 5H6.24l-1.5 3h2.64zm10.38 3-1.5-3h-2.64l1.5 3zM11 16.68V10H5.44zm2 0L18.56 10H13zM12.88 5h-1.76l-1.5 3h4.76z"/>',
   );
+  // Material Icons, two tone content_copy.
   static const copy = VIconData(
-    '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
-    2,
-    filled: false,
-    tone: '<rect x="8" y="8" width="12" height="12" rx="2"/>',
+    '<path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>',
+    0,
+    filled: true,
+    tone: '<path d="M8 7h11v14H8z"/>',
   );
-  static const refresh = VIconData('<path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/>', 2, filled: false);
+  // Material Icons, two tone refresh.
+  static const refresh = VIconData(
+    '<path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/>',
+    0,
+    filled: true,
+  );
+  // Material Icons, two tone open_in_new.
   static const external = VIconData(
-    '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
-    2,
-    filled: false,
+    '<path d="M19 19H5V5h7V3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/>',
+    0,
+    filled: true,
   );
+  // Material Icons, two tone auto_awesome.
   static const sparkle = VIconData(
-    '<path d="M12 3c.5 4.5 2.5 6.5 7 7-4.5.5-6.5 2.5-7 7-.5-4.5-2.5-6.5-7-7 4.5-.5 6.5-2.5 7-7z"/><path d="M19 16v4M17 18h4"/>',
-    2,
-    filled: false,
-    tone: '<path d="M12 3c.5 4.5 2.5 6.5 7 7-4.5.5-6.5 2.5-7 7-.5-4.5-2.5-6.5-7-7 4.5-.5 6.5-2.5 7-7z"/>',
+    '<path d="m19 9 1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25zm0 6-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25zm-7.5-5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zm-1.51 3.49L9 15.17l-.99-2.18L5.83 12l2.18-.99L9 8.83l.99 2.18 2.18.99-2.18.99z"/>',
+    0,
+    filled: true,
+    tone: '<path d="M9.99 11.01 9 8.83l-.99 2.18-2.18.99 2.18.99.99 2.18.99-2.18 2.18-.99z"/>',
   );
-  static const reply = VIconData('<path d="M10 8 5 12.5l5 4.5"/><path d="M5 12.5h9a5 5 0 0 1 5 5V19"/>', 2, filled: false);
-  static const bellOff = VIconData(
-    '<path d="M3 3l18 18M8.3 4.2A6 6 0 0 1 18 8c0 3.6.8 5.9 1.6 7.2M18 17H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
-    2,
-    filled: false,
+  // Material Icons, two tone reply.
+  static const reply = VIconData('<path d="M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z"/>', 0, filled: true);
+  // Material Icons, two tone volume_up.
+  static const sound = VIconData(
+    '<path d="M3 9v6h4l5 5V4L7 9H3zm7-.17v6.34L7.83 13H5v-2h2.83L10 8.83zm4-.86v8.05c1.48-.73 2.5-2.25 2.5-4.02A4.5 4.5 0 0 0 14 7.97zm0-4.74v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77 0-4.28-2.99-7.86-7-8.77z"/>',
+    0,
+    filled: true,
+    tone: '<path d="M5 13h2.83L10 15.17V8.83L7.83 11H5z"/>',
   );
+  // Vibra's own icon (ic_mute.svg).
+  static const bellOff = VIconData.raw(
+    r'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><path d="M150.613333 105.386667a32 32 0 0 0-45.226666 45.226666l158.72 158.72h-13.056c-34.901333 0-58.709333 0-79.146667 5.461334a160 160 0 0 0-113.109333 113.109333c-5.461333 20.48-5.461333 44.245333-5.461334 79.146667v9.898666c0 34.901333 0 58.709333 5.461334 79.146667a160 160 0 0 0 113.109333 113.109333c20.48 5.461333 44.245333 5.461333 79.146667 5.461334h25.941333c19.541333 0 24.789333 0.170667 29.312 1.066666 10.24 2.090667 19.541333 7.082667 26.922667 14.421334 3.285333 3.242667 6.357333 7.552 17.194666 23.808l0.597334 0.938666c25.002667 37.546667 44.586667 66.858667 60.458666 87.978667 14.976 20.010667 30.506667 38.186667 48.384 47.061333a117.333333 117.333333 0 0 0 153.813334-46.549333c9.984-17.322667 12.8-41.045333 14.208-66.048 1.408-25.6 1.450667-59.562667 1.450666-102.741333l244.053334 244.053333a32 32 0 0 0 45.226666-45.269333l-298.666666-298.666667-264.533334-264.533333-204.8-204.8zM319.146667 370.986667l5.376-1.28 240.853333 240.896v58.88c0 46.506667 0 79.914667-1.365333 104.32-1.450667 26.026667-4.309333 35.157333-5.76 37.632a53.333333 53.333333 0 0 1-69.888 21.162666c-2.56-1.28-10.026667-7.253333-25.685334-28.16-14.634667-19.498667-33.194667-47.36-58.965333-85.973333l-1.536-2.261333c-8.618667-12.928-15.36-23.082667-23.808-31.488a117.333333 117.333333 0 0 0-59.221333-31.701334c-11.690667-2.346667-23.893333-2.346667-39.381334-2.346666H256c-41.728 0-56.32-0.256-67.498667-3.285334a96 96 0 0 1-67.882666-67.84c-2.986667-11.221333-3.285333-25.813333-3.285334-67.541333s0.256-56.32 3.285334-67.498667a96 96 0 0 1 67.84-67.882666c11.221333-2.986667 25.813333-3.285333 67.541333-3.285334h23.722667c15.530667 0 27.733333 0 39.381333-2.346666z m294.570666-190.378667a117.333333 117.333333 0 0 0-153.813333-46.549333c-13.696 6.826667-25.386667 18.645333-35.925333 31.189333-10.965333 13.098667-23.296 30.336-37.632 51.370667a32 32 0 0 0 52.821333 36.096c14.250667-20.821333 25.088-35.84 33.92-46.378667 9.258667-11.093333 13.952-14.293333 15.274667-14.933333a53.333333 53.333333 0 0 1 69.888 21.162666c1.450667 2.474667 4.266667 11.605333 5.76 37.632 1.365333 24.405333 1.365333 57.856 1.365333 104.277334V426.666667a32 32 0 1 0 64 0V353.365333c0-45.098667 0-80.341333-1.450667-106.709333-1.408-24.96-4.266667-48.725333-14.208-66.048z m127.701334 57.6a32 32 0 0 1 44.373333-8.832C871.978667 286.933333 928 392.832 928 512c0 50.048-9.898667 97.706667-27.648 140.330667-6.869333 16.469333-14.933333 32.213333-24.064 47.061333a32 32 0 1 1-54.528-33.450667c7.381333-12.032 13.909333-24.789333 19.498667-38.272 14.506667-34.816 22.741333-74.026667 22.741333-115.669333 0-99.626667-46.890667-184.746667-113.749333-229.376a32 32 0 0 1-8.874667-44.373333z m-42.666667 170.666667a32 32 0 0 1 44.373333-8.832c35.157333 23.466667 56.917333 65.706667 56.917334 111.957333 0 19.498667-3.84 38.144-10.88 54.997333a32 32 0 0 1-59.050667-24.661333c3.754667-8.96 5.973333-19.285333 5.973333-30.336 0-26.709333-12.629333-48.128-28.501333-58.709333a32 32 0 0 1-8.832-44.373334z" /></svg>',
+  );
+  // Material Icons, two tone mic.
   static const mic = VIconData(
-    '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
-    2,
-    filled: false,
-    tone: '<rect x="9" y="3" width="6" height="11" rx="3"/>',
+    '<path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm-1-9c0-.55.45-1 1-1s1 .45 1 1v6c0 .55-.45 1-1 1s-1-.45-1-1V5z"/><path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/>',
+    0,
+    filled: true,
+    tone: '<path d="M12 12c.55 0 1-.45 1-1V5c0-.55-.45-1-1-1s-1 .45-1 1v6c0 .55.45 1 1 1z"/>',
   );
+  // Material Icons, two tone event.
   static const calendar = VIconData(
-    '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
-    2,
-    filled: false,
-    tone: '<rect x="3" y="5" width="18" height="16" rx="2"/>',
+    '<path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2zm-7 5h5v5h-5z"/>',
+    0,
+    filled: true,
+    tone: '<path d="M5 8h14V6H5z"/>',
   );
+  // Material Icons, two tone account_balance_wallet.
   static const wallet = VIconData(
-    '<path d="M4 7a2 2 0 0 1 2-2h12v4"/><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M16 13.5h.01"/>',
-    2,
-    filled: false,
-    tone: '<rect x="3" y="7" width="18" height="13" rx="2"/>',
+    '<path d="M21 7.28V5c0-1.1-.9-2-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2v-2.28A2 2 0 0 0 22 15V9c0-.74-.41-1.38-1-1.72zM20 9v6h-7V9h7zM5 19V5h14v2h-6c-1.1 0-2 .9-2 2v6c0 1.1.9 2 2 2h6v2H5z"/><circle cx="16" cy="12" r="1.5"/>',
+    0,
+    filled: true,
+    tone: '<path d="M13 17c-1.1 0-2-.9-2-2V9c0-1.1.9-2 2-2h6V5H5v14h14v-2h-6z"/>',
   );
-
-  /// The Apple logo for "Continue with Apple" (Apple's sign-in button guidelines).
+  // Brand logo (Sign in with Apple), not a Material icon.
   static const apple = VIconData(
     '<path d="M16.37 12.54c-.02-2.3 1.88-3.4 1.97-3.46-1.07-1.57-2.74-1.78-3.33-1.8-1.42-.14-2.77.83-3.49.83-.72 0-1.83-.81-3.01-.79-1.55.02-2.98.9-3.77 2.29-1.61 2.79-.41 6.92 1.16 9.18.77 1.11 1.68 2.35 2.88 2.31 1.16-.05 1.59-.75 2.99-.75 1.39 0 1.79.75 3.01.72 1.24-.02 2.03-1.13 2.79-2.24.88-1.29 1.24-2.53 1.26-2.6-.03-.01-2.42-.93-2.46-3.69zM14.07 5.79c.64-.77 1.07-1.85.95-2.92-.92.04-2.03.61-2.69 1.38-.59.68-1.11 1.77-.97 2.82 1.02.08 2.07-.52 2.71-1.28z"/>',
     0,
     filled: true,
   );
-  static const download = VIconData('<path d="M12 4v11M7 10l5 5 5-5M4 20h16"/>', 2, filled: false);
-
-  /// No-emoji UI (drawn for the app in the set's style: 24 px grid, 2 px round stroke).
-  static const mail = VIconData(
-    '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/>',
-    2,
-    filled: false,
-    tone: '<rect x="3" y="5" width="18" height="14" rx="2"/>',
+  // Material Icons, two tone download.
+  static const download = VIconData(
+    '<path d="M15 9V3H9v6H5l7 7 7-7h-4zm-3 4.17L9.83 11H11V5h2v6h1.17L12 13.17zM5 18h14v2H5z"/>',
+    0,
+    filled: true,
+    tone: '<path d="M13 9V5h-2v6H9.83L12 13.17 14.17 11H13z"/>',
   );
+  // Vibra's own icon (ic_mail.svg).
+  static const mail = VIconData.raw(
+    r'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"><path d="M13 5H6.2C5.0799 5 4.51984 5 4.09202 5.21799C3.71569 5.40973 3.40973 5.71569 3.21799 6.09202C3 6.51984 3 7.0799 3 8.2V15.8C3 16.9201 3 17.4802 3.21799 17.908C3.40973 18.2843 3.71569 18.5903 4.09202 18.782C4.51984 19 5.0799 19 6.2 19H17.8C18.9201 19 19.4802 19 19.908 18.782C20.2843 18.5903 20.5903 18.2843 20.782 17.908C21 17.4802 21 16.9201 21 15.8V13M3 8L8.45036 11.6336C9.73296 12.4886 10.3743 12.9162 11.0674 13.0824C11.6804 13.2293 12.3196 13.2293 12.9326 13.0824C13.6257 12.9162 14.267 12.4886 15.5496 11.6336M22 6.5C22 7.88071 20.8807 9 19.5 9C18.1193 9 17 7.88071 17 6.5C17 5.11929 18.1193 4 19.5 4C20.8807 4 22 5.11929 22 6.5Z" stroke="#000000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  );
+  // Material Icons, two tone rocket_launch.
   static const rocket = VIconData(
-    '<path d="M12 15 9 12c1-4.2 3.6-7.6 9-9 0 5.4-3.4 8-6 9z"/><path d="M9 12H5.5L7.5 8H11M12 15v3.5l4-2V13"/><path d="M6.5 16.5C5 18 5 20 5 20s2 0 3.5-1.5"/>',
-    2,
-    filled: false,
-    tone: '<path d="M12 15 9 12c1-4.2 3.6-7.6 9-9 0 5.4-3.4 8-6 9z"/>',
+    '<path d="M6 15c-.83 0-1.58.34-2.12.88C2.7 17.06 2 22 2 22s4.94-.7 6.12-1.88A2.996 2.996 0 0 0 6 15zm.71 3.71c-.28.28-2.17.76-2.17.76s.47-1.88.76-2.17c.17-.19.42-.3.7-.3a1.003 1.003 0 0 1 .71 1.71zm10.71-5.06c6.36-6.36 4.24-11.31 4.24-11.31S16.71.22 10.35 6.58l-2.49-.5a2.03 2.03 0 0 0-1.81.55L2 10.69l5 2.14L11.17 17l2.14 5 4.05-4.05c.47-.47.68-1.15.55-1.81l-.49-2.49zM7.41 10.83l-1.91-.82 1.97-1.97 1.44.29c-.57.83-1.08 1.7-1.5 2.5zm6.58 7.67-.82-1.91c.8-.42 1.67-.93 2.49-1.5l.29 1.44-1.96 1.97zM16 12.24c-1.32 1.32-3.38 2.4-4.04 2.73l-2.93-2.93c.32-.65 1.4-2.71 2.73-4.04 4.68-4.68 8.23-3.99 8.23-3.99s.69 3.55-3.99 8.23zM15 11c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2z"/>',
+    0,
+    filled: true,
+    tone: '<path d="M6.71 18.71c-.28.28-2.17.76-2.17.76s.47-1.88.76-2.17c.17-.19.42-.3.7-.3a1.003 1.003 0 0 1 .71 1.71zm.7-7.88-1.91-.82 1.97-1.97 1.44.29c-.57.83-1.08 1.7-1.5 2.5zm6.58 7.67-.82-1.91c.8-.42 1.67-.93 2.49-1.5l.29 1.44-1.96 1.97zm6-14.49S16.44 3.32 11.76 8c-1.32 1.32-2.4 3.38-2.73 4.04l2.93 2.93c.65-.32 2.71-1.4 4.04-2.73 4.68-4.68 3.99-8.23 3.99-8.23zM15 11c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z"/>',
   );
+  // Material Icons, two tone celebration.
   static const party = VIconData(
-    '<path d="M4 20 8.5 8.5l7 7z"/><path d="M13.5 5.5c.8-.9.8-2 .8-2M18 9.6c1.4-.6 2.6-.4 2.6-.4M16 3.6l.5 1.6M19.3 6.2l1.4-.6M14.5 9 18.5 5"/>',
-    2,
-    filled: false,
-    tone: '<path d="M4 20 8.5 8.5l7 7z"/>',
+    '<path d="m2 22 14-5-9-9-5 14zm10.35-5.82L5.3 18.7l2.52-7.05 4.53 4.53zm2.18-3.65 5.59-5.59a1.25 1.25 0 0 1 1.77 0l.59.59 1.06-1.06-.59-.59a2.758 2.758 0 0 0-3.89 0l-5.59 5.59 1.06 1.06zM9.47 7.47l1.06 1.06.59-.59a2.758 2.758 0 0 0 0-3.89l-.59-.59-1.06 1.07.59.59c.48.48.48 1.28 0 1.76l-.59.59zm7.59 4.41-1.59 1.59 1.06 1.06 1.59-1.59a1.25 1.25 0 0 1 1.77 0l1.61 1.61 1.06-1.06-1.61-1.61a2.758 2.758 0 0 0-3.89 0zm-2-6-3.59 3.59 1.06 1.06 3.59-3.59a2.758 2.758 0 0 0 0-3.89l-1.59-1.59-1.06 1.06 1.59 1.59c.48.49.48 1.29 0 1.77z"/>',
+    0,
+    filled: true,
+    tone: '<path d="m12.35 16.18-4.53-4.53L5.3 18.7z"/>',
   );
+  // Material Icons, two tone emoji_events.
   static const trophy = VIconData(
-    '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5.5a2.5 2.5 0 0 0 2.6 3.9M16 6h2.5a2.5 2.5 0 0 1-2.6 3.9M12 13v4M8.5 21h7M9.5 17h5v4h-5z"/>',
-    2,
-    filled: false,
-    tone: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/>',
+    '<path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94A5.01 5.01 0 0 0 11 15.9V19H7v2h10v-2h-4v-3.1a5.01 5.01 0 0 0 3.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm7 6c-1.65 0-3-1.35-3-3V5h6v6c0 1.65-1.35 3-3 3zm7-6c0 1.3-.84 2.4-2 2.82V7h2v1z"/>',
+    0,
+    filled: true,
+    tone: '<path d="M12 14c-1.65 0-3-1.35-3-3V5h6v6c0 1.65-1.35 3-3 3z"/>',
   );
+  // Material Icons, two tone local_fire_department.
   static const flame = VIconData(
-    '<path d="M12 3c.6 3.2 5 5.4 5 10.5a5 5 0 0 1-10 0c0-2.2 1.1-3.8 2.3-4.8.1 2 1 3.2 2.2 3.4-.9-3.3.1-6.5.5-9.1z"/>',
-    2,
-    filled: false,
-    tone: '<path d="M12 3c.6 3.2 5 5.4 5 10.5a5 5 0 0 1-10 0c0-2.2 1.1-3.8 2.3-4.8.1 2 1 3.2 2.2 3.4-.9-3.3.1-6.5.5-9.1z"/>',
+    '<path d="m16 6-.44.55c-.42.52-.98.75-1.54.75C13 7.3 12 6.52 12 5.3V2S4 6 4 13c0 4.42 3.58 8 8 8s8-3.58 8-8c0-2.96-1.61-5.62-4-7zm-4 13c-1.1 0-2-.87-2-1.94 0-.51.2-.99.58-1.36L12 14.3l1.43 1.4c.37.37.57.85.57 1.36 0 1.07-.9 1.94-2 1.94zm3.96-1.5c.04-.36.22-1.89-1.13-3.22L12 11.5l-2.83 2.78C7.81 15.62 8 17.16 8.04 17.5A5.982 5.982 0 0 1 6 13c0-3.16 2.13-5.65 4.03-7.25a4.024 4.024 0 0 0 3.99 3.55c.78 0 1.54-.23 2.18-.66A6.175 6.175 0 0 1 18 13c0 1.79-.79 3.4-2.04 4.5z"/>',
+    0,
+    filled: true,
+    tone: '<path d="M16.2 8.65c-.64.42-1.4.65-2.18.65-2.06 0-3.77-1.55-3.99-3.55C8.13 7.35 6 9.84 6 13c0 1.79.79 3.4 2.04 4.5-.04-.34-.23-1.88 1.13-3.22L12 11.5l2.83 2.78c1.35 1.33 1.17 2.86 1.13 3.21v.01A5.982 5.982 0 0 0 18 13c0-1.65-.66-3.22-1.8-4.35z"/><path d="m12 14.31-1.42 1.4c-.38.36-.58.84-.58 1.35 0 1.07.9 1.94 2 1.94s2-.87 2-1.94c0-.51-.2-.99-.57-1.36L12 14.31z"/>',
   );
-  static const bolt = VIconData('<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>', 2, filled: false, tone: '<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>');
+  // Material Icons, two tone bolt.
+  static const bolt = VIconData(
+    '<path d="M11 21h-1l1-7H7.5c-.88 0-.33-.75-.31-.78C8.48 10.94 10.42 7.54 13.01 3h1l-1 7h3.51c.4 0 .62.19.4.66C12.97 17.55 11 21 11 21z"/>',
+    0,
+    filled: true,
+  );
+  // Material Icons, two tone track_changes.
   static const target = VIconData(
-    '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>',
-    2,
-    filled: false,
-    tone: '<circle cx="12" cy="12" r="9"/>',
+    '<path d="m19.07 4.93-1.41 1.41A8.014 8.014 0 0 1 20 12c0 4.42-3.58 8-8 8s-8-3.58-8-8c0-4.08 3.05-7.44 7-7.93v2.02C8.16 6.57 6 9.03 6 12c0 3.31 2.69 6 6 6s6-2.69 6-6c0-1.66-.67-3.16-1.76-4.24l-1.41 1.41C15.55 9.9 16 10.9 16 12c0 2.21-1.79 4-4 4s-4-1.79-4-4c0-1.86 1.28-3.41 3-3.86v2.14c-.6.35-1 .98-1 1.72 0 1.1.9 2 2 2s2-.9 2-2c0-.74-.4-1.38-1-1.72V2h-1C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10c0-2.76-1.12-5.26-2.93-7.07z"/>',
+    0,
+    filled: true,
   );
+  // Material Icons, two tone waving_hand.
   static const wave = VIconData(
-    '<path d="M8 13V6.5a1.5 1.5 0 0 1 3 0V11M11 11V5a1.5 1.5 0 0 1 3 0v6M14 11V6.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-.4a6 6 0 0 1-4.8-2.4l-2.2-2.9a1.5 1.5 0 0 1 2.3-1.9L8 16"/>',
-    2,
-    filled: false,
-    tone: '<path d="M8 13V6.5h9V14a7 7 0 0 1-7 7h-.4a6 6 0 0 1-4.8-2.4l-2.2-2.9 3.4-1.7z"/>',
+    '<path d="M7.03 4.95 3.49 8.49c-3.32 3.32-3.32 8.7 0 12.02s8.7 3.32 12.02 0l6.01-6.01a2.517 2.517 0 0 0-.39-3.86l.39-.39c.97-.97.97-2.56 0-3.54-.16-.16-.35-.3-.54-.41a2.497 2.497 0 0 0-3.72-3.05 2.517 2.517 0 0 0-3.88-.42l-2.51 2.51a2.493 2.493 0 0 0-3.84-.39zm1.41 1.42c.2-.2.51-.2.71 0 .2.2.2.51 0 .71l-3.18 3.18a3 3 0 0 1 0 4.24l1.41 1.41a5.004 5.004 0 0 0 1.12-5.36l6.3-6.3c.2-.2.51-.2.71 0s.2.51 0 .71l-4.6 4.6 1.41 1.41 6.01-6.01c.2-.2.51-.2.71 0 .2.2.2.51 0 .71l-6.01 6.01 1.41 1.41 4.95-4.95c.2-.2.51-.2.71 0 .2.2.2.51 0 .71l-5.66 5.66 1.41 1.41 3.54-3.54c.2-.2.51-.2.71 0 .2.2.2.51 0 .71l-6 6.01c-2.54 2.54-6.65 2.54-9.19 0s-2.54-6.65 0-9.19l3.53-3.54zM23 17c0 3.31-2.69 6-6 6v-1.5c2.48 0 4.5-2.02 4.5-4.5H23zM1 7c0-3.31 2.69-6 6-6v1.5C4.52 2.5 2.5 4.52 2.5 7H1z"/>',
+    0,
+    filled: true,
+    tone: '<path d="M8.44 6.37c.2-.2.51-.2.71 0 .2.2.2.51 0 .71l-3.18 3.18a3 3 0 0 1 0 4.24l1.41 1.41a5.004 5.004 0 0 0 1.12-5.36l6.3-6.3c.2-.2.51-.2.71 0s.2.51 0 .71l-4.6 4.6 1.41 1.41 6.01-6.01c.2-.2.51-.2.71 0 .2.2.2.51 0 .71l-6.01 6.01 1.41 1.41 4.95-4.95c.2-.2.51-.2.71 0 .2.2.2.51 0 .71l-5.66 5.66 1.41 1.41 3.54-3.54c.2-.2.51-.2.71 0 .2.2.2.51 0 .71l-6 6.01c-2.54 2.54-6.65 2.54-9.19 0s-2.54-6.65 0-9.19l3.53-3.54z"/>',
   );
-  // The vibes (Wanna Chat ... Deep Talks; see vibe_icon.dart), drawn in the same style.
+  // Material Icons, two tone dark_mode.
   static const moon = VIconData(
-    '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
-    2,
-    filled: false,
-    tone: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+    '<path d="M9.37 5.51A7.35 7.35 0 0 0 9.1 7.5c0 4.08 3.32 7.4 7.4 7.4.68 0 1.35-.09 1.99-.27A7.014 7.014 0 0 1 12 19c-3.86 0-7-3.14-7-7 0-2.93 1.81-5.45 4.37-6.49zM12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/>',
+    0,
+    filled: true,
+    tone: '<path d="M9.37 5.51A7.35 7.35 0 0 0 9.1 7.5c0 4.08 3.32 7.4 7.4 7.4.68 0 1.35-.09 1.99-.27A7.014 7.014 0 0 1 12 19c-3.86 0-7-3.14-7-7 0-2.93 1.81-5.45 4.37-6.49z"/>',
   );
+  // Material Icons, two tone thunderstorm.
   static const rain = VIconData(
-    '<path d="M7 15h10a4 4 0 0 0 .6-8A6 6 0 0 0 6.3 8.6 3.3 3.3 0 0 0 7 15z"/><path d="m8.5 18-1 2.5M12.5 18l-1 2.5M16.5 18l-1 2.5"/>',
-    2,
-    filled: false,
-    tone: '<path d="M7 15h10a4 4 0 0 0 .6-8A6 6 0 0 0 6.3 8.6 3.3 3.3 0 0 0 7 15z"/>',
+    '<path d="M17.92 7.02C17.45 4.18 14.97 2 12 2 9.82 2 7.83 3.18 6.78 5.06 4.09 5.41 2 7.74 2 10.5 2 13.53 4.47 16 7.5 16h10c2.48 0 4.5-2.02 4.5-4.5a4.5 4.5 0 0 0-4.08-4.48zM17.5 14h-10C5.57 14 4 12.43 4 10.5a3.51 3.51 0 0 1 3.04-3.46l.99-.13.49-.87A3.998 3.998 0 0 1 12 4c1.94 0 3.63 1.44 3.95 3.35l.25 1.52 1.54.14c1.27.12 2.26 1.21 2.26 2.49a2.5 2.5 0 0 1-2.5 2.5zm-2.7 3-2.9 3.32 2 1L11.55 24h2.65l2.9-3.32-2-1L17.45 17zm-6 0-2.9 3.32 2 1L5.55 24H8.2l2.9-3.32-2-1L11.45 17z"/>',
+    0,
+    filled: true,
+    tone: '<path d="m17.73 9.01-1.53-.14-.25-1.52C15.63 5.44 13.94 4 12 4c-1.44 0-2.77.78-3.48 2.04l-.49.87-.99.13A3.51 3.51 0 0 0 4 10.5C4 12.43 5.57 14 7.5 14h10a2.5 2.5 0 0 0 2.5-2.5c0-1.28-.99-2.37-2.27-2.49z"/>',
   );
+  // Material Icons, two tone bedtime.
   static const sleepy = VIconData(
-    '<circle cx="11" cy="13" r="8"/><path d="M7.5 12c.7.6 1.6.6 2.3 0M12.2 12c.7.6 1.6.6 2.3 0"/><circle cx="11" cy="16.3" r="1.2"/><path d="M17 3h4l-4 4h4"/>',
-    2,
-    filled: false,
-    tone: '<circle cx="11" cy="13" r="8"/>',
+    '<path d="M12.34 2.02c-.12 0-.23-.01-.35-.01C6.4 2.01 2 6.54 2 12c0 5.52 4.48 10 10 10 3.71 0 6.93-2.02 8.66-5.02-7.51-.25-12.09-8.43-8.32-14.96zM12 20c-4.41 0-8-3.59-8-8 0-3.45 2.2-6.4 5.27-7.51-1.63 7.54 3.75 12.41 7.66 13.8A7.993 7.993 0 0 1 12 20z"/>',
+    0,
+    filled: true,
+    tone: '<path d="M9.27 4.49A7.997 7.997 0 0 0 4 12c0 4.41 3.59 8 8 8 1.81 0 3.54-.62 4.93-1.71-3.91-1.39-9.29-6.26-7.66-13.8z"/>',
   );
+  // Material Icons, two tone psychology.
   static const thought = VIconData(
-    '<path d="M8 17a5 5 0 0 1-.6-10A6 6 0 0 1 18.5 8a4.5 4.5 0 0 1-1 9z"/><circle cx="6" cy="20.5" r="1"/><path d="M12.6 12.4a1 1 0 1 1 1-1.3 2 2 0 1 1-2.5 2.3"/>',
-    2,
-    filled: false,
-    tone: '<path d="M8 17a5 5 0 0 1-.6-10A6 6 0 0 1 18.5 8a4.5 4.5 0 0 1-1 9z"/>',
+    '<path d="m15.82 7.22-1 .4c-.21-.16-.43-.29-.67-.39L14 6.17c-.02-.1-.1-.17-.2-.17h-1.6c-.1 0-.18.07-.19.17l-.15 1.06c-.24.1-.47.23-.67.39l-1-.4c-.09-.03-.2 0-.24.09l-.8 1.38a.2.2 0 0 0 .05.26l.85.66c-.03.12-.05.26-.05.39s.01.26.03.39l-.84.66a.19.19 0 0 0-.05.25l.8 1.39c.05.09.15.12.25.09l.99-.4c.21.16.43.29.68.39l.14 1.06c.02.1.1.17.2.17h1.6c.1 0 .18-.07.2-.17l.15-1.06c.24-.1.47-.23.67-.39l.99.4c.09.04.2 0 .24-.09l.8-1.39c.05-.09.03-.19-.05-.25l-.83-.66a2.561 2.561 0 0 0 0-.78l.85-.66a.2.2 0 0 0 .05-.26l-.8-1.38c-.05-.09-.16-.12-.25-.09zM13 11.43a1.43 1.43 0 1 1 0-2.86 1.43 1.43 0 0 1 0 2.86z"/><path d="M19.94 9.06c-.43-3.27-3.23-5.86-6.53-6.05C13.27 3 13.14 3 13 3 9.47 3 6.57 5.61 6.08 9l-1.93 3.48c-.41.66.07 1.52.85 1.52h1v2c0 1.1.9 2 2 2h1v3h7v-4.68a7.016 7.016 0 0 0 3.94-7.26zm-5.05 5.57-.89.42V19h-3v-3H8v-4H6.7l1.33-2.33C8.21 7.06 10.35 5 13 5c2.76 0 5 2.24 5 5 0 2.09-1.29 3.88-3.11 4.63z"/>',
+    0,
+    filled: true,
+    tone: '<path d="M13 5c-2.65 0-4.79 2.06-4.97 4.67L6.7 12H8v4h3v3h3v-3.95l.89-.43A4.991 4.991 0 0 0 18 10c0-2.76-2.24-5-5-5zm3.82 3.95-.85.66c.02.12.03.25.03.39 0 .13-.01.26-.02.39l.83.66c.08.06.1.16.05.25l-.8 1.39c-.05.09-.16.12-.24.09l-.99-.4c-.21.16-.43.29-.67.39L14 13.83c-.01.1-.1.17-.2.17h-1.6c-.1 0-.18-.07-.2-.17l-.15-1.06c-.25-.1-.47-.23-.68-.39l-.99.4c-.09.03-.2 0-.25-.09l-.8-1.39a.19.19 0 0 1 .05-.25l.84-.66c-.01-.13-.02-.26-.02-.39s.02-.27.04-.39l-.85-.66c-.08-.06-.1-.16-.05-.26l.8-1.38c.05-.09.15-.12.24-.09l1 .4c.2-.15.43-.29.67-.39L12 6.17c.02-.1.1-.17.2-.17h1.6c.1 0 .18.07.2.17l.15 1.06c.24.1.46.23.67.39l1-.4c.09-.03.2 0 .24.09l.8 1.38c.05.09.03.2-.04.26z"/>',
   );
-  static const pushpin = VIconData('<path d="M9 3h6M10 3v6l-3 4h10l-3-4V3M12 13v8"/>', 2, filled: false);
+  // Vibra's own icon (ic_pin.svg).
+  static const pushpin = VIconData.raw(
+    r'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><path d="M318.72 660.053333a32 32 0 1 1 45.226667 45.226667l-213.333334 213.333333a32 32 0 1 1-45.226666-45.226666l213.333333-213.333334z" fill="#2A353D" /><path d="M661.248 102.229333c16.64-5.973333 31.573333-7.552 47.530667-5.12 14.08 2.090667 28.245333 7.338667 41.813333 12.202667a272.170667 272.170667 0 0 1 164.096 164.138667c4.864 13.525333 10.112 27.733333 12.245333 41.813333 2.389333 15.872 0.810667 30.848-5.162666 47.488-13.482667 37.546667-44.629333 53.205333-78.250667 71.936l-57.045333 31.829333c-22.528 12.586667-37.418667 20.906667-48 28.245334-10.325333 7.125333-13.226667 11.093333-14.464 13.482666-0.64 1.28-2.645333 7.381333-2.133334 27.008 0.512 18.602667 2.944 43.818667 6.4 79.744 5.546667 57.898667-4.010667 115.242667-37.418666 168.661334-5.888 9.386667-12.373333 19.968-20.693334 28.842666-9.344 9.941333-20.096 16.981333-34.005333 22.613334-14.08 5.717333-26.965333 8.106667-40.874667 7.466666-12.330667-0.554667-24.874667-3.541333-36.650666-6.229333-86.784-19.669333-169.6-69.973333-235.306667-135.68-65.664-65.706667-115.968-148.522667-135.68-235.306667-2.688-11.733333-5.674667-24.32-6.229333-36.693333-0.597333-13.824 1.706667-26.709333 7.466666-40.832 5.632-13.866667 12.672-24.661333 22.656-34.005333 8.874667-8.32 19.498667-14.805333 28.842667-20.650667 52.693333-32.938667 109.568-43.093333 166.997333-37.973333 36.693333 3.242667 62.549333 5.546667 81.578667 5.930666 9.386667 0.170667 16.085333-0.128 20.906667-0.768a37.376 37.376 0 0 0 5.12-0.938666 7.466667 7.466667 0 0 0 1.493333-0.554667c2.304-1.194667 6.272-4.138667 13.44-14.506667 7.338667-10.666667 15.701333-25.6 28.288-48.128l31.104-55.765333c18.773333-33.578667 34.389333-64.725333 71.936-78.250667z m38.016 58.154667a30.378667 30.378667 0 0 0-16.384 2.090667c-10.624 3.84-15.488 9.386667-37.717333 49.194666l-31.061334 55.765334c-11.946667 21.418667-22.016 39.552-31.445333 53.290666-9.642667 13.952-20.821333 26.709333-36.608 34.944-16.938667 8.832-37.930667 9.813333-58.410667 9.386667-21.717333-0.426667-50.133333-2.944-85.888-6.101333-45.738667-4.053333-88.32 4.053333-127.488 28.501333-10.922667 6.826667-15.573333 9.898667-18.944 13.056a28.586667 28.586667 0 0 0-7.125333 11.349333 30.293333 30.293333 0 0 0-2.816 13.994667c0.256 5.418667 1.621333 11.818667 4.693333 25.344 16.554667 72.96 59.733333 145.450667 118.528 204.202667 58.752 58.794667 131.285333 101.973333 204.202667 118.570666 13.482667 3.072 19.925333 4.394667 25.344 4.650667a30.378667 30.378667 0 0 0 13.994667-2.773333 28.544 28.544 0 0 0 11.392-7.125334c3.157333-3.413333 6.229333-8.021333 13.056-18.986666 24.746667-39.552 32.426667-82.346667 27.946666-128.597334-3.328-34.944-6.016-62.805333-6.613333-84.181333-0.512-20.266667 0.426667-41.045333 9.216-58.026667 8.192-15.914667 20.949333-27.178667 34.986667-36.864 13.696-9.472 31.786667-19.498667 53.162666-31.445333l57.045334-31.786667c39.850667-22.186667 45.397333-27.093333 49.237333-37.717333a30.336 30.336 0 0 0 2.048-16.384c-0.938667-6.4-3.498667-14.037333-9.088-29.482667a208.256 208.256 0 0 0-125.781333-125.738666c-15.445333-5.589333-23.04-8.192-29.482667-9.130667z" fill="#2A353D" /></svg>',
+  );
+  // Material Icons, two tone lightbulb.
   static const bulb = VIconData(
-    '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
-    2,
-    filled: false,
-    tone: '<path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
+    '<path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm-4-5h8v2H8zm4-15C7.86 2 4.5 5.36 4.5 9.5c0 3.82 2.66 5.86 3.77 6.5h7.46c1.11-.64 3.77-2.68 3.77-6.5C19.5 5.36 16.14 2 12 2zm3.15 12h-6.3c-.86-.61-2.35-2.03-2.35-4.5C6.5 6.47 8.97 4 12 4s5.5 2.47 5.5 5.5c0 2.47-1.49 3.89-2.35 4.5z"/>',
+    0,
+    filled: true,
+    tone: '<path d="M12 4a5.51 5.51 0 0 0-5.5 5.5c0 2.47 1.49 3.89 2.35 4.5h6.3c.86-.61 2.35-2.03 2.35-4.5C17.5 6.47 15.03 4 12 4z"/>',
   );
+  // Material Icons, two tone music_note.
   static const music = VIconData(
-    '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
-    2,
-    filled: false,
-    tone: '<circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
+    '<path d="m12 3 .01 10.55c-.59-.34-1.27-.55-2-.55a4.001 4.001 0 1 0 0 8c2.22 0 3.99-1.79 3.99-4V7h4V3h-6zm-1.99 16c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z"/>',
+    0,
+    filled: true,
+    tone: '<circle cx="10.01" cy="17" r="2"/>',
   );
+  // Material Icons, two tone flight.
   static const plane = VIconData(
-    '<path d="M21 15.5v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0v5l-8 5v2l8-2.5V18l-2.5 2v1.5L12 20.5l3.5 1V20L13 18v-5z"/>',
-    2,
-    filled: false,
-    tone: '<path d="M21 15.5v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0v5l-8 5v2l8-2.5V18l-2.5 2v1.5L12 20.5l3.5 1V20L13 18v-5z"/>',
+    '<path d="m10 19-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19z"/>',
+    0,
+    filled: true,
   );
+  // Material Icons, two tone campaign.
   static const megaphone = VIconData(
-    '<path d="M4 10v4h3l8 5V5l-8 5z"/><path d="M18.5 9a4 4 0 0 1 0 6M7 14l1.5 5.5"/>',
-    2,
-    filled: false,
-    tone: '<path d="M4 10v4h3l8 5V5l-8 5z"/>',
+    '<path d="M18 11v2h4v-2h-4zm-2 6.61c.96.71 2.21 1.65 3.2 2.39.4-.53.8-1.07 1.2-1.6-.99-.74-2.24-1.68-3.2-2.4-.4.54-.8 1.08-1.2 1.61zM20.4 5.6c-.4-.53-.8-1.07-1.2-1.6-.99.74-2.24 1.68-3.2 2.4.4.53.8 1.07 1.2 1.6.96-.72 2.21-1.65 3.2-2.4zM4 9c-1.1 0-2 .9-2 2v2c0 1.1.9 2 2 2h1v4h2v-4h1l5 3V6L8 9H4zm5.03 1.71L11 9.53v4.94l-1.97-1.18-.48-.29H4v-2h4.55l.48-.29zM15.5 12c0-1.33-.58-2.53-1.5-3.35v6.69c.92-.81 1.5-2.01 1.5-3.34z"/>',
+    0,
+    filled: true,
+    tone: '<path d="M9.03 10.71 11 9.53v4.94l-1.97-1.18-.48-.29H4v-2h4.55l.48-.29z"/>',
   );
+  // Material Icons, two tone volunteer_activism.
   static const hearts = VIconData(
-    '<path d="M10 17.5s-6-3.6-7.4-7.3C1.7 7.6 3.6 5 6.2 5c1.6 0 2.9 1 3.8 2.4"/><path d="M15 20s-5-3-6.2-6.3C8 11.4 9.6 9.2 11.8 9.2c1.3 0 2.4.8 3.2 2 .8-1.2 1.9-2 3.2-2 2.2 0 3.8 2.2 3 4.5C20 17 15 20 15 20z"/>',
-    2,
-    filled: false,
-    tone: '<path d="M15 20s-5-3-6.2-6.3C8 11.4 9.6 9.2 11.8 9.2c1.3 0 2.4.8 3.2 2 .8-1.2 1.9-2 3.2-2 2.2 0 3.8 2.2 3 4.5C20 17 15 20 15 20z"/>',
+    '<path d="M16 13c3.09-2.81 6-5.44 6-7.7C22 3.45 20.55 2 18.7 2c-1.04 0-2.05.49-2.7 1.25A3.617 3.617 0 0 0 13.3 2C11.45 2 10 3.45 10 5.3c0 2.26 2.91 4.89 6 7.7zm-2.7-9c.44 0 .89.21 1.18.55L16 6.34l1.52-1.79c.29-.34.74-.55 1.18-.55.74 0 1.3.56 1.3 1.3 0 1.12-2.04 3.17-4 4.99-1.96-1.82-4-3.88-4-4.99 0-.74.56-1.3 1.3-1.3zM19 16h-2c0-1.2-.75-2.28-1.87-2.7L8.97 11H1v11h6v-1.44l7 1.94 8-2.5v-1c0-1.66-1.34-3-3-3zM5 20H3v-7h2v7zm8.97.41L7 18.48V13h1.61l5.82 2.17c.34.13.57.46.57.83h-1.35c-.32 0-.64-.05-.95-.15l-2.38-.79-.63 1.9 2.38.79c.51.17 1.04.26 1.58.26H19c.39 0 .74.23.9.56l-5.93 1.84z"/>',
+    0,
+    filled: true,
+    tone: '<path d="M3 13h2v7H3zm13-2.71c1.96-1.82 4-3.88 4-4.99 0-.74-.56-1.3-1.3-1.3-.44 0-.89.21-1.18.55L16 6.34l-1.52-1.79A1.59 1.59 0 0 0 13.3 4c-.74 0-1.3.56-1.3 1.3 0 1.11 2.04 3.17 4 4.99zM19 18h-5.35c-.54 0-1.07-.09-1.58-.26l-2.38-.79.63-1.9 2.38.79c.31.1.63.15.95.15H15c0-.37-.23-.7-.57-.83L8.61 13H7v5.48l6.97 1.94 5.93-1.85A.999.999 0 0 0 19 18z"/>',
   );
+  // Material Icons, two tone female.
   static const female = VIconData(
-    '<circle cx="12" cy="9" r="5"/><path d="M12 14v7M9 18h6"/>',
-    2,
-    filled: false,
-    tone: '<circle cx="12" cy="9" r="5"/>',
+    '<path d="M17.5 9.5C17.5 6.46 15.04 4 12 4S6.5 6.46 6.5 9.5c0 2.7 1.94 4.93 4.5 5.4V17H9v2h2v2h2v-2h2v-2h-2v-2.1c2.56-.47 4.5-2.7 4.5-5.4zm-9 0C8.5 7.57 10.07 6 12 6s3.5 1.57 3.5 3.5S13.93 13 12 13s-3.5-1.57-3.5-3.5z"/>',
+    0,
+    filled: true,
   );
+  // Material Icons, two tone male.
   static const male = VIconData(
-    '<circle cx="10" cy="14" r="5"/><path d="M13.5 10.5 20 4M15 4h5v5"/>',
-    2,
-    filled: false,
-    tone: '<circle cx="10" cy="14" r="5"/>',
+    '<path d="M9.5 11c1.93 0 3.5 1.57 3.5 3.5S11.43 18 9.5 18 6 16.43 6 14.5 7.57 11 9.5 11zm0-2C6.46 9 4 11.46 4 14.5S6.46 20 9.5 20s5.5-2.46 5.5-5.5c0-1.16-.36-2.23-.97-3.12L18 7.42V10h2V4h-6v2h2.58l-3.97 3.97C11.73 9.36 10.66 9 9.5 9z"/>',
+    0,
+    filled: true,
   );
+  // Material Icons, two tone transgender.
   static const transgender = VIconData(
-    '<circle cx="12" cy="12" r="4"/><path d="m15 9 5-5M16 4h4v4M12 16v5M9.5 19h5M9 9 4 4M4 8V4h4M5.5 8.5 8.5 5.5"/>',
-    2,
-    filled: false,
-    tone: '<circle cx="12" cy="12" r="4"/>',
+    '<path d="M12 8c1.93 0 3.5 1.57 3.5 3.5S13.93 15 12 15s-3.5-1.57-3.5-3.5S10.07 8 12 8zm4.53.38 3.97-3.96V7h2V1h-6v2h2.58l-3.97 3.97C14.23 6.36 13.16 6 12 6s-2.23.36-3.11.97l-.65-.65 1.41-1.41-1.41-1.42L6.82 4.9 4.92 3H7.5V1h-6v6h2V4.42l1.91 1.9-1.42 1.42L5.4 9.15l1.41-1.41.65.65c-.6.88-.96 1.95-.96 3.11a5.5 5.5 0 0 0 4.5 5.41V19H9v2h2v2h2v-2h2v-2h-2v-2.09a5.5 5.5 0 0 0 3.53-8.53z"/>',
+    0,
+    filled: true,
   );
 }
 
@@ -481,13 +576,13 @@ class VIcon extends StatelessWidget {
   final Color? toneColor;
   final double toneOpacity;
 
-  /// How strong the soft layer is when it uses the icon's own colour.
-  static const defaultToneOpacity = 0.22;
+  /// How strong the soft layer is when it uses the icon's own colour (Material Two Tone's 30%).
+  static const defaultToneOpacity = 0.3;
 
   @override
   Widget build(BuildContext context) {
     final c = color ?? IconTheme.of(context).color ?? DefaultTextStyle.of(context).style.color ?? const Color(0xFF1A1530);
-    if (icon.tone != null && !icon.filled) {
+    if (icon.tone != null) {
       final tone = toneColor ?? c.withValues(alpha: c.a * toneOpacity);
       return SvgPicture.string(
         icon.duotone(c, tone, strokeWidth),

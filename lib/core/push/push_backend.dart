@@ -15,13 +15,12 @@ class PushMessage {
   /// The app screen to open when tapped (data.route).
   String? get route => data['route'];
 
-  static PushMessage fromRemote(RemoteMessage m) =>
-      PushMessage(
-        // AN-03: message pushes the app draws itself arrive as data (title and body inside).
-        title: m.notification?.title ?? m.data['title']?.toString(),
-        body: m.notification?.body ?? m.data['body']?.toString(),
-        data: {for (final e in m.data.entries) e.key: '${e.value}'},
-      );
+  static PushMessage fromRemote(RemoteMessage m) => PushMessage(
+    // AN-03: message pushes the app draws itself arrive as data (title and body inside).
+    title: m.notification?.title ?? m.data['title']?.toString(),
+    body: m.notification?.body ?? m.data['body']?.toString(),
+    data: {for (final e in m.data.entries) e.key: '${e.value}'},
+  );
 }
 
 abstract interface class PushBackend {

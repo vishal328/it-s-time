@@ -3,6 +3,8 @@
 // S09. Each tab opens from Drift at once, refreshes when shown and on pull, and loads the next page
 // near the end. Challenges running now (E-06) are pinned above the composer: the first pinned one as a
 // banner, all of them as #chips; each opens its hashtag. The bell comes with E-10.
+import '../../../core/auth/session.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -21,10 +23,14 @@ import '../../../core/ui/vibra_loader.dart';
 import '../../profile/presentation/my_avatar.dart';
 import '../data/posts_controller.dart';
 import '../../notifications/notifications_screen.dart';
+import 'explore_search_screen.dart';
 import 'post_card.dart';
+import '../../../core/ui/icon_text.dart';
+import '../../../core/ui/vibra_round_button.dart';
 import '../../home/live_sync.dart';
 import '../../announcements/announcements.dart';
-import '../../../core/api/generated/vibra_api.dart' show MeAnnouncementsItemSlot;
+import '../../../core/api/generated/vibra_api.dart' show ActiveChallengesItemsItem, HashtagCount, MeAnnouncementsItemSlot;
+import '../../../core/ui/entrance.dart';
 
 const createPostRoute = '/explore/new';
 const savedRoute = '/saved';
@@ -32,7 +38,11 @@ const savedRoute = '/saved';
 /// The Explore segment on screen (For You, Following, Latest); kept while Home is up.
 class ExploreTab extends Notifier<FeedTab> {
   @override
-  FeedTab build() => FeedTab.forYou;
+  FeedTab build() {
+    // Scoped to the signed-in person: another account on this phone starts from its own data.
+    ref.watch(currentUserIdProvider);
+    return FeedTab.forYou;
+  }
 
   void select(FeedTab t) => state = t;
 }
@@ -88,7 +98,11 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
       empty = const EmptyState('feed-none', key: Key('feed-empty'));
     } else {
       posts = [
-        for (final p in s.items) PostCard(key: ValueKey('card-${p.id}'), post: p),
+        for (final (i, p) in s.items.indexed)
+          Entrance(
+            index: i,
+            child: PostCard(key: ValueKey('card-${p.id}'), post: p),
+          ),
         if (s.loadingMore)
           const Padding(
             padding: EdgeInsets.all(16),
@@ -108,6 +122,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
           body: RefreshIndicator(
             onRefresh: () {
               ref.invalidate(challengesProvider);
+              ref.invalidate(trendingHashtagsProvider);
               return ref.read(postListProvider(source).notifier).refresh();
             },
             child: NotificationListener<ScrollNotification>(
@@ -115,75 +130,86 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                 if (n.metrics.extentAfter < 800) ref.read(postListProvider(source).notifier).loadMore();
                 return false;
               },
-              child: VibraScrollList(
-                key: const Key('explore-list'),
-                bottom: 110,
-                empty: empty,
-                children: [
-                  // .top (with the bell, S-05)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(context.t('explore.subtitle'), style: VibraType.bodySmall.copyWith(color: c.muted)),
-                              Text(context.t('explore.title'), style: VibraType.titleLarge.copyWith(color: c.ink)),
-                            ],
-                          ),
-                        ),
-                        const BellButton(),
-                      ],
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: VibraSegment<FeedTab>(
-                      key: const Key('feed-tabs'),
-                      options: [
-                        (FeedTab.forYou, context.t('explore.forYou')),
-                        (FeedTab.following, context.t('explore.following')),
-                        (FeedTab.latest, context.t('explore.latest')),
-                      ],
-                      selected: tab,
-                      onChanged: (t) {
-                        ref.read(exploreTabProvider.notifier).select(t);
-                        // A segment loaded earlier refreshes when shown again.
-                        ref.read(liveSyncProvider).posts(FeedSource(t));
-                      },
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  const _Challenges(),
-                  // .composer-card
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                    child: VibraCard(
-                      key: const Key('composer-card'),
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                      onTap: () => context.push(createPostRoute),
+              child: EntranceGroup(
+                resetOn: (source, s == null),
+                child: VibraScrollList(
+                  key: const Key('explore-list'),
+                  bottom: 110,
+                  empty: empty,
+                  children: [
+                    // .top (with the bell, S-05)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
                       child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          const MyAvatar(size: 40),
-                          const SizedBox(width: 12),
                           Expanded(
-                            child: Text(
-                              context.t('explore.whatsOnYourMind'),
-                              style: VibraType.body.copyWith(color: c.muted, fontWeight: FontWeight.w600),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(context.t('explore.subtitle'), style: VibraType.bodySmall.copyWith(color: c.muted)),
+                                Text(context.t('explore.title'), style: VibraType.titleLarge.copyWith(color: c.ink)),
+                              ],
                             ),
                           ),
-                          VIcon(VIcons.image, size: 22, color: c.primary),
+                          VibraRoundButton(
+                            key: const Key('explore-search'),
+                            icon: VIcons.search,
+                            label: context.t('explore.search'),
+                            onTap: () => context.push(exploreSearchRoute),
+                          ),
+                          const SizedBox(width: 10),
+                          const BellButton(),
                         ],
                       ),
                     ),
-                  ),
-                  // H-06: the Explore banner slot.
-                  const AnnouncementBanner(MeAnnouncementsItemSlot.explore),
-                  ...posts,
-                ],
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: VibraSegment<FeedTab>(
+                        key: const Key('feed-tabs'),
+                        options: [
+                          (FeedTab.forYou, context.t('explore.forYou')),
+                          (FeedTab.following, context.t('explore.following')),
+                          (FeedTab.latest, context.t('explore.latest')),
+                        ],
+                        selected: tab,
+                        onChanged: (t) {
+                          ref.read(exploreTabProvider.notifier).select(t);
+                          // A segment loaded earlier refreshes when shown again.
+                          ref.read(liveSyncProvider).posts(FeedSource(t));
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    const _Challenges(),
+                    const _TrendingTags(),
+                    // .composer-card
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                      child: VibraCard(
+                        key: const Key('composer-card'),
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                        onTap: () => context.push(createPostRoute),
+                        child: Row(
+                          children: [
+                            const MyAvatar(size: 40),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                context.t('explore.whatsOnYourMind'),
+                                style: VibraType.body.copyWith(color: c.muted, fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                            VIcon(VIcons.image, size: 22, color: c.primary),
+                          ],
+                        ),
+                      ),
+                    ),
+                    // H-06: the Explore banner slot.
+                    const AnnouncementBanner(MeAnnouncementsItemSlot.explore),
+                    ...posts,
+                  ],
+                ),
               ),
             ),
           ),
@@ -209,6 +235,35 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The hashtags most people post with lately, as #chips (a running challenge's tag is shown above).
+class _TrendingTags extends ConsumerWidget {
+  const _TrendingTags();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    final challenges = {for (final ch in ref.watch(challengesProvider).value ?? const <ActiveChallengesItemsItem>[]) ch.tag};
+    final items = [
+      for (final t in ref.watch(trendingHashtagsProvider).value ?? const <HashtagCount>[])
+        if (!challenges.contains(t.tag)) t,
+    ];
+    if (items.isEmpty) return const SizedBox.shrink();
+    return VibraChipRow(
+      key: const Key('trending-tags'),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(right: 2),
+          child: Center(
+            child: IconText(VIcons.flame, context.t('explore.trending'), style: VibraType.label.copyWith(color: c.muted)),
+          ),
+        ),
+        for (final t in items) VibraChip(key: Key('trending-${t.tag}'), label: '#${t.tag}', onTap: () => context.push(hashtagRoute(t.tag))),
+      ],
     );
   }
 }

@@ -10,6 +10,8 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.view.View
+import android.view.ViewTreeObserver
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -23,10 +25,38 @@ import kotlin.math.roundToInt
 class MainActivity : FlutterActivity() {
     private val worker = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
+    private val photos by lazy { PhotoActions(this, worker, main) }
+
+    /** True once the Flutter launch intro shows its first frame (the splash's twin), or after a safety timeout. */
+    @Volatile private var introShown = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        holdSplashForIntro()
         createChannels()
+    }
+
+    /** Android 12+ keeps its splash until the launch intro (lib/core/ui/launch_intro.dart) has drawn the same
+     *  "v." underneath, then removes it at once (no fade), so the intro's morph is seen from its start. */
+    private fun holdSplashForIntro() {
+        if (Build.VERSION.SDK_INT < 31) return
+        splashScreen.setOnExitAnimationListener { view -> view.remove() }
+        val content = findViewById<View>(android.R.id.content)
+        content.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
+            override fun onPreDraw(): Boolean {
+                if (!introShown) return false
+                content.viewTreeObserver.removeOnPreDrawListener(this)
+                return true
+            }
+        })
+        // Never stuck on the splash: go on after 2 s whatever happens.
+        main.postDelayed({ showIntro(content) }, 2000)
+    }
+
+    private fun showIntro(content: View) {
+        if (introShown) return
+        introShown = true
+        content.invalidate()
     }
 
     override fun onStart() {
@@ -58,8 +88,19 @@ class MainActivity : FlutterActivity() {
         )
     }
 
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        photos.onPermissionResult(requestCode, grantResults)
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        // vibra/splash: the launch intro's first frame is up; the native splash can go.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "vibra/splash").setMethodCallHandler { call, result ->
+            if (call.method != "introShown") return@setMethodCallHandler result.notImplemented()
+            showIntro(findViewById(android.R.id.content))
+            result.success(null)
+        }
         // vibra/device: the phone's IANA time zone (e.g. Asia/Kolkata) for local-time pushes.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "vibra/device").setMethodCallHandler { call, result ->
             if (call.method == "timezone") result.success(TimeZone.getDefault().id) else result.notImplemented()
@@ -98,15 +139,26 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
-        // vibra/image: resize a photo and encode it as WebP under a size limit (lib/core/media).
+        // vibra/photo: save a chat photo to the gallery, or share it (lib/core/media/photo_actions.dart).
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "vibra/photo").setMethodCallHandler { call, result ->
+            val path = call.argument<String>("path") ?: return@setMethodCallHandler result.error("FAILED", "no path", null)
+            val mime = call.argument<String>("mime") ?: "image/webp"
+            when (call.method) {
+                "save" -> photos.save(path, mime, result)
+                "share" -> photos.share(path, mime, result)
+                else -> result.notImplemented()
+            }
+        }
+        // vibra/image: resize a photo and encode it (WebP or JPEG) under a size limit (lib/core/media).
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "vibra/image").setMethodCallHandler { call, result ->
-            if (call.method != "encodeWebp") return@setMethodCallHandler result.notImplemented()
+            if (call.method != "encode") return@setMethodCallHandler result.notImplemented()
             val path = call.argument<String>("path")!!
             val maxSide = call.argument<Int>("maxSide")!!
             val maxBytes = call.argument<Int>("maxBytes")!!
+            val jpeg = call.argument<String>("format") == "jpeg"
             worker.execute {
                 try {
-                    val encoded = WebpEncoder.encode(path, maxSide, maxBytes)
+                    val encoded = WebpEncoder.encode(path, maxSide, maxBytes, jpeg)
                     main.post { result.success(encoded) }
                 } catch (e: WebpEncoder.Failure) {
                     main.post { result.error(e.code, e.message, null) }
@@ -118,14 +170,14 @@ class MainActivity : FlutterActivity() {
     }
 }
 
-/** Decodes (downsampled, EXIF-rotated), scales the longest side to maxSide, and lowers WebP quality
- *  (then the size) until the file fits in maxBytes. */
+/** Decodes (downsampled, EXIF-rotated), scales the longest side to maxSide, and lowers WebP (or JPEG)
+ *  quality (then the size) until the file fits in maxBytes. */
 object WebpEncoder {
     class Failure(val code: String, message: String) : Exception(message)
 
     private val qualities = listOf(85, 75, 65, 55, 45, 35)
 
-    fun encode(path: String, maxSide: Int, maxBytes: Int): Map<String, Any> {
+    fun encode(path: String, maxSide: Int, maxBytes: Int, jpeg: Boolean = false): Map<String, Any> {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(path, bounds)
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw Failure("NOT_AN_IMAGE", "Not an image")
@@ -136,7 +188,7 @@ object WebpEncoder {
             ?: throw Failure("NOT_AN_IMAGE", "Could not decode the image")
         val upright = rotateUpright(decoded, path)
 
-        val format = if (Build.VERSION.SDK_INT >= 30) Bitmap.CompressFormat.WEBP_LOSSY else @Suppress("DEPRECATION") Bitmap.CompressFormat.WEBP
+        val format = if (jpeg) Bitmap.CompressFormat.JPEG else if (Build.VERSION.SDK_INT >= 30) Bitmap.CompressFormat.WEBP_LOSSY else @Suppress("DEPRECATION") Bitmap.CompressFormat.WEBP
         var side = maxSide
         while (side >= 320) {
             val scale = min(1f, side.toFloat() / max(upright.width, upright.height))

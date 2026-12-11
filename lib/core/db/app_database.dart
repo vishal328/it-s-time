@@ -45,6 +45,20 @@ class CachedChats extends Table {
   Set<Column> get primaryKey => {owner, id};
 }
 
+/// A conversation's header and paging (the API's ChatDetail as JSON), so an opened chat shows at once,
+/// before the server answers. [olderCursor] null with [reachedStart]: the first message is loaded.
+@DataClassName('CachedChatDetailRow')
+class CachedChatDetails extends Table {
+  TextColumn get owner => text()();
+  TextColumn get id => text()();
+  TextColumn get json => text()();
+  TextColumn get olderCursor => text().nullable()();
+  BoolColumn get reachedStart => boolean().withDefault(const Constant(false))();
+
+  @override
+  Set<Column> get primaryKey => {owner, id};
+}
+
 /// One message of a conversation (the API's ChatMessage as JSON). [seq] is the server's ID (ordering).
 @DataClassName('CachedMessageRow')
 class CachedMessages extends Table {
@@ -98,12 +112,12 @@ class AnalyticsQueue extends Table {
   DateTimeColumn get at => dateTime()();
 }
 
-@DriftDatabase(tables: [ConfigCache, AppSettings, CachedChats, CachedMessages, Outbox, AnalyticsQueue])
+@DriftDatabase(tables: [ConfigCache, AppSettings, CachedChats, CachedMessages, Outbox, AnalyticsQueue, CachedChatDetails])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'vibra'));
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -126,6 +140,7 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(outbox, outbox.waveformJson);
       }
       if (from < 7) await m.createTable(analyticsQueue);
+      if (from < 8) await m.createTable(cachedChatDetails);
     },
   );
 
@@ -144,7 +159,21 @@ class AppDatabase extends _$AppDatabase {
 
   Future<void> upsertChats(List<CachedChatsCompanion> rows) => batch((b) => b.insertAllOnConflictUpdate(cachedChats, rows));
 
-  Future<void> deleteChat(String owner, String id) => (delete(cachedChats)..where((c) => c.owner.equals(owner) & c.id.equals(id))).go();
+  Future<void> deleteChat(String owner, String id) => transaction(() async {
+    await (delete(cachedChats)..where((c) => c.owner.equals(owner) & c.id.equals(id))).go();
+    await (delete(cachedChatDetails)..where((c) => c.owner.equals(owner) & c.id.equals(id))).go();
+    // Deleting clears your history on the server: the saved copy goes too.
+    await (delete(cachedMessages)..where((m) => m.owner.equals(owner) & m.chatId.equals(id))).go();
+  });
+
+  /// [owner]'s cached row of S11 for chat [id] (the header before the chat's own details are cached).
+  Future<CachedChatRow?> readChat(String owner, String id) =>
+      (select(cachedChats)..where((c) => c.owner.equals(owner) & c.id.equals(id))).getSingleOrNull();
+
+  Future<CachedChatDetailRow?> readChatDetail(String owner, String id) =>
+      (select(cachedChatDetails)..where((c) => c.owner.equals(owner) & c.id.equals(id))).getSingleOrNull();
+
+  Future<void> saveChatDetail(CachedChatDetailsCompanion row) => into(cachedChatDetails).insertOnConflictUpdate(row);
 
   /// The newest [limit] cached messages of [chatId], newest first.
   Future<List<CachedMessageRow>> readMessages(String owner, String chatId, {int limit = 50}) =>
@@ -174,6 +203,7 @@ class AppDatabase extends _$AppDatabase {
   Future<void> clearCaches() => transaction(() async {
     await delete(cachedChats).go();
     await delete(cachedMessages).go();
+    await delete(cachedChatDetails).go();
     await (delete(
       appSettings,
     )..where((s) => s.key.like('feed.%') | s.key.like('requests.%') | s.key.like('catalog.%') | s.key.like('cache.%'))).go();

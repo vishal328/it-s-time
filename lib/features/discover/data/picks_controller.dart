@@ -12,6 +12,8 @@ import '../../../core/providers.dart';
 class DailyPicksController extends AsyncNotifier<List<DiscoverPerson>> {
   @override
   Future<List<DiscoverPerson>> build() async {
+    // Scoped to the signed-in person: another account on this phone starts from its own data.
+    ref.watch(currentUserIdProvider);
     ref.watch(sessionProvider.select((s) => s.user?.id));
     try {
       return (await ref.read(apiProvider).discover.getDailyPicks()).data!.items;

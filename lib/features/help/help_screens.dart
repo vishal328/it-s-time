@@ -4,6 +4,9 @@
 // your tickets with their replies. Texts come from the server in the phone's language.
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+
+import '../../core/ui/empty_state.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -354,13 +357,8 @@ class _ContactScreenState extends ConsumerState<ContactScreen> with UiStateMixin
           const SizedBox(height: 16),
           VibraTextField(key: const Key('contact-subject'), controller: _subject, hint: context.t('help.subject'), maxLength: 120),
           const SizedBox(height: 12),
-          VibraTextField(
-            key: const Key('contact-body'),
-            controller: _body,
-            hint: context.t('help.message'),
-            maxLength: 4000,
-            keyboardType: TextInputType.multiline,
-          ),
+          // Room to explain: a multi-line box with a character count, not a one-line field.
+          VibraTextArea(key: const Key('contact-body'), controller: _body, hint: context.t('help.message'), maxLength: 4000),
           const SizedBox(height: 20),
           VibraButton(
             key: const Key('contact-send'),
@@ -388,8 +386,17 @@ class TicketsScreen extends ConsumerWidget {
         context,
         ref.watch(myTicketsProvider),
         (p) => p.items.isEmpty
-            ? Center(
-                child: Text(context.t('help.noTickets'), style: VibraType.body.copyWith(color: c.muted)),
+            ? EmptyState(
+                'notifications-none',
+                key: const Key('tickets-empty'),
+                textId: 'tickets-none',
+                action: VibraButton(
+                  key: const Key('tickets-contact'),
+                  label: context.t('help.contact'),
+                  variant: VibraButtonVariant.gradient,
+                  expand: false,
+                  onPressed: () => context.push(contactRoute),
+                ),
               )
             : ListView(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 30),

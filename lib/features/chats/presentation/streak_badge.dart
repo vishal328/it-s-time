@@ -26,10 +26,7 @@ class StreakBadge extends StatelessWidget {
             '$days',
             style: VibraType.micro.copyWith(color: AppColors.streakFlame, fontWeight: FontWeight.w800),
           ),
-          if (atRisk) ...[
-            const SizedBox(width: 2),
-            const VIcon(VIcons.clock, size: 11, color: AppColors.streakFlame),
-          ],
+          if (atRisk) ...[const SizedBox(width: 2), const VIcon(VIcons.clock, size: 11, color: AppColors.streakFlame)],
         ],
       ),
     );

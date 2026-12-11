@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/vibra_motion.dart';
 
 class MediaImageCache {
   MediaImageCache({required this.dir, required this.download});
@@ -94,6 +95,21 @@ class _MediaImageState extends ConsumerState<MediaImage> {
               cacheWidth: px,
               gaplessPlayback: true,
               errorBuilder: (_, _, _) => placeholder,
+              // Decoded from disk the first time: fades in over the placeholder instead of popping in.
+              frameBuilder: (_, child, frame, sync) => sync || VibraMotion.reduced(context)
+                  ? child
+                  : Stack(
+                      fit: StackFit.passthrough,
+                      children: [
+                        Positioned.fill(child: placeholder),
+                        AnimatedOpacity(
+                          opacity: frame == null ? 0 : 1,
+                          duration: VibraMotion.medium,
+                          curve: VibraMotion.enter,
+                          child: child,
+                        ),
+                      ],
+                    ),
             );
           },
         );

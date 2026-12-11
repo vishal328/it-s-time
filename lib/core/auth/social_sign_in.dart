@@ -22,6 +22,17 @@ class AppleCredential {
   final String? givenName, familyName;
 }
 
+/// Whether a Google sign-in error is the person closing the account sheet. Android's Credential Manager
+/// reports some failures as a cancellation too: a picked account that Google then refuses ("[16] Account
+/// reauth failed", e.g. when the app's signing key isn't registered for its OAuth client) must show an
+/// error, not look like nothing happened.
+bool isGoogleUserCancel(GoogleSignInException e) {
+  if (e.code == GoogleSignInExceptionCode.interrupted) return true;
+  if (e.code != GoogleSignInExceptionCode.canceled) return false;
+  final d = (e.description ?? '').toLowerCase();
+  return d.isEmpty || (d.contains('cancel') && !d.contains('reauth'));
+}
+
 /// A sign-in that could not start or finish (not a cancel). [reason] is for logs only.
 class SocialSignInException implements Exception {
   const SocialSignInException(this.reason);
@@ -81,10 +92,8 @@ class PlatformSocialSignIn implements SocialSignIn {
       if (token == null) throw const SocialSignInException('Google returned no ID token');
       googleIdToken = token;
     } on GoogleSignInException catch (e) {
-      if (e.code == GoogleSignInExceptionCode.canceled || e.code == GoogleSignInExceptionCode.interrupted) {
-        return null;
-      }
-      throw SocialSignInException('google ${e.code.name}');
+      if (isGoogleUserCancel(e)) return null;
+      throw SocialSignInException('google ${e.code.name}: ${e.description}');
     }
     try {
       return await _idToken(await auth.signInWithCredential(GoogleAuthProvider.credential(idToken: googleIdToken)));

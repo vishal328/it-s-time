@@ -2,6 +2,10 @@
 // release builds (flutter build ... --release) leave them out.
 import 'package:flutter/foundation.dart';
 
+/// The website: share pages (/u/{username}) and the legal pages. Also the app-link host in
+/// AndroidManifest.xml and Runner.entitlements: change them together.
+const kSiteUrl = 'https://vibra.zgram.org';
+
 /// The reserved ngrok domain of the local API (NGROK_DOMAIN in Vibra_Backend/.env).
 const _localApi = 'https://cheddar-reunite-bakery.ngrok-free.dev';
 const _localWs = 'wss://cheddar-reunite-bakery.ngrok-free.dev';

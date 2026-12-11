@@ -8,6 +8,9 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/vibra_typography.dart';
 import 'vibra_text_tabs.dart';
+import '../theme/vibra_motion.dart';
+import 'pressable.dart';
+import '../sound/vibra_sound.dart';
 
 class VibraChip extends StatelessWidget {
   const VibraChip({
@@ -45,45 +48,54 @@ class VibraChip extends StatelessWidget {
       button: onTap != null,
       selected: selected,
       child: GestureDetector(
-        onTap: onTap,
-        child: PopOnSelect(
-          selected: selected,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            curve: Curves.easeOut,
-            height: compact ? 30 : 36,
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            decoration: BoxDecoration(
-              color: bg,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: border, width: 1.5),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (icon != null) ...[
-                  IconTheme(
-                    data: IconThemeData(color: fg, size: 16),
-                    child: icon!,
-                  ),
-                  const SizedBox(width: 6),
-                ],
-                Text(
-                  label,
-                  style: (compact ? VibraType.bodySmall.copyWith(fontWeight: FontWeight.w700) : VibraType.label).copyWith(color: fg),
-                ),
-                if (count != null) ...[
-                  const SizedBox(width: 6),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
-                    decoration: BoxDecoration(
-                      color: selected && !soft ? c.onPrimary.withValues(alpha: .25) : c.lav2,
-                      borderRadius: BorderRadius.circular(8),
+        onTap: onTap == null
+            ? null
+            : () {
+                Feel.tick();
+                onTap!();
+              },
+        child: Pressable(
+          enabled: onTap != null,
+          scale: .94,
+          child: PopOnSelect(
+            selected: selected,
+            child: AnimatedContainer(
+              duration: VibraMotion.fast,
+              curve: Curves.easeOut,
+              height: compact ? 30 : 36,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              decoration: BoxDecoration(
+                color: bg,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: border, width: 1.5),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (icon != null) ...[
+                    IconTheme(
+                      data: IconThemeData(color: fg, size: 16),
+                      child: icon!,
                     ),
-                    child: Text('$count', style: VibraType.micro.copyWith(color: selected && !soft ? fg : c.primary)),
+                    const SizedBox(width: 6),
+                  ],
+                  Text(
+                    label,
+                    style: (compact ? VibraType.bodySmall.copyWith(fontWeight: FontWeight.w700) : VibraType.label).copyWith(color: fg),
                   ),
+                  if (count != null) ...[
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      decoration: BoxDecoration(
+                        color: selected && !soft ? c.onPrimary.withValues(alpha: .25) : c.lav2,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text('$count', style: VibraType.micro.copyWith(color: selected && !soft ? fg : c.primary)),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),
@@ -145,19 +157,33 @@ class VibraTagChip extends StatelessWidget {
       button: true,
       selected: selected,
       child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          height: 38,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          decoration: BoxDecoration(
-            color: selected ? c.lav2 : c.card,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: selected ? c.primary : c.line, width: 1.5),
-          ),
-          // A shrink-wrapped row: the chip hugs its label (alignment would stretch it to full width).
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [Text(label, style: VibraType.label.copyWith(color: selected ? c.primary : c.tagChipText))],
+        onTap: onTap == null
+            ? null
+            : () {
+                Feel.tick();
+                onTap!();
+              },
+        child: Pressable(
+          enabled: onTap != null,
+          scale: .94,
+          child: PopOnSelect(
+            selected: selected,
+            child: AnimatedContainer(
+              duration: VibraMotion.fast,
+              curve: Curves.easeOut,
+              height: 38,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              decoration: BoxDecoration(
+                color: selected ? c.lav2 : c.card,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: selected ? c.primary : c.line, width: 1.5),
+              ),
+              // A shrink-wrapped row: the chip hugs its label (alignment would stretch it to full width).
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [Text(label, style: VibraType.label.copyWith(color: selected ? c.primary : c.tagChipText))],
+              ),
+            ),
           ),
         ),
       ),

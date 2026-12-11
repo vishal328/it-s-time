@@ -86,7 +86,7 @@ void main() {
     app.container.read(routerProvider).go(Routes.profile);
     await settle(tester);
     expect(find.byKey(const Key('visitors-badge')), findsOneWidget);
-    expect(find.descendant(of: find.byKey(const Key('visitors-badge')), matching: find.text('3')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('visitors-badge')), matching: find.text('+3')), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('my-stat-2')));
     await settle(tester);

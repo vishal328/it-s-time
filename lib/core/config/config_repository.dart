@@ -1,5 +1,6 @@
 // Remote config on launch: GET /config with the cached ETag. A fresh answer is cached; when the API
-// can't be reached the cached copy is used, and with no cache the built-in defaults.
+// can't be reached the cached copy is used, and with no cache the built-in defaults. To open fast, the
+// app starts from the saved copy ([saved]) and swaps in the fetched one when it arrives.
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
@@ -8,7 +9,15 @@ import '../api/api_client.dart';
 import '../api/generated/vibra_api.dart';
 import '../db/app_database.dart';
 
-enum ConfigSource { network, notModified, cache, defaults }
+enum ConfigSource {
+  network,
+  notModified,
+  cache,
+  defaults,
+
+  /// The saved copy the app opens with while the fresh one is fetched (not offline: the fetch decides).
+  saved,
+}
 
 class LoadedConfig {
   const LoadedConfig({required this.config, required this.source, this.fetchedAt});
@@ -40,11 +49,11 @@ final PublicConfig kDefaultConfig = PublicConfig.fromJson(const {
     'vibes': <Object?>[],
   },
   'legal': {
-    'termsUrl': 'https://vibra.app/terms',
-    'privacyUrl': 'https://vibra.app/privacy',
-    'guidelinesUrl': 'https://vibra.app/guidelines',
-    'supportUrl': 'https://vibra.app/support',
-    'deleteAccountUrl': 'https://vibra.app/delete-account',
+    'termsUrl': 'https://vibra.zgram.org/terms/',
+    'privacyUrl': 'https://vibra.zgram.org/privacy/',
+    'guidelinesUrl': 'https://vibra.zgram.org/guidelines/',
+    'supportUrl': 'https://vibra.zgram.org/support/',
+    'deleteAccountUrl': 'https://vibra.zgram.org/delete-account/',
   },
   'chat': {
     // emoji-ok: the reaction set is chat content people send, not UI.
@@ -69,6 +78,18 @@ class ConfigRepository {
   final VibraApi api;
   final AppDatabase db;
   final DateTime Function() _now;
+
+  /// The config saved on the phone, if there is a readable one (no network).
+  Future<LoadedConfig?> saved() async {
+    final cached = await db.readConfig();
+    if (cached == null) return null;
+    try {
+      final config = PublicConfig.fromJson(jsonDecode(cached.body) as Map<String, Object?>);
+      return LoadedConfig(config: config, source: ConfigSource.saved, fetchedAt: cached.fetchedAt);
+    } catch (_) {
+      return null;
+    }
+  }
 
   Future<LoadedConfig> load() async {
     final cached = await db.readConfig();

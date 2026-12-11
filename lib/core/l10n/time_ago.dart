@@ -29,3 +29,8 @@ String chatTime(L10n l, DateTime then, DateTime now, {String Function(DateTime)?
   if (days < 7) return l.t('time.weekday.${t.weekday}');
   return l.t('time.date', {'month': l.t('time.month.${t.month}'), 'day': '${t.day}'});
 }
+
+/// A full date with the year, in the reader's language and order ("Dec 9, 2006", "9 Dec 2006",
+/// "2006年12月9日"): never the ambiguous 12/9/2006.
+String fullDate(L10n l, DateTime d) =>
+    l.t('time.dateYear', {'month': l.t('time.month.${d.month}'), 'day': '${d.day}', 'year': '${d.year}'});

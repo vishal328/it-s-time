@@ -100,6 +100,8 @@ void main() {
     });
 
     server.fail = true;
+    // Grouped now: New followers sits above Likes, so scroll back up to it.
+    await tester.dragUntilVisible(find.byKey(const Key('notify-follow')), find.byType(ListView), const Offset(0, 300));
     await tapKey(tester, 'notify-follow');
     expect(tester.widget<VibraToggle>(find.byKey(const Key('notify-follow'))).value, true);
     expect(find.text("Couldn't save that. Try again."), findsOneWidget);
@@ -138,12 +140,7 @@ void main() {
     app.container.read(routerProvider).push('/notifications');
     await settle(tester);
     await tapKey(tester, 'notification-settings');
-    for (final (t, label) in [
-      ('picks', 'Daily picks'),
-      ('live', 'Live activity'),
-      ('streak', 'Chat streaks'),
-      ('recap', 'Weekly recap'),
-    ]) {
+    for (final (t, label) in [('picks', 'Daily picks'), ('live', 'Live activity'), ('streak', 'Chat streaks'), ('recap', 'Weekly recap')]) {
       await tester.ensureVisible(find.byKey(Key('notify-$t')));
       expect(find.text(label), findsOneWidget);
       await tapKey(tester, 'notify-$t');

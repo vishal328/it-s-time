@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.0+1
+version: 1.0.1+3
 
 environment:
   sdk: ^3.13.7
@@ -51,6 +51,8 @@ dependencies:
   google_sign_in: 7.2.0
   image_picker: 1.2.4
   just_audio: 0.10.6
+  # just_audio's own session helper (already in the app through it): UI sounds play as system sounds.
+  audio_session: 0.2.4
   package_info_plus: 10.2.2
   path_provider: 2.1.6
   record: 7.2.0
@@ -74,6 +76,8 @@ flutter:
     - assets/brand/
     - assets/empty/
     - assets/achievements/
+    - assets/licenses/
+    - assets/sounds/
     # assets/icons/, assets/gifts/ and assets/vip/ stay in the repo but are not bundled: no screen loads
     # them (icons are inline SVG in vibra_icons.dart). Add a folder back here when a screen uses it.
 

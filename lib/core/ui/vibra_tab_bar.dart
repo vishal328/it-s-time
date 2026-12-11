@@ -14,11 +14,11 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/vibra_typography.dart';
 import 'liquid_glass.dart';
+import '../sound/vibra_sound.dart';
 
 class VibraTab {
   const VibraTab({required this.label, required this.icon, this.badge});
@@ -76,7 +76,7 @@ class _VibraTabBarState extends State<VibraTabBar> with SingleTickerProviderStat
     if (v == null) return;
     // The pill sits under the finger, as the iOS 26 tab bar's lens does; a tick at each tab.
     final next = _under(d.localPosition);
-    if (next.round() != v.round()) HapticFeedback.selectionClick();
+    if (next.round() != v.round()) Feel.tick();
     _drag.value = next;
   }
 
@@ -218,7 +218,7 @@ class _VibraTabBarState extends State<VibraTabBar> with SingleTickerProviderStat
                   amount: k[i],
                   scale: i == _to ? 1 + bump : 1,
                   onTap: () {
-                    if (i != widget.currentIndex) HapticFeedback.selectionClick();
+                    if (i != widget.currentIndex) Feel.tick();
                     widget.onTap(i);
                   },
                 ),

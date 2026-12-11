@@ -40,7 +40,8 @@ final pushServiceProvider = Provider<PushService>((ref) {
       return true;
     },
     showForeground: (m) {
-      final context = router.routerDelegate.navigatorKey.currentContext;
+      // Inside the navigator's overlay: the navigator's own context sits above it (no toast there).
+      final context = router.routerDelegate.navigatorKey.currentState?.overlay?.context;
       final text = m.title ?? m.body;
       if (context != null && text != null) VibraToast.show(context, text);
       // The bell, and what the push is about (a follow, a visitor, a like...), follow at once.

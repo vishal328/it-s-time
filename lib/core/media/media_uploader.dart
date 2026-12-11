@@ -1,4 +1,5 @@
-// Photo upload: resize to 1080 px and encode WebP under the config's size limit, ask the API for a
+// Photo upload: resize to 1080 px and encode under the config's size limit (WebP, or JPEG where the
+// device can't write WebP and the config allows it), ask the API for a
 // presigned URL, PUT the bytes straight to storage (with progress), then confirm. Network failures and
 // server errors are retried; an expired or refused link is replaced by a new one.
 import 'dart:async';
@@ -12,13 +13,13 @@ import '../api/generated/vibra_api.dart';
 import 'image_encoder.dart';
 
 const kUploadMaxSide = 1080;
-const kWebp = 'image/webp';
 
 class MediaUploader {
   MediaUploader({
     required this.api,
     required this.encoder,
     required this.maxBytes,
+    this.formats = const ['webp'],
     Dio? storage,
     this.maxAttempts = 3,
     Duration Function(int attempt)? backoff,
@@ -30,6 +31,9 @@ class MediaUploader {
 
   /// From the remote config (uploads.imageMaxBytes).
   final int maxBytes;
+
+  /// From the remote config (uploads.imageFormats): what the server accepts.
+  final List<String> formats;
 
   /// A plain Dio for the storage PUT: no API base URL, no token, no ngrok header.
   final Dio storage;
@@ -44,8 +48,24 @@ class MediaUploader {
     CancelToken? cancel,
     MediaUploadUrlBodyPurpose? purpose,
   }) async {
-    final image = await encoder.toWebp(path, maxSide: kUploadMaxSide, maxBytes: maxBytes);
-    return uploadBytes(image.bytes, contentType: kWebp, onProgress: onProgress, cancel: cancel, purpose: purpose);
+    final image = await encodeFile(path);
+    return uploadBytes(image.bytes, contentType: image.contentType, onProgress: onProgress, cancel: cancel, purpose: purpose);
+  }
+
+  /// The first format, WebP before JPEG, that both the server accepts and this device can write.
+  Future<EncodedImage> encodeFile(String path) async {
+    final usable = [
+      for (final f in kImageMimes.keys)
+        if (formats.contains(f)) f,
+    ];
+    if (usable.isEmpty) usable.add('webp');
+    for (var i = 0; ; i++) {
+      try {
+        return await encoder.encode(path, maxSide: kUploadMaxSide, maxBytes: maxBytes, format: usable[i]);
+      } on MediaUploadException catch (e) {
+        if (e.code != 'WEBP_UNSUPPORTED' || i == usable.length - 1) rethrow;
+      }
+    }
   }
 
   Future<Media> uploadBytes(

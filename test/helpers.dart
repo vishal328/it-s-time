@@ -45,12 +45,17 @@ class FakeAdapter implements HttpClientAdapter {
   final requests = <RequestOptions>[];
   bool offline = false;
 
+  /// Holds a reply until the returned future completes (null: answer at once), e.g. a slow server.
+  Future<void>? Function(RequestOptions options)? hold;
+
   @override
   Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
     requests.add(options);
     if (offline) {
       throw DioException.connectionError(requestOptions: options, reason: 'offline');
     }
+    final wait = hold?.call(options);
+    if (wait != null) await wait;
     final r = handler(options);
     return ResponseBody.fromString(
       r.body == null ? '' : jsonEncode(r.body),
@@ -149,6 +154,7 @@ Future<({FakeAdapter adapter, AppDatabase db, ProviderContainer container, FakeR
   SecureStore? store,
   SocialSignIn? social,
   FakeResponse Function()? refresh,
+  Future<void>? Function(RequestOptions)? hold,
   Future<bool> Function(Uri)? linkOpener,
   FakeRealtimeTransport? realtime,
   LocationSource? location,
@@ -185,7 +191,7 @@ Future<({FakeAdapter adapter, AppDatabase db, ProviderContainer container, FakeR
     if (RegExp(r'/(chats|requests)(/|$)|/me/soulmate$').hasMatch(o.path)) {
       return chats?.call(o) ?? const FakeResponse(200, {'items': [], 'nextCursor': null});
     }
-    if (RegExp(r'/feed/|/posts(/|$)|/users/[^/]+/posts$|/comments/|/me/saved$|/hashtags/|/challenges$').hasMatch(o.path)) {
+    if (RegExp(r'/feed/|/posts(/|$)|/users/[^/]+/posts$|/comments/|/me/saved$|/hashtags/|/search$|/challenges$').hasMatch(o.path)) {
       return posts?.call(o) ?? const FakeResponse(200, {'items': [], 'nextCursor': null});
     }
     if (RegExp(r'/notifications(/|$)|/me/notification-settings$').hasMatch(o.path)) {
@@ -207,6 +213,7 @@ Future<({FakeAdapter adapter, AppDatabase db, ProviderContainer container, FakeR
     }
     return server(o);
   });
+  adapter.hold = hold;
   final database = db ?? memoryDb();
   final container = ProviderContainer(
     // No automatic retry by default (a fake server without a route would leave a retry timer

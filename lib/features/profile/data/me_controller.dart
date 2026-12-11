@@ -39,6 +39,9 @@ class MeController extends AsyncNotifier<MeView> {
 
   @override
   Future<MeView> build() async {
+    // Another person signing in on this phone rebuilds this from their own copy: it used to keep the
+    // last account's profile (the tab bar showed their avatar) until something refetched it.
+    ref.watch(currentUserIdProvider);
     // A language switch (S-07) refetches in the background so server labels (vibe) follow it; the
     // first value at start-up is not a switch, so it adds no call.
     ref.listen(appLanguageProvider, (prev, next) {

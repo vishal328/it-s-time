@@ -10,6 +10,7 @@ import 'dart:math';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -89,6 +90,7 @@ class _MatchScreenState extends ConsumerState<MatchScreen> with TickerProviderSt
       countries: f.countries.isEmpty ? null : f.countries,
       genders: f.genders.isEmpty ? null : f.genders.map(MatchBodyGendersItem.fromJson).toList(),
       orientations: f.orientations.isEmpty ? null : f.orientations,
+      minAge: f.minAgeQuery,
       maxAge: f.maxAgeQuery,
     );
     final api = ref.read(apiProvider).discover;
@@ -118,57 +120,65 @@ class _MatchScreenState extends ConsumerState<MatchScreen> with TickerProviderSt
   Widget build(BuildContext context) {
     final c = context.colors;
     final title = context.t(widget.mode == MatchMode.vibe ? 'match.vibe' : 'match.tags');
-    return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: RadialGradient(
-            center: Alignment(0, -.3),
-            radius: 1.1,
-            colors: [AppColors.matchBgInner, AppColors.matchBgOuter],
-            stops: [0, .7],
+    // A dark screen in either theme: white status and nav bar icons (dark ones vanished on it).
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light.copyWith(
+        statusBarColor: Colors.transparent,
+        systemNavigationBarColor: Colors.transparent,
+        systemNavigationBarIconBrightness: Brightness.light,
+      ),
+      child: Scaffold(
+        body: Container(
+          decoration: const BoxDecoration(
+            gradient: RadialGradient(
+              center: Alignment(0, -.3),
+              radius: 1.1,
+              colors: [AppColors.matchBgInner, AppColors.matchBgOuter],
+              stops: [0, .7],
+            ),
           ),
-        ),
-        child: SafeArea(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // .sub on the dark background: a glass close button and the mode.
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-                child: Row(
-                  children: [
-                    Semantics(
-                      button: true,
-                      label: context.t('match.close'),
-                      child: GestureDetector(
-                        key: const Key('match-close'),
-                        onTap: _close,
-                        child: Container(
-                          width: 42,
-                          height: 42,
-                          decoration: const BoxDecoration(color: AppColors.matchGlass, shape: BoxShape.circle),
-                          alignment: Alignment.center,
-                          child: VIcon(VIcons.close, size: 22, color: c.onPrimary),
+          child: SafeArea(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // .sub on the dark background: a glass close button and the mode.
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                  child: Row(
+                    children: [
+                      Semantics(
+                        button: true,
+                        label: context.t('match.close'),
+                        child: GestureDetector(
+                          key: const Key('match-close'),
+                          onTap: _close,
+                          child: Container(
+                            width: 42,
+                            height: 42,
+                            decoration: const BoxDecoration(color: AppColors.matchGlass, shape: BoxShape.circle),
+                            alignment: Alignment.center,
+                            child: VIcon(VIcons.close, size: 22, color: c.onPrimary),
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    IconText(
-                      widget.mode == MatchMode.vibe ? VIcons.bolt : VIcons.target,
-                      title,
-                      style: VibraType.titleSmall.copyWith(color: c.onPrimary),
-                    ),
-                  ],
+                      const SizedBox(width: 12),
+                      IconText(
+                        widget.mode == MatchMode.vibe ? VIcons.bolt : VIcons.target,
+                        title,
+                        style: VibraType.titleSmall.copyWith(color: c.onPrimary),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              Expanded(
-                child: switch (_phase) {
-                  _Phase.search => _searching(context),
-                  _Phase.found => _found(context, _person!),
-                  _ => _nobody(context),
-                },
-              ),
-            ],
+                Expanded(
+                  child: switch (_phase) {
+                    _Phase.search => _searching(context),
+                    _Phase.found => _found(context, _person!),
+                    _ => _nobody(context),
+                  },
+                ),
+              ],
+            ),
           ),
         ),
       ),

@@ -53,6 +53,8 @@ class AnnouncementsController extends AsyncNotifier<AnnouncementsState> {
 
   @override
   Future<AnnouncementsState> build() async {
+    // Scoped to the signed-in person: another account on this phone starts from its own data.
+    ref.watch(currentUserIdProvider);
     ref.watch(sessionProvider.select((s) => s.user?.id));
     final db = ref.read(databaseProvider);
     Set<String> read(String? raw) => raw == null || raw.isEmpty ? {} : (jsonDecode(raw) as List).cast<String>().toSet();

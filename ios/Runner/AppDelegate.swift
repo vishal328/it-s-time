@@ -22,6 +22,10 @@ import UserNotifications
         call.method == "timezone" ? result(TimeZone.current.identifier) : result(FlutterMethodNotImplemented)
       }
     }
+    // vibra/photo: save a chat photo to Photos, or share it (lib/core/media/photo_actions.dart).
+    if let photo = engineBridge.pluginRegistry.registrar(forPlugin: "VibraPhoto") {
+      PhotoActions.register(photo.messenger())
+    }
     // vibra/live: Live Activities (AN-01).
     if let live = engineBridge.pluginRegistry.registrar(forPlugin: "VibraLive") {
       LiveActivityBridge.register(live.messenger())
@@ -44,16 +48,17 @@ import UserNotifications
     if let widgets = engineBridge.pluginRegistry.registrar(forPlugin: "VibraWidgets") {
       HomeWidgetsBridge.register(widgets.messenger())
     }
-    // vibra/image: resize a photo and encode it as WebP under a size limit (lib/core/media).
+    // vibra/image: resize a photo and encode it (WebP or JPEG) under a size limit (lib/core/media).
     guard let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "VibraImage") else { return }
     let channel = FlutterMethodChannel(name: "vibra/image", binaryMessenger: registrar.messenger())
     channel.setMethodCallHandler { call, result in
-      guard call.method == "encodeWebp", let args = call.arguments as? [String: Any],
+      guard call.method == "encode", let args = call.arguments as? [String: Any],
         let path = args["path"] as? String, let maxSide = args["maxSide"] as? Int,
         let maxBytes = args["maxBytes"] as? Int
       else { return result(FlutterMethodNotImplemented) }
       DispatchQueue.global(qos: .userInitiated).async {
-        let outcome = WebpEncoder.encode(path: path, maxSide: maxSide, maxBytes: maxBytes)
+        let jpeg = args["format"] as? String == "jpeg"
+        let outcome = WebpEncoder.encode(path: path, maxSide: maxSide, maxBytes: maxBytes, jpeg: jpeg)
         DispatchQueue.main.async {
           switch outcome {
           case .success(let map): result(map)
@@ -65,20 +70,20 @@ import UserNotifications
   }
 }
 
-/// Mirrors the Android encoder. ImageIO can only write WebP where the OS ships a WebP encoder;
-/// elsewhere this returns WEBP_UNSUPPORTED (to be settled with the iOS checks in F-10).
+/// Mirrors the Android encoder. ImageIO reads WebP but has no WebP writer on any iOS so far, so a WebP
+/// request returns WEBP_UNSUPPORTED and the app asks again for JPEG (lib/core/media/media_uploader.dart).
 enum WebpEncoder {
   struct Failure: Error {
     let code: String
     let message: String
   }
 
-  static func encode(path: String, maxSide: Int, maxBytes: Int) -> Result<[String: Any], Failure> {
+  static func encode(path: String, maxSide: Int, maxBytes: Int, jpeg: Bool = false) -> Result<[String: Any], Failure> {
     guard let source = CGImageSourceCreateWithURL(URL(fileURLWithPath: path) as CFURL, nil) else {
       return .failure(Failure(code: "NOT_AN_IMAGE", message: "Not an image"))
     }
-    let webp = UTType.webP.identifier as CFString
-    guard let supported = CGImageDestinationCopyTypeIdentifiers() as? [String], supported.contains(webp as String) else {
+    let type = (jpeg ? UTType.jpeg : UTType.webP).identifier as CFString
+    guard let supported = CGImageDestinationCopyTypeIdentifiers() as? [String], supported.contains(type as String) else {
       return .failure(Failure(code: "WEBP_UNSUPPORTED", message: "This iOS version cannot encode WebP"))
     }
     var side = maxSide
@@ -94,7 +99,7 @@ enum WebpEncoder {
       }
       for quality in [0.85, 0.75, 0.65, 0.55, 0.45, 0.35] {
         let data = NSMutableData()
-        guard let dest = CGImageDestinationCreateWithData(data, webp, 1, nil) else { break }
+        guard let dest = CGImageDestinationCreateWithData(data, type, 1, nil) else { break }
         CGImageDestinationAddImage(dest, image, [kCGImageDestinationLossyCompressionQuality: quality] as CFDictionary)
         if CGImageDestinationFinalize(dest), data.length <= maxBytes {
           return .success([

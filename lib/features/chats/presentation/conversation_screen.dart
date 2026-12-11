@@ -2,9 +2,11 @@
 // name, "Online" or "Last seen recently", ⋯), the "Be kind" and "You both like" rows, bubbles with
 // the time and ticks (clock while it waits to send, ✓ sent, ✓✓ delivered, bold ✓✓ read), the request
 // note, and the composer. Older messages load on scroll. ⋯: Pin, Mute (8 hours, 1 week, always),
-// Delete chat; Report and Block come with S-01. Gifts come in phase 2. Under the header, the SOULMATE
-// letters (E-09, a small word after the status) open the journey sheet; each unlock shows as a system row.
+// Delete chat; Report and Block. SOULMATE (E-09) is a ring in the header (the newest letter, filling
+// an eighth per letter) that opens the journey sheet; when a letter unlocks the full band of letters
+// slides down for a moment, then tucks back in. Each unlock also shows as a system row.
 import 'streak_badge.dart';
+
 import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
@@ -24,8 +26,10 @@ import '../../../core/providers.dart';
 import '../../../core/realtime/realtime_manager.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/vibra_typography.dart';
+import '../../../core/theme/vibra_motion.dart';
 import '../../../core/ui/liquid_glass.dart';
 import '../../../core/ui/vibra_icons.dart';
+import '../../../core/ui/reactions.dart';
 import '../../../core/ui/vibra_loader.dart';
 import '../../../core/ui/vibra_sheet.dart';
 import '../../../core/ui/vibra_toast.dart';
@@ -34,12 +38,15 @@ import '../../tags/data/tag_catalog_repository.dart';
 import '../../home/live_sync.dart';
 import '../data/conversation_controller.dart';
 import '../data/outbox.dart';
+import '../data/soul_tip.dart';
 import '../data/voice.dart';
+import 'chat_photo_viewer.dart';
 import 'soulmate_widgets.dart';
 import '../../../core/ui/ui_state.dart';
 import '../../../core/ui/icon_text.dart';
 import '../../safety/safety.dart';
 import '../../../core/ui/verified_badge.dart';
+import '../../../core/sound/vibra_sound.dart';
 
 String chatRoute(String chatId) => '/chats/$chatId';
 
@@ -72,6 +79,16 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> with Ui
   final _levels = <double>[];
   StreamSubscription<double>? _levelSub;
   Timer? _recTick;
+
+  /// E-09: the letters band shown for a moment after a letter unlocks (null: tucked into the header word).
+  int? _soulBand;
+  Timer? _soulTimer;
+
+  /// The one-time tip under the header's SOULMATE word (see [SoulTipSeen]), pointed at it via [_soulLink].
+  bool _soulTip = false;
+  bool _soulTipAsked = false;
+  Timer? _soulTipTimer;
+  final _soulLink = LayerLink();
   Duration _recElapsed = Duration.zero;
 
   static const _cancelDistance = 100.0;
@@ -144,8 +161,50 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> with Ui
     _text.dispose();
     _scroll.dispose();
     _recTick?.cancel();
+    _soulTimer?.cancel();
+    _soulTipTimer?.cancel();
     _levelSub?.cancel();
     super.dispose();
+  }
+
+  /// A letter unlocked while the chat is open: the band slides down with the old count, the new letter
+  /// pops into place, then it tucks back into the header word.
+  void _celebrateLetter(int from, int to) {
+    Feel.unlock();
+    _soulTimer?.cancel();
+    _hideSoulTip();
+    if (VibraMotion.reduced(context)) return;
+    ui.update(() => _soulBand = from);
+    _soulTimer = Timer(const Duration(milliseconds: 450), () {
+      if (!mounted) return;
+      ui.update(() => _soulBand = to);
+      _soulTimer = Timer(const Duration(seconds: 4), () {
+        if (mounted) ui.update(() => _soulBand = null);
+      });
+    });
+  }
+
+  /// Shows the SOULMATE tip the first time this phone opens a chat with the journey on. It counts as
+  /// seen at once, and closes by itself after a while.
+  void _maybeShowSoulTip(bool soulOn) {
+    if (!soulOn || _soulTipAsked || ref.read(soulTipSeenProvider).value != false) return;
+    _soulTipAsked = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ui.update(() => _soulTip = true);
+      ref.read(soulTipSeenProvider.notifier).markSeen();
+      _soulTipTimer = Timer(const Duration(seconds: 10), _hideSoulTip);
+    });
+  }
+
+  void _hideSoulTip() {
+    _soulTipTimer?.cancel();
+    if (mounted && _soulTip) ui.update(() => _soulTip = false);
+  }
+
+  void _openSoulSheet() {
+    _hideSoulTip();
+    showSoulmateSheet(context, widget.chatId);
   }
 
   Future<void> _send() async {
@@ -162,9 +221,21 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> with Ui
     final c = context.colors;
     // Read only while the app is in front.
     ref.listen(appForegroundProvider, (_, v) => ref.read(conversationProvider(widget.chatId).notifier).setVisible(v));
+    // A message from them arriving while you read: a soft blip (not for the ones loaded with the chat).
+    ref.listen(conversationProvider(widget.chatId).select((v) => v.value?.stored.firstOrNull), (prev, next) {
+      if (prev != null && next != null && next.key != prev.key && !next.mine && next.kind != ChatMessageKind.system) Feel.receive();
+    });
+    ref.listen(conversationProvider(widget.chatId).select((v) => v.value?.letters), (prev, next) {
+      if (prev != null && next != null && next > prev) _celebrateLetter(prev, next);
+    });
     final async = ref.watch(conversationProvider(widget.chatId));
     final s = async.value;
     final d = s?.detail;
+    // E-09: the journey lives in the header's word while it is on for this chat (null: off, hidden by
+    // you, or the chat is closed), so the messages keep the whole screen.
+    final soulLetters = d != null && d.status != ChatDetailStatus.closed ? s?.letters : null;
+    ref.watch(soulTipSeenProvider);
+    _maybeShowSoulTip(soulLetters != null);
     final me = ref.watch(sessionProvider).user?.id ?? '';
     final media = MediaQuery.of(context);
     // final keyboard = media.viewInsets.bottom > 0;
@@ -172,7 +243,8 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> with Ui
     final dockSpace = 76 + media.padding.bottom + (_replyTo != null ? 62 : 0);
 
     Widget body;
-    if (s == null) {
+    // Nothing on this phone yet (first open): the loader, not an empty chat, until the server answers.
+    if (s == null || (d == null && s.bubbles.isEmpty)) {
       body = Center(
         child: async.hasError
             ? Text(context.t('conversation.loadError'), style: VibraType.body.copyWith(color: c.muted))
@@ -291,76 +363,109 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> with Ui
       body: SafeArea(
         top: false,
         bottom: false,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        child: Stack(
           children: [
-            _Header(detail: d, chatId: widget.chatId),
-            // E-09: the SOULMATE letters on their own band under the header (prototype .soul-letters),
-            // while the journey is on for this chat (null: off, hidden by you, or the chat is closed).
-            if (s?.letters case final letters? when d != null && d.status != ChatDetailStatus.closed)
-              SoulLetterBar(letters: letters, onTap: () => showSoulmateSheet(context, widget.chatId)),
-            Expanded(
-              child: Stack(
+            Positioned.fill(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Positioned.fill(child: body),
-                  // Jump back to the newest message after scrolling up a long way.
-                  PositionedDirectional(
-                    end: 18,
-                    bottom: dockSpace + 10,
-                    child: IgnorePointer(
-                      ignoring: !_showJump,
-                      child: AnimatedScale(
-                        scale: _showJump ? 1 : .6,
-                        duration: const Duration(milliseconds: 220),
-                        curve: Curves.easeOutBack,
-                        child: AnimatedOpacity(
-                          opacity: _showJump ? 1 : 0,
-                          duration: const Duration(milliseconds: 180),
-                          child: Semantics(
-                            button: true,
-                            label: context.t('conversation.toLatest'),
-                            child: GestureDetector(
-                              key: const Key('jump-latest'),
-                              onTap: () => _scroll.animateTo(0, duration: const Duration(milliseconds: 420), curve: Curves.easeOutCubic),
-                              child: SizedBox(
-                                width: 44,
-                                height: 44,
-                                child: LiquidGlass(
-                                  circle: true,
-                                  tint: .7,
-                                  shadows: [
-                                    BoxShadow(
-                                      color: c.shadow.withValues(alpha: c.shadow.a * 2),
-                                      blurRadius: 16,
-                                      offset: const Offset(0, 6),
-                                    ),
-                                  ],
-                                  fallback: BoxDecoration(
-                                    color: c.card,
-                                    shape: BoxShape.circle,
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: c.shadow.withValues(alpha: c.shadow.a * 2),
-                                        blurRadius: 16,
-                                        offset: const Offset(0, 6),
+                  _Header(
+                    detail: d,
+                    preview: s?.preview,
+                    chatId: widget.chatId,
+                    soulLetters: soulLetters,
+                    soulLink: _soulLink,
+                    onSoulTap: _openSoulSheet,
+                  ),
+                  // The full band of letters only for a moment, when one unlocks.
+                  AnimatedSize(
+                    duration: VibraMotion.medium,
+                    curve: VibraMotion.enter,
+                    alignment: Alignment.topCenter,
+                    child: _soulBand != null && s?.letters != null
+                        ? SoulLetterBar(letters: _soulBand!, onTap: _openSoulSheet)
+                        : const SizedBox(width: double.infinity),
+                  ),
+                  Expanded(
+                    child: Stack(
+                      children: [
+                        Positioned.fill(child: body),
+                        // Jump back to the newest message after scrolling up a long way.
+                        PositionedDirectional(
+                          end: 18,
+                          bottom: dockSpace + 10,
+                          child: IgnorePointer(
+                            ignoring: !_showJump,
+                            child: AnimatedScale(
+                              scale: _showJump ? 1 : .6,
+                              duration: const Duration(milliseconds: 220),
+                              curve: Curves.easeOutBack,
+                              child: AnimatedOpacity(
+                                opacity: _showJump ? 1 : 0,
+                                duration: const Duration(milliseconds: 180),
+                                child: Semantics(
+                                  button: true,
+                                  label: context.t('conversation.toLatest'),
+                                  child: GestureDetector(
+                                    key: const Key('jump-latest'),
+                                    onTap: () =>
+                                        _scroll.animateTo(0, duration: const Duration(milliseconds: 420), curve: Curves.easeOutCubic),
+                                    child: SizedBox(
+                                      width: 44,
+                                      height: 44,
+                                      child: LiquidGlass(
+                                        circle: true,
+                                        tint: .7,
+                                        shadows: [
+                                          BoxShadow(
+                                            color: c.shadow.withValues(alpha: c.shadow.a * 2),
+                                            blurRadius: 16,
+                                            offset: const Offset(0, 6),
+                                          ),
+                                        ],
+                                        fallback: BoxDecoration(
+                                          color: c.card,
+                                          shape: BoxShape.circle,
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: c.shadow.withValues(alpha: c.shadow.a * 2),
+                                              blurRadius: 16,
+                                              offset: const Offset(0, 6),
+                                            ),
+                                          ],
+                                        ),
+                                        child: Center(
+                                          child: RotatedBox(quarterTurns: 1, child: VIcon(VIcons.chev, size: 22, color: c.primary)),
+                                        ),
                                       ),
-                                    ],
-                                  ),
-                                  child: Center(
-                                    child: RotatedBox(quarterTurns: 1, child: VIcon(VIcons.chev, size: 22, color: c.primary)),
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
                           ),
                         ),
-                      ),
+                        Positioned(left: 0, right: 0, bottom: 0, child: _composer(context, d, canSend, name)),
+                      ],
                     ),
                   ),
-                  Positioned(left: 0, right: 0, bottom: 0, child: _composer(context, d, canSend, name)),
                 ],
               ),
             ),
+            // The one-time tip, its arrow under the header's SOULMATE word.
+            if (_soulTip && soulLetters != null)
+              Positioned(
+                left: 0,
+                top: 0,
+                width: math.min(300, media.size.width - 32),
+                child: CompositedTransformFollower(
+                  link: _soulLink,
+                  targetAnchor: Alignment.bottomCenter,
+                  followerAnchor: Alignment.topRight,
+                  offset: const Offset(SoulTip.arrowFromEnd, 2),
+                  child: SoulTip(onTap: _openSoulSheet, onClose: _hideSoulTip),
+                ),
+              ),
           ],
         ),
       ),
@@ -452,7 +557,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> with Ui
           height: 44,
           decoration: BoxDecoration(color: c.primary.withValues(alpha: .10), shape: BoxShape.circle),
           alignment: Alignment.center,
-          child: VIcon(VIcons.image, size: 21, color: c.primary),
+          child: VIcon(VIcons.attach, size: 22, color: c.primary),
         ),
       ),
     );
@@ -467,7 +572,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> with Ui
         key: Key(showMic ? 'record' : 'send'),
         onTap: !showMic && sendable
             ? () {
-                HapticFeedback.lightImpact();
+                Feel.send();
                 _send();
               }
             : null,
@@ -565,9 +670,44 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> with Ui
 }
 
 class _Header extends ConsumerWidget {
-  const _Header({required this.detail, required this.chatId});
+  const _Header({
+    required this.detail,
+    this.preview,
+    required this.chatId,
+    this.soulLetters,
+    required this.soulLink,
+    required this.onSoulTap,
+  });
+
+  /// SOULMATE letters for the header word (null: no word).
+  final int? soulLetters;
   final ChatDetail? detail;
+
+  /// The person from the chat list while [detail] loads.
+  final ChatListItemOther? preview;
   final String chatId;
+
+  /// Where the one-time SOULMATE tip points.
+  final LayerLink soulLink;
+  final VoidCallback onSoulTap;
+
+  /// Whether the full SOULMATE word would squeeze the name or status: then the pill shows "1/8".
+  static bool _compactSoul(BuildContext context, double width, ChatDetail? d, String status) {
+    final scaler = MediaQuery.textScalerOf(context);
+    double measure(String text, TextStyle style) => (TextPainter(
+      text: TextSpan(text: text, style: style),
+      textScaler: scaler,
+      textDirection: Directionality.of(context),
+      maxLines: 1,
+    )..layout()).width;
+    // Back button, avatar and gaps, the ⋯ button, and the pill's padding, border and gap.
+    const fixed = 44 + 2 + 40 + 10 + 4 + 44.0;
+    final pill = measure('SOULMATE', SoulWord.style) + 22;
+    final name =
+        measure(d?.other.displayName ?? '', VibraType.bodyStrong) + ((d?.other.verified ?? false) ? 20 : 0) + (d?.streak != null ? 54 : 0);
+    final line = measure(status, VibraType.caption.copyWith(fontWeight: FontWeight.w700));
+    return width - fixed - pill < math.max(name, line);
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -603,93 +743,108 @@ class _Header extends ConsumerWidget {
           color: c.card,
           border: Border(bottom: BorderSide(color: c.line.withValues(alpha: .6))),
         ),
-        child: Row(
-          children: [
-            roundButton(
-              VIcons.back,
-              MaterialLocalizations.of(context).backButtonTooltip,
-              () => context.canPop() ? context.pop() : context.go('/'),
-              const Key('conversation-back'),
-            ),
-            const SizedBox(width: 2),
-            Expanded(
-              child: GestureDetector(
-                key: const Key('conversation-person'),
-                behavior: HitTestBehavior.opaque,
-                onTap: d == null ? null : () => context.push('/users/${d.other.id}?via=chat'),
-                child: Row(
-                  children: [
-                    if (d != null) VibraAvatar(AvatarConfig.fromJson(d.other.avatar.toJson()), size: 40, online: online),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final compact = soulLetters != null && _compactSoul(context, box.maxWidth, d, context.t('conversation.lastSeen'));
+            return Row(
+              children: [
+                roundButton(
+                  VIcons.back,
+                  MaterialLocalizations.of(context).backButtonTooltip,
+                  () => context.canPop() ? context.pop() : context.go('/'),
+                  const Key('conversation-back'),
+                ),
+                const SizedBox(width: 2),
+                Expanded(
+                  child: GestureDetector(
+                    key: const Key('conversation-person'),
+                    behavior: HitTestBehavior.opaque,
+                    onTap: d == null ? null : () => context.push('/users/${d.other.id}?via=chat'),
+                    child: Row(
+                      children: [
+                        if (d != null)
+                          VibraAvatar(AvatarConfig.fromJson(d.other.avatar.toJson()), size: 40, online: online)
+                        else if (preview case final p?)
+                          VibraAvatar(AvatarConfig.fromJson(p.avatar.toJson()), size: 40),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Flexible(
-                                child: Text(
-                                  d?.other.displayName ?? '',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: VibraType.bodyStrong.copyWith(color: c.ink),
-                                ),
-                              ),
-                              if (d?.other.verified ?? false) ...[const SizedBox(width: 5), const VerifiedBadge(size: 15)],
-                              if (d?.streak case final st?) ...[
-                                const SizedBox(width: 6),
-                                StreakBadge(key: const Key('conversation-streak'), days: st.days, atRisk: st.atRisk),
-                              ],
-                            ],
-                          ),
-                          if (d != null)
-                            Row(
-                              children: [
-                                Flexible(
-                                  child: AnimatedSwitcher(
-                                    duration: const Duration(milliseconds: 200),
-                                    transitionBuilder: (child, a) => FadeTransition(
-                                      opacity: a,
-                                      child: SlideTransition(
-                                        position: Tween(begin: const Offset(0, .4), end: Offset.zero).animate(a),
-                                        child: child,
-                                      ),
-                                    ),
-                                    layoutBuilder: (current, previous) =>
-                                        Stack(alignment: AlignmentDirectional.centerStart, children: [...previous, ?current]),
-                                    child: KeyedSubtree(
-                                      key: ValueKey(typing ? 0 : (online ? 1 : 2)),
-                                      child: Text(
-                                        context.t(
-                                          typing
-                                              ? 'conversation.typing'
-                                              : online
-                                              ? 'conversation.online'
-                                              : 'conversation.lastSeen',
-                                        ),
-                                        key: const Key('conversation-status'),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: VibraType.caption.copyWith(
-                                          color: typing ? c.primary : (online ? AppColors.onlineText : c.muted),
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
+                              Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      d?.other.displayName ?? preview?.displayName ?? '',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: VibraType.bodyStrong.copyWith(color: c.ink),
                                     ),
                                   ),
+                                  if (d?.other.verified ?? false) ...[const SizedBox(width: 5), const VerifiedBadge(size: 15)],
+                                  if (d?.streak case final st?) ...[
+                                    const SizedBox(width: 6),
+                                    StreakBadge(key: const Key('conversation-streak'), days: st.days, atRisk: st.atRisk),
+                                  ],
+                                ],
+                              ),
+                              if (d != null)
+                                Row(
+                                  children: [
+                                    Flexible(
+                                      child: AnimatedSwitcher(
+                                        duration: const Duration(milliseconds: 200),
+                                        transitionBuilder: (child, a) => FadeTransition(
+                                          opacity: a,
+                                          child: SlideTransition(
+                                            position: Tween(begin: const Offset(0, .4), end: Offset.zero).animate(a),
+                                            child: child,
+                                          ),
+                                        ),
+                                        layoutBuilder: (current, previous) =>
+                                            Stack(alignment: AlignmentDirectional.centerStart, children: [...previous, ?current]),
+                                        child: KeyedSubtree(
+                                          key: ValueKey(typing ? 0 : (online ? 1 : 2)),
+                                          child: Text(
+                                            context.t(
+                                              typing
+                                                  ? 'conversation.typing'
+                                                  : online
+                                                  ? 'conversation.online'
+                                                  : 'conversation.lastSeen',
+                                            ),
+                                            key: const Key('conversation-status'),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: VibraType.caption.copyWith(
+                                              color: typing ? c.primary : (online ? AppColors.onlineText : c.muted),
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                              ],
-                            ),
-                        ],
-                      ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
-              ),
-            ),
-            if (d != null)
-              roundButton(VIcons.more, context.t('conversation.more'), () => _more(context, ref, d), const Key('conversation-more')),
-          ],
+                if (soulLetters case final n?) ...[
+                  CompositedTransformTarget(
+                    link: soulLink,
+                    child: SoulWord(letters: n, compact: compact, onTap: onSoulTap),
+                  ),
+                  const SizedBox(width: 4),
+                ],
+                if (d != null)
+                  roundButton(VIcons.more, context.t('conversation.more'), () => _more(context, ref, d), const Key('conversation-more')),
+              ],
+            );
+          },
         ),
       ),
     );
@@ -707,6 +862,7 @@ class _Header extends ConsumerWidget {
       }
     }
 
+    final muted = d.mutedUntil != null && d.mutedUntil!.isAfter(DateTime.now());
     final choice = await showVibraSheet<String>(
       context,
       builder: (sheet) => Column(
@@ -718,7 +874,11 @@ class _Header extends ConsumerWidget {
             label: sheet.t(d.pinned ? 'conversation.unpin' : 'conversation.pin'),
             onTap: () => Navigator.pop(sheet, 'pin'),
           ),
-          VibraSheetOption(key: const Key('more-mute'), label: sheet.t('conversation.mute'), onTap: () => Navigator.pop(sheet, 'mute')),
+          VibraSheetOption(
+            key: const Key('more-mute'),
+            label: sheet.t(muted ? 'conversation.unmute' : 'conversation.mute'),
+            onTap: () => Navigator.pop(sheet, muted ? 'unmute' : 'mute'),
+          ),
           VibraSheetOption(key: const Key('more-report'), label: sheet.t('report.action'), onTap: () => Navigator.pop(sheet, 'report')),
           VibraSheetOption(
             key: const Key('more-block'),
@@ -752,6 +912,8 @@ class _Header extends ConsumerWidget {
       case 'pin':
         // patch() refreshes the chat list (pin, mute and delete alike).
         await run(() => n.patch(ChatPatch(pinned: !d.pinned)), context.t(d.pinned ? 'conversation.unpinned' : 'conversation.pinned'));
+      case 'unmute':
+        await run(() => n.patch(const ChatPatch(mute: ChatPatchMute.off)), context.t('conversation.unmuted'));
       case 'mute':
         final mute = await showVibraSheet<ChatPatchMute>(
           context,
@@ -764,7 +926,6 @@ class _Header extends ConsumerWidget {
                 (ChatPatchMute.field8h, 'conversation.mute8h'),
                 (ChatPatchMute.field1w, 'conversation.mute1w'),
                 (ChatPatchMute.always, 'conversation.muteAlways'),
-                if (d.mutedUntil != null) (ChatPatchMute.off, 'conversation.unmute'),
               ])
                 VibraSheetOption(key: Key('mute-${m.value}'), label: sheet.t(key), onTap: () => Navigator.pop(sheet, m)),
             ],
@@ -910,7 +1071,13 @@ class _BubbleView extends ConsumerWidget {
           else if (photo)
             GestureDetector(
               key: Key('photo-${b.key}'),
-              onTap: () => showPhoto(context, b),
+              onTap: () => openChatPhoto(
+                context,
+                b,
+                senderName: otherName,
+                onReply: canAnswer && b.serverId != null ? () => onReply(b) : null,
+                onDelete: b.serverId == null ? null : () => ref.read(conversationProvider(chatId).notifier).hide(b),
+              ),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(14),
                 child: _Photo(bubble: b, width: 180),
@@ -1042,6 +1209,7 @@ class _BubbleView extends ConsumerWidget {
       if (choice.startsWith('react:')) {
         final e = choice.substring(6);
         // The same emoji again takes it back.
+        e == mine ? Feel.tick() : Feel.pop();
         await n.react(b, e == mine ? null : e);
       } else if (choice == 'reply') {
         onReply(b);
@@ -1123,7 +1291,11 @@ class _HiButtonState extends ConsumerState<HiButton> with UiStateMixin {
         onTap: _busy
             ? null
             : () async {
+                Feel.send();
+                // The hand waves while the chat opens; one swing shows before the chat slides in.
                 ui.update(() => _busy = true);
+                if (!VibraMotion.reduced(context)) await Future<void>.delayed(const Duration(milliseconds: 350));
+                if (!context.mounted) return;
                 await openChatWith(context, ref, widget.userId);
                 if (mounted) ui.update(() => _busy = false);
               },
@@ -1132,13 +1304,17 @@ class _HiButtonState extends ConsumerState<HiButton> with UiStateMixin {
           padding: const EdgeInsets.symmetric(horizontal: 14),
           alignment: Alignment.center,
           decoration: BoxDecoration(color: c.lav2, borderRadius: BorderRadius.circular(10)),
-          child: _busy
-              ? const SizedBox(width: 24, child: VibraLoader(size: 18))
-              : IconText(
-                  VIcons.wave,
-                  context.t('discover.hi'),
-                  style: VibraType.bodySmall.copyWith(color: c.primary, fontWeight: FontWeight.w800),
-                ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              WaveHand(key: Key('hi-wave-${widget.userId}'), waving: _busy, size: 16, color: c.primary),
+              const SizedBox(width: 5),
+              Text(
+                context.t('discover.hi'),
+                style: VibraType.bodySmall.copyWith(color: c.primary, fontWeight: FontWeight.w800),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -1147,10 +1323,10 @@ class _HiButtonState extends ConsumerState<HiButton> with UiStateMixin {
 
 /// A photo from the outbox file or the signed URL; a quiet placeholder when it can't load.
 class _Photo extends StatelessWidget {
-  const _Photo({required this.bubble, this.width, this.fit = BoxFit.cover});
+  const _Photo({required this.bubble, this.width});
   final Bubble bubble;
   final double? width;
-  final BoxFit fit;
+  static const fit = BoxFit.cover;
 
   @override
   Widget build(BuildContext context) {
@@ -1189,41 +1365,6 @@ class _Photo extends StatelessWidget {
     );
   }
 }
-
-/// Full screen, black, pinch to zoom; a close button (tap to view, C-05).
-Future<void> showPhoto(BuildContext context, Bubble b) => Navigator.of(context).push(
-  MaterialPageRoute<void>(
-    fullscreenDialog: true,
-    builder: (ctx) => Scaffold(
-      key: const Key('photo-viewer'),
-      backgroundColor: AppColors.photoViewerBg,
-      body: SafeArea(
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: InteractiveViewer(
-                maxScale: 4,
-                child: Center(
-                  child: _Photo(bubble: b, fit: BoxFit.contain),
-                ),
-              ),
-            ),
-            Positioned(
-              top: 8,
-              left: 8,
-              child: IconButton(
-                key: const Key('photo-close'),
-                tooltip: ctx.t('conversation.closePhoto'),
-                onPressed: () => Navigator.of(ctx).pop(),
-                icon: VIcon(VIcons.close, size: 24, color: ctx.colors.onPrimary),
-              ),
-            ),
-          ],
-        ),
-      ),
-    ),
-  ),
-);
 
 /// The quoted message inside a reply bubble (E-11): who, and a line of what they said.
 class _QuoteView extends ConsumerWidget {
@@ -1404,7 +1545,10 @@ class _SwipeToReplyState extends State<_SwipeToReply> with UiStateMixin {
     return GestureDetector(
       onHorizontalDragUpdate: (d) => ui.update(() => _dx = (_dx + d.delta.dx).clamp(0, 72)),
       onHorizontalDragEnd: (_) {
-        if (_dx >= 56) widget.onReply();
+        if (_dx >= 56) {
+          Feel.tick();
+          widget.onReply();
+        }
         ui.update(() => _dx = 0);
       },
       onHorizontalDragCancel: () => ui.update(() => _dx = 0),

@@ -1,4 +1,4 @@
-// S05 · What's your vibe today?: the server's vibes as 2-column cards, one optional pick (tap again to
+// S05 · What's your vibe today? (optional, and it says so): the server's vibes as 2-column cards, one pick (tap again to
 // clear). "Let's go 🚀" saves it and finishes onboarding.
 import '../../../core/ui/vibe_icon.dart';
 import '../../../core/ui/pop_on_select.dart';
@@ -17,6 +17,7 @@ import '../data/onboarding_controller.dart';
 import 'onboarding_shell.dart';
 import '../../../core/ui/ui_state.dart';
 import '../../../core/ui/vibra_icons.dart';
+import '../../../core/sound/vibra_sound.dart';
 
 class VibeStepScreen extends ConsumerStatefulWidget {
   const VibeStepScreen({super.key, required this.state});
@@ -34,6 +35,7 @@ class _VibeStepScreenState extends ConsumerState<VibeStepScreen> with UiStateMix
     ui.update(() => _busy = true);
     try {
       await ref.read(onboardingProvider.notifier).saveVibe(_vibe);
+      Feel.success();
       if (mounted) context.go('/onboarding/permissions');
     } catch (e) {
       if (!mounted) return;
@@ -114,7 +116,7 @@ class _VibeStepScreenState extends ConsumerState<VibeStepScreen> with UiStateMix
       children: [
         OnboardingTitle(
           context.t('onboarding.vibe.title'),
-          context.t('onboarding.vibe.body', {'hours': '${widget.state.settings.vibeHours}'}),
+          context.t('onboarding.vibe.optional', {'hours': '${widget.state.settings.vibeHours}'}),
         ),
         const SizedBox(height: 20),
         // 2 columns, 10 px gaps; each row as tall as its taller card (content-sized, as the prototype).

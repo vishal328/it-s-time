@@ -10,6 +10,8 @@
 // - match: Vibe or Tag Match still open on a person you matched with; tapping comes back to them.
 // They start when the app goes to the background and end when it comes back (the app shows the same
 // thing then), when the moment is over, or at the countdown's end (the phone removes it).
+import '../../core/auth/session.dart';
+
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -99,7 +101,11 @@ final liveAvatarProvider = Provider<Future<Uint8List?> Function(AvatarConfig)>((
 /// The match on screen in Vibe or Tag Match (set by MatchScreen), or null.
 class LiveMatch extends Notifier<MatchResultPerson?> {
   @override
-  MatchResultPerson? build() => null;
+  MatchResultPerson? build() {
+    // Scoped to the signed-in person: another account on this phone starts from its own data.
+    ref.watch(currentUserIdProvider);
+    return null;
+  }
 
   void show(MatchResultPerson? person) {
     if (!identical(state, person)) state = person;

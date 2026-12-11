@@ -8,27 +8,39 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/generated/vibra_api.dart';
+import '../../../core/l10n/compact_count.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/l10n/time_ago.dart';
 import '../../../core/media/media_image.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/vibra_motion.dart';
 import '../../../core/theme/vibra_typography.dart';
 import '../../../core/ui/vibra_card.dart';
 import '../../../core/ui/vibra_icons.dart';
+import '../../../core/ui/reactions.dart';
 import '../../../core/ui/vibra_sheet.dart';
 import '../../../core/ui/vibra_toast.dart';
 import '../../avatar/vibra_avatar.dart';
 import '../../follows/data/follows_controller.dart';
 import '../data/posts_controller.dart';
+import 'photo_viewer.dart';
 import '../../../core/ui/ui_state.dart';
 import '../../profile/data/me_controller.dart';
 import '../../safety/safety.dart';
+import '../../../core/sound/vibra_sound.dart';
 
 String postRoute(String id) => '/posts/$id';
 
 class PostCard extends ConsumerWidget {
-  const PostCard({super.key, required this.post, this.openable = true, this.onDeleted});
+  const PostCard({super.key, required this.post, this.openable = true, this.onDeleted, this.showFollow = true, this.showAuthor = true});
   final Post post;
+
+  /// The author's avatar and name. Off on a profile, where every post is by the person above: the
+  /// card starts with just the time and ⋯.
+  final bool showAuthor;
+
+  /// The Follow chip on others' posts. Off on a profile, which has its own Follow button above.
+  final bool showFollow;
 
   /// Tapping the card opens S10 (not on S10 itself).
   final bool openable;
@@ -52,32 +64,35 @@ class PostCard extends ConsumerWidget {
           children: [
             Row(
               children: [
-                GestureDetector(
-                  onTap: () => p.mine ? null : context.push('/users/${a.id}'),
-                  // Your posts show your avatar as it is now (a post keeps the one you had then).
-                  child: VibraAvatar(
-                    AvatarConfig.fromJson(
-                      (p.mine ? ref.watch(meProvider.select((m) => m.value?.me.avatar)) : null)?.toJson() ?? a.avatar.toJson(),
+                if (showAuthor) ...[
+                  GestureDetector(
+                    onTap: () => p.mine ? null : context.push('/users/${a.id}'),
+                    // Your posts show your avatar as it is now (a post keeps the one you had then).
+                    child: VibraAvatar(
+                      AvatarConfig.fromJson(
+                        (p.mine ? ref.watch(meProvider.select((m) => m.value?.me.avatar)) : null)?.toJson() ?? a.avatar.toJson(),
+                      ),
+                      size: 42,
                     ),
-                    size: 42,
                   ),
-                ),
-                const SizedBox(width: 10),
+                  const SizedBox(width: 10),
+                ],
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text.rich(
-                        TextSpan(
-                          children: [
-                            TextSpan(text: p.mine ? context.t('posts.you') : (a.displayName ?? '')),
-                            if (a.flag != null && !p.mine) TextSpan(text: ' ${a.flag}', style: VibraType.bodySmall),
-                          ],
+                      if (showAuthor)
+                        Text.rich(
+                          TextSpan(
+                            children: [
+                              TextSpan(text: p.mine ? context.t('posts.you') : (a.displayName ?? '')),
+                              if (a.flag != null && !p.mine) TextSpan(text: ' ${a.flag}', style: VibraType.bodySmall),
+                            ],
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: VibraType.bodyStrong.copyWith(color: c.ink),
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: VibraType.bodyStrong.copyWith(color: c.ink),
-                      ),
                       Text(
                         [
                           timeAgo(L10nScope.of(context), p.createdAt, DateTime.now()),
@@ -88,10 +103,15 @@ class PostCard extends ConsumerWidget {
                     ],
                   ),
                 ),
-                if (!p.mine) ...[_FollowButton(userId: a.id, following: following, loaded: a.following), const SizedBox(width: 4)],
+                if (!p.mine && showFollow) ...[
+                  _FollowButton(userId: a.id, following: following, loaded: a.following),
+                  const SizedBox(width: 4),
+                ],
                 IconButton(
                   key: Key('post-more-${p.id}'),
                   tooltip: context.t('posts.more'),
+                  // Without the avatar the row is just the time: keep it slim (still a 40 px target).
+                  visualDensity: showAuthor ? null : VisualDensity.compact,
                   onPressed: () => _more(context, ref, p),
                   icon: VIcon(VIcons.more, size: 20, color: c.muted),
                 ),
@@ -99,7 +119,7 @@ class PostCard extends ConsumerWidget {
             ),
             if (p.text case final text? when text.isNotEmpty)
               Padding(
-                padding: const EdgeInsets.only(top: 10),
+                padding: EdgeInsets.only(top: showAuthor ? 10 : 2),
                 child: _PostText(text: text),
               ),
             if (p.media.isNotEmpty)
@@ -179,7 +199,9 @@ Future<void> _save(BuildContext context, WidgetRef ref, Post p) async {
   try {
     final saving = !p.saved;
     await ref.read(postOverridesProvider.notifier).save(p);
-    if (context.mounted) VibraToast.show(context, context.t(saving ? 'posts.saved' : 'posts.unsaved'), icon: saving ? VIcons.save : null);
+    if (context.mounted) {
+      VibraToast.show(context, context.t(saving ? 'posts.saved' : 'posts.unsaved'), icon: saving ? VIcons.save : null);
+    }
   } on ApiException catch (_) {
     if (context.mounted) VibraToast.show(context, context.t('posts.actionError'));
   }
@@ -236,23 +258,39 @@ class _FollowButton extends ConsumerWidget {
   }
 }
 
-/// .ph: one photo full width (4:5 at most), or several to swipe with "1/3".
-class _Photos extends StatefulWidget {
+/// .ph: one photo full width (4:5 at most), or several to swipe with "1/3" and dots under them.
+class _Photos extends ConsumerStatefulWidget {
   const _Photos({required this.post});
   final Post post;
 
   @override
-  State<_Photos> createState() => _PhotosState();
+  ConsumerState<_Photos> createState() => _PhotosState();
 }
 
-class _PhotosState extends State<_Photos> with UiStateMixin {
+class _PhotosState extends ConsumerState<_Photos> with UiStateMixin {
   int _page = 0;
+
+  /// Counts double-taps: each one plays the heart once (the key restarts its animation).
+  int _burst = 0;
+
+  /// Double-tap likes (never unlikes, as everywhere else people double-tap a photo) with a heart burst.
+  Future<void> _doubleTap() async {
+    Feel.pop();
+    if (!VibraMotion.reduced(context)) ui.update(() => _burst++);
+    final p = ref.read(postOverridesProvider)[widget.post.id] ?? widget.post;
+    if (p.liked) return;
+    try {
+      await ref.read(postOverridesProvider.notifier).like(p);
+    } on ApiException catch (_) {
+      if (mounted) VibraToast.show(context, context.t('posts.actionError'));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final media = widget.post.media;
-    return ClipRRect(
+    final frame = ClipRRect(
       borderRadius: BorderRadius.circular(16),
       child: AspectRatio(
         aspectRatio: 4 / 5,
@@ -277,6 +315,55 @@ class _PhotosState extends State<_Photos> with UiStateMixin {
                 ],
               ),
       ),
+    );
+    final photos = GestureDetector(
+      key: Key('post-photo-tap-${widget.post.id}'),
+      // A tap opens the photos full screen (whole, zoomable); a double-tap likes.
+      onTap: () => openPhotoViewer(context, media, _page),
+      onDoubleTap: _doubleTap,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          frame,
+          if (_burst > 0)
+            IgnorePointer(
+              child: TweenAnimationBuilder<double>(
+                key: ValueKey(_burst),
+                tween: Tween(begin: 0, end: 1),
+                duration: const Duration(milliseconds: 750),
+                builder: (context, t, child) => Opacity(
+                  // Pops in, holds, then fades out.
+                  opacity: t < .7 ? 1 : (1 - t) / .3,
+                  child: Transform.scale(scale: VibraMotion.springBack.transform((t / .35).clamp(0.0, 1.0)), child: child),
+                ),
+                child: VIcon(VIcons.heartF, key: const Key('post-like-burst'), size: 96, color: c.onPrimary),
+              ),
+            ),
+        ],
+      ),
+    );
+    if (media.length < 2) return photos;
+    // Several photos: dots under them say "swipe", the current one long and in the brand colour.
+    return Column(
+      children: [
+        photos,
+        const SizedBox(height: 8),
+        Row(
+          key: Key('post-dots-${widget.post.id}'),
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            for (var i = 0; i < media.length; i++)
+              AnimatedContainer(
+                duration: VibraMotion.fast,
+                curve: VibraMotion.enter,
+                margin: const EdgeInsets.symmetric(horizontal: 3),
+                width: i == _page ? 16 : 6,
+                height: 6,
+                decoration: BoxDecoration(color: i == _page ? c.primary : c.line, borderRadius: BorderRadius.circular(3)),
+              ),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -388,18 +475,22 @@ class _Actions extends ConsumerWidget {
           button(
             key: Key('post-like-${p.id}'),
             semantics: context.t(p.liked ? 'posts.unlike' : 'posts.like'),
-            icon: VIcon(p.liked ? VIcons.heartF : VIcons.heart, size: 18, color: p.liked ? c.danger : c.chipText),
-            label: '${p.likeCount}',
+            icon: LikeHeart(key: Key('post-like-heart-${p.id}'), liked: p.liked, color: c.chipText, likedColor: c.danger),
+            label: compactCount(p.likeCount),
             fg: p.liked ? c.danger : null,
             bg: p.liked ? context.tones.likedBg : null,
-            onTap: () => guard(() => ref.read(postOverridesProvider.notifier).like(p)),
+            onTap: () {
+              // A like pops; taking it back is a quiet tick.
+              p.liked ? Feel.tick() : Feel.pop();
+              guard(() => ref.read(postOverridesProvider.notifier).like(p));
+            },
           ),
           const SizedBox(width: 6),
           button(
             key: Key('post-comments-${p.id}'),
             semantics: context.t('posts.comments'),
             icon: VIcon(VIcons.comment, size: 18, color: c.chipText),
-            label: '${p.commentCount}',
+            label: compactCount(p.commentCount),
             onTap: openable ? () => context.push(postRoute(p.id)) : null,
           ),
           const Spacer(),

@@ -99,6 +99,19 @@ class AppColors extends ThemeExtension<AppColors> {
   /// "N tags in common" card (#F0FDF4, text #16A34A).
   static const commonCardBg = Color(0xFFF0FDF4);
   static const commonCardText = Color(0xFF16A34A);
+
+  /// The vibe cards (Set your vibe): each vibe its own bright two-colour gradient, white text on it.
+  /// Same in light and dark (the cards are their own colour either way).
+  static const vibeCards = <String, (Color, Color)>{
+    'wanna-chat': (Color(0xFF8B5CF6), Color(0xFFEC4899)),
+    'new-friends': (Color(0xFFFB923C), Color(0xFFF43F5E)),
+    'romantic-mood': (Color(0xFFF43F5E), Color(0xFFEC4899)),
+    'low-mood': (Color(0xFF3B82F6), Color(0xFF6366F1)),
+    'super-bored': (Color(0xFF14B8A6), Color(0xFF3B82F6)),
+    'overthinking': (Color(0xFF6366F1), Color(0xFF8B5CF6)),
+    'party-mood': (Color(0xFFEC4899), Color(0xFFF59E0B)),
+    'deep-talks': (Color(0xFF312E81), Color(0xFF7C3AED)),
+  };
   // R-04: chat streak flame (a warm orange, readable on light and dark cards).
   static const streakFlame = Color(0xFFF97316);
 
@@ -123,6 +136,10 @@ class AppColors extends ThemeExtension<AppColors> {
 
   /// The full-screen photo viewer's background (C-05). Same in both themes.
   static const photoViewerBg = Color(0xFF000000);
+
+  /// Mixed into the profile band's gradient (30%) so white counts and labels on it stay readable
+  /// (at least 4.45:1 even at the pink end, where plain white on the brand gradient is only 2.6:1).
+  static const bandShade = Color(0xFF1E1B2E);
 
   /// E-04: the "1/3" counter on a post's photos (black 45 %). Same in both themes.
   static const photoCounterBg = Color(0x73000000);
@@ -195,7 +212,16 @@ class AppColors extends ThemeExtension<AppColors> {
   /// S06 vibe button (.vibe-fab): 0 10px 26px rgba(137,92,246,.45). Same in both themes.
   static const vibeFabShadow = BoxShadow(color: Color(0x73895CF6), offset: Offset(0, 10), blurRadius: 26);
 
+  /// The in-app message banner floating over any screen.
+  static const bannerShadow = BoxShadow(color: Color(0x2E280A5A), offset: Offset(0, 8), blurRadius: 24);
+
   static const studioAvatarShadow = BoxShadow(color: Color(0x40895CF6), offset: Offset(0, 14), blurRadius: 40);
+
+  /// The native splash background (Android and iOS launch screens), where the launch intro starts.
+  static const splash = Color(0xFF9A68F6);
+
+  /// The white "v." mark and wordmark on the splash.
+  static const splashMark = Color(0xFFFFFFFF);
 
   /// Brand gradient (135deg). Same in both themes.
   static const gradient = LinearGradient(

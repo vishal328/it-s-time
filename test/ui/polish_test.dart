@@ -31,8 +31,8 @@ void main() {
     );
     app.container.read(routerProvider).push('/users/$omarId');
     await settle(tester);
+    await tapKey(tester, 'user-tab-posts');
     await tester.scrollUntilVisible(find.byKey(const Key('user-posts-empty')), 300, scrollable: find.byType(Scrollable).first);
-    expect(find.text('POSTS'), findsOneWidget);
     expect(find.text('No posts yet'), findsOneWidget);
   });
 
@@ -45,6 +45,7 @@ void main() {
     await pumpVibraApp(tester, server: profile.call);
     await tester.tap(find.bySemanticsLabel('Profile').last);
     await settle(tester);
+    await tapKey(tester, 'my-tab-tags');
     await tester.scrollUntilVisible(find.byKey(const Key('profile-tags-more')), 200, scrollable: find.byType(Scrollable).first);
     await tapKey(tester, 'profile-tags-more');
     expect(find.byKey(const Key('profile-tags-more')), findsNothing);
@@ -81,6 +82,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(shown(), isFalse);
     await tester.drag(find.byType(ListView), const Offset(0, 200));
+    await tester.pumpAndSettle();
+    expect(shown(), isTrue);
+    // All the way back to the top, and a pull past it (refresh): the button stays.
+    await tester.drag(find.byType(ListView), const Offset(0, 2000));
+    await tester.pumpAndSettle();
+    expect(tester.widget<ListView>(find.byType(ListView)).controller?.offset ?? 0, 0);
+    expect(shown(), isTrue);
+    await tester.drag(find.byType(ListView), const Offset(0, 120));
     await tester.pumpAndSettle();
     expect(shown(), isTrue);
   });

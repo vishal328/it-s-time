@@ -95,11 +95,11 @@ class _MediaUploadTestScreenState extends ConsumerState<MediaUploadTestScreen> w
     final uploader = ref.read(mediaUploaderProvider);
     ui.update(() => _busy = true);
     await _run(() async {
-      final image = await uploader.encoder.toWebp(path, maxSide: 1080, maxBytes: uploader.maxBytes);
+      final image = await uploader.encodeFile(path);
       if (mounted) ui.update(() => _dims = (image.width, image.height));
       return uploader.uploadBytes(
         image.bytes,
-        contentType: 'image/webp',
+        contentType: image.contentType,
         onProgress: (p) {
           if (mounted) ui.update(() => _progress = p);
         },

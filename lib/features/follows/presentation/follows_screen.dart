@@ -21,6 +21,9 @@ import '../../../core/ui/vibra_sub_header.dart';
 import '../../../core/ui/vibra_toast.dart';
 import '../../avatar/vibra_avatar.dart';
 import '../data/follows_controller.dart';
+import '../../../core/ui/entrance.dart';
+import '../../../core/ui/pressable.dart';
+import '../../../core/sound/vibra_sound.dart';
 
 /// The S17 route for [userId]'s list.
 String followsRoute(String userId, FollowListKind kind) => '/users/$userId/${kind.name}';
@@ -81,45 +84,53 @@ class FollowsScreen extends ConsumerWidget {
             if (n.metrics.extentAfter < 600) ref.read(followListProvider(key).notifier).loadMore();
             return false;
           },
-          child: ListView(
-            key: const Key('follows-list'),
-            padding: const EdgeInsets.only(bottom: 30),
-            children: [
-              Container(
-                margin: const EdgeInsets.symmetric(horizontal: 16),
-                clipBehavior: Clip.antiAlias,
-                decoration: BoxDecoration(
-                  color: c.card,
-                  borderRadius: BorderRadius.circular(22),
-                  boxShadow: [BoxShadow(color: c.shadow, blurRadius: 14, offset: const Offset(0, 2))],
-                ),
-                child: Column(
-                  children: [
-                    for (final (i, item) in s.items.indexed) ...[
-                      if (i > 0) Divider(height: 1, thickness: 1, color: c.rowDivider),
-                      _FollowRow(item: item, kind: kind),
+          child: EntranceGroup(
+            child: ListView(
+              key: const Key('follows-list'),
+              padding: const EdgeInsets.only(bottom: 30),
+              children: [
+                Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 16),
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(
+                    color: c.card,
+                    borderRadius: BorderRadius.circular(22),
+                    boxShadow: [BoxShadow(color: c.shadow, blurRadius: 14, offset: const Offset(0, 2))],
+                  ),
+                  child: Column(
+                    children: [
+                      for (final (i, item) in s.items.indexed)
+                        Entrance(
+                          index: i,
+                          child: Column(
+                            children: [
+                              if (i > 0) Divider(height: 1, thickness: 1, color: c.rowDivider),
+                              _FollowRow(item: item, kind: kind),
+                            ],
+                          ),
+                        ),
                     ],
-                  ],
-                ),
-              ),
-              if (s.loadingMore)
-                const Padding(
-                  padding: EdgeInsets.all(16),
-                  child: Center(child: VibraLoader()),
-                ),
-              if (s.moreError)
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Center(
-                    child: VibraButton(
-                      label: context.t('common.retry'),
-                      variant: VibraButtonVariant.ghost,
-                      expand: false,
-                      onPressed: () => ref.read(followListProvider(key).notifier).loadMore(),
-                    ),
                   ),
                 ),
-            ],
+                if (s.loadingMore)
+                  const Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Center(child: VibraLoader()),
+                  ),
+                if (s.moreError)
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Center(
+                      child: VibraButton(
+                        label: context.t('common.retry'),
+                        variant: VibraButtonVariant.ghost,
+                        expand: false,
+                        onPressed: () => ref.read(followListProvider(key).notifier).loadMore(),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       );
@@ -146,7 +157,13 @@ class FollowsScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 12),
-            Expanded(child: body),
+            Expanded(
+              child: FadeSwitch(
+                state: s == null ? (async.hasError ? 'error' : 'loading') : (s.items.isEmpty ? 'empty' : 'list'),
+                alignment: Alignment.center,
+                child: body,
+              ),
+            ),
           ],
         ),
       ),
@@ -163,47 +180,53 @@ class _FollowRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
     void open() => context.push(item.isMe ? '/profile' : '/users/${item.id}?via=follows');
-    return InkWell(
-      key: Key('follow-row-${item.id}'),
-      onTap: open,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-        child: Row(
-          children: [
-            VibraAvatar(AvatarConfig.fromJson(item.avatar.toJson()), size: 48, online: !item.isMe && ref.watch(isOnlineProvider(item.id))),
-            const SizedBox(width: 13),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(
-                          text: item.displayName ?? '',
-                          style: VibraType.bodyStrong.copyWith(color: c.ink, fontWeight: FontWeight.w800),
-                        ),
-                        if (item.flag != null) TextSpan(text: ' ${item.flag}', style: VibraType.bodySmall),
-                      ],
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  if (item.bio != null && item.bio!.isNotEmpty)
-                    Text(
-                      item.bio!.replaceAll('\n', ' '),
-                      style: VibraType.bodySmall.copyWith(color: c.muted, fontWeight: FontWeight.w500),
+    return Pressable.row(
+      child: InkWell(
+        key: Key('follow-row-${item.id}'),
+        onTap: open,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+          child: Row(
+            children: [
+              VibraAvatar(
+                AvatarConfig.fromJson(item.avatar.toJson()),
+                size: 48,
+                online: !item.isMe && ref.watch(isOnlineProvider(item.id)),
+              ),
+              const SizedBox(width: 13),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: item.displayName ?? '',
+                            style: VibraType.bodyStrong.copyWith(color: c.ink, fontWeight: FontWeight.w800),
+                          ),
+                          if (item.flag != null) TextSpan(text: ' ${item.flag}', style: VibraType.bodySmall),
+                        ],
+                      ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                ],
+                    if (item.bio != null && item.bio!.isNotEmpty)
+                      Text(
+                        item.bio!.replaceAll('\n', ' '),
+                        style: VibraType.bodySmall.copyWith(color: c.muted, fontWeight: FontWeight.w500),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                  ],
+                ),
               ),
-            ),
-            if (!item.isMe) ...[
-              const SizedBox(width: 13),
-              FollowPill(userId: item.id, name: item.displayName ?? '', loaded: item.isFollowing, followsYou: item.followsYou),
+              if (!item.isMe) ...[
+                const SizedBox(width: 13),
+                FollowPill(userId: item.id, name: item.displayName ?? '', loaded: item.isFollowing, followsYou: item.followsYou),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -247,6 +270,7 @@ class FollowPill extends ConsumerWidget {
 
 /// Follows or unfollows with the prototype's toasts ("Following Omar" / "Unfollowed").
 Future<void> toggleFollow(BuildContext context, WidgetRef ref, {required String userId, required String name, required bool was}) async {
+  was ? Feel.tick() : Feel.pop();
   final toast = was ? context.t('follows.unfollowed') : context.t('follows.nowFollowing', {'name': name});
   final error = context.t('follows.error');
   try {

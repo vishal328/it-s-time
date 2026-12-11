@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vibra_app/core/api/generated/vibra_api.dart';
 import 'package:vibra_app/core/media/image_encoder.dart';
 import 'package:vibra_app/core/media/media_uploader.dart';
+import 'package:vibra_app/core/media/photo_actions.dart';
 import 'package:vibra_app/core/providers.dart';
 import 'package:vibra_app/core/router/router.dart';
 import 'package:vibra_app/features/chats/data/conversation_controller.dart';
@@ -45,7 +46,25 @@ class FakeUploader implements MediaUploader {
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }
 
-Future<FakeChats> openWithPhotos(WidgetTester tester, FakeUploader uploader, {FakeChats? server}) async {
+class FakePhotoActions implements PhotoActions {
+  final saved = <String>[];
+  final shared = <String>[];
+  String? failWith;
+
+  @override
+  Future<String> file({required String key, String? localPath, String? url}) async => '/cache/shared/vibra-$key.webp';
+
+  @override
+  Future<void> save(String path) async {
+    if (failWith != null) throw PhotoActionException(failWith!);
+    saved.add(path);
+  }
+
+  @override
+  Future<void> share(String path) async => shared.add(path);
+}
+
+Future<FakeChats> openWithPhotos(WidgetTester tester, FakeUploader uploader, {FakeChats? server, FakePhotoActions? actions}) async {
   final s = server ?? FakeChats();
   final app = await pumpVibraApp(
     tester,
@@ -54,6 +73,7 @@ Future<FakeChats> openWithPhotos(WidgetTester tester, FakeUploader uploader, {Fa
     overrides: [
       mediaUploaderProvider.overrideWithValue(uploader),
       photoPickerProvider.overrideWithValue(() async => '/tmp/picked-${uploader.uploaded.length}.jpg'),
+      photoActionsProvider.overrideWithValue(actions ?? FakePhotoActions()),
     ],
   );
   await settle(tester);
@@ -87,6 +107,58 @@ void main() {
     expect(find.byKey(const Key('photo-viewer')), findsOneWidget);
     await tapKey(tester, 'photo-close');
     expect(find.byKey(const Key('photo-viewer')), findsNothing);
+  });
+
+  Future<void> openViewer(WidgetTester tester) async {
+    final photo = find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('photo-'));
+    await tester.tap(photo.first);
+    await settle(tester);
+    expect(find.byKey(const Key('photo-viewer')), findsOneWidget);
+  }
+
+  testWidgets('the photo viewer: who sent it, Save to photos and Share', (tester) async {
+    final actions = FakePhotoActions();
+    await openWithPhotos(tester, FakeUploader(['media-1']), actions: actions);
+    await tapKey(tester, 'add-photo');
+    await openViewer(tester);
+    expect(tester.widget<Text>(find.byKey(const Key('photo-sender'))).data, 'You');
+    for (final k in ['photo-reply', 'photo-save', 'photo-share', 'photo-delete']) {
+      expect(find.byKey(Key(k)), findsOneWidget, reason: k);
+    }
+
+    await tapKey(tester, 'photo-save');
+    expect(actions.saved, hasLength(1));
+    expect(find.text('Saved to your photos'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 4));
+
+    await tapKey(tester, 'photo-share');
+    expect(actions.shared, hasLength(1));
+    // The viewer stays open after both.
+    expect(find.byKey(const Key('photo-viewer')), findsOneWidget);
+  });
+
+  testWidgets('Save without photo access says how to allow it', (tester) async {
+    final actions = FakePhotoActions()..failWith = 'NO_ACCESS';
+    await openWithPhotos(tester, FakeUploader(['media-1']), actions: actions);
+    await tapKey(tester, 'add-photo');
+    await openViewer(tester);
+    await tapKey(tester, 'photo-save');
+    expect(find.text('Allow Vibra to add photos in Settings'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 4));
+  });
+
+  testWidgets('Reply from the viewer closes it and quotes the photo; Delete for me removes it', (tester) async {
+    final server = await openWithPhotos(tester, FakeUploader(['media-1']));
+    await tapKey(tester, 'add-photo');
+    await openViewer(tester);
+    await tapKey(tester, 'photo-reply');
+    expect(find.byKey(const Key('photo-viewer')), findsNothing);
+    expect(find.textContaining('Replying to'), findsOneWidget);
+
+    await openViewer(tester);
+    await tapKey(tester, 'photo-delete');
+    expect(find.byKey(const Key('photo-viewer')), findsNothing);
+    expect(server.calls.any((c) => c.contains('hide') || c.contains('DELETE')), isTrue, reason: server.calls.join('\n'));
   });
 
   testWidgets('offline: the photo waits (clock); it uploads once and sends once when back', (tester) async {

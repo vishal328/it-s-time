@@ -49,6 +49,9 @@ class LiveSync {
   final _last = <String, DateTime>{};
   HomeSection? _section;
 
+  /// The Home tab shown last.
+  HomeSection? get section => _section;
+
   bool get _signedIn => ref.read(sessionProvider).user?.onboarded == true;
   bool get _foreground => ref.read(appForegroundProvider);
 

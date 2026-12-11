@@ -16,10 +16,19 @@ import '../../core/ui/vibra_loader.dart';
 import '../../core/ui/vibra_sub_header.dart';
 import '../../core/ui/vibra_toast.dart';
 import '../../core/ui/vibra_toggle.dart';
+import '../../core/ui/pressable.dart';
 
 const notificationSettingsRoute = '/settings/notifications';
 
 /// The switches, in S26's order.
+/// The switches in four groups (each a heading and a card), so the long list is quick to scan.
+const notifyGroups = <(String, List<String>)>[
+  ('messages', ['message', 'request', 'call']),
+  ('people', ['follow', 'visitor', 'picks', 'live']),
+  ('posts', ['like', 'comment', 'reply']),
+  ('updates', ['achievement', 'soulmate', 'streak', 'recap', 'news', 'reminders']),
+];
+
 const notifyTypes = [
   'message',
   'like',
@@ -107,18 +116,20 @@ class NotificationSettingsScreen extends ConsumerWidget {
     final quiet = (s?['quietHours'] as Map?)?.cast<String, Object?>();
     final quietOn = quiet?['enabled'] == true;
     final q = quiet ?? {'enabled': false, 'start': '22:00', 'end': '07:00', 'tzOffsetMinutes': 0};
-    Widget row(String label, Widget trailing, {Key? key, VoidCallback? onTap}) => InkWell(
-      key: key,
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(label, style: VibraType.bodyStrong.copyWith(color: c.ink)),
-            ),
-            trailing,
-          ],
+    Widget row(String label, Widget trailing, {Key? key, VoidCallback? onTap}) => Pressable.row(
+      child: InkWell(
+        key: key,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(label, style: VibraType.bodyStrong.copyWith(color: c.ink)),
+              ),
+              trailing,
+            ],
+          ),
         ),
       ),
     );
@@ -138,27 +149,37 @@ class NotificationSettingsScreen extends ConsumerWidget {
                   : ListView(
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 30),
                       children: [
-                        VibraCard(
-                          padding: EdgeInsets.zero,
-                          child: Column(
-                            children: [
-                              for (final (i, t) in notifyTypes.indexed) ...[
-                                if (i > 0) Divider(height: 1, thickness: 1, color: c.rowDivider),
-                                row(
-                                  context.t('notifySettings.$t'),
-                                  VibraToggle(
-                                    key: Key('notify-$t'),
-                                    label: context.t('notifySettings.$t'),
-                                    value: types[t] == true,
-                                    onChanged: (v) => _save(context, ref, {
-                                      'types': {t: v},
-                                    }),
-                                  ),
-                                ),
-                              ],
-                            ],
+                        for (final (gi, (group, items)) in notifyGroups.indexed) ...[
+                          Padding(
+                            padding: EdgeInsets.fromLTRB(8, gi == 0 ? 4 : 20, 8, 8),
+                            child: Text(
+                              context.t('notifySettings.group.$group').toUpperCase(),
+                              key: Key('notify-group-$group'),
+                              style: VibraType.overline.copyWith(color: c.muted),
+                            ),
                           ),
-                        ),
+                          VibraCard(
+                            padding: EdgeInsets.zero,
+                            child: Column(
+                              children: [
+                                for (final (i, t) in items.indexed) ...[
+                                  if (i > 0) Divider(height: 1, thickness: 1, color: c.rowDivider),
+                                  row(
+                                    context.t('notifySettings.$t'),
+                                    VibraToggle(
+                                      key: Key('notify-$t'),
+                                      label: context.t('notifySettings.$t'),
+                                      value: types[t] == true,
+                                      onChanged: (v) => _save(context, ref, {
+                                        'types': {t: v},
+                                      }),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ],
                         Padding(
                           padding: const EdgeInsets.fromLTRB(8, 20, 8, 8),
                           child: Text(

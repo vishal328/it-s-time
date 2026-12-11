@@ -56,6 +56,7 @@ void main() {
     await settle(tester);
     app.container.read(routerProvider).push(Routes.profile);
     await settle(tester);
+    await tapKey(tester, 'my-tab-activity');
     await tester.scrollUntilVisible(find.byKey(const Key('profile-achievements')), 300, scrollable: find.byType(Scrollable).last);
     expect(find.text('1/3'), findsOneWidget);
     await tapKey(tester, 'profile-achievements');

@@ -62,9 +62,6 @@ void main() {
     expect(pushOpenedProps({'type': 'post.like', 'route': '/posts/1'}), {'type': 'post.like'});
     expect(pushOpenedProps({}), {'type': 'unknown'});
     // R-01: a re-engagement push's id goes back so the server can ease off ignored pushes.
-    expect(
-      pushOpenedProps({'type': 'engagement.picks', 'route': '/', 'pushId': 'p-1'}),
-      {'type': 'engagement.picks', 'pushId': 'p-1'},
-    );
+    expect(pushOpenedProps({'type': 'engagement.picks', 'route': '/', 'pushId': 'p-1'}), {'type': 'engagement.picks', 'pushId': 'p-1'});
   });
 }

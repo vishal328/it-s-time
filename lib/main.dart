@@ -1,13 +1,25 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
 import 'app.dart';
 import 'core/env.dart';
 import 'core/providers.dart';
+import 'core/sound/vibra_sound.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // The app's icons are Google's Material Icons (Apache 2.0): their licence on the licences page.
+  LicenseRegistry.addLicense(() async* {
+    yield LicenseEntryWithLineBreaks(['Material Icons'], await rootBundle.loadString('assets/licenses/material-icons.txt'));
+  });
+  // Quiet UI sounds (they mix with music and follow the silent switch): loaded once the app is up, so
+  // they don't compete with opening it (a sound played before then waits for them).
+  WidgetsBinding.instance.addPostFrameCallback((_) => Timer(const Duration(seconds: 2), () => unawaited(VibraSound.init())));
   const env = Env.app;
   void run() => runApp(ProviderScope(overrides: [envProvider.overrideWithValue(env)], child: const VibraApp()));
 

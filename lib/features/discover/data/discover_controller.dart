@@ -22,6 +22,8 @@ class DiscoverFiltersController extends AsyncNotifier<DiscoverFilters> {
 
   @override
   Future<DiscoverFilters> build() async {
+    // Scoped to the signed-in person: another account on this phone starts from its own data.
+    ref.watch(currentUserIdProvider);
     ref.watch(sessionProvider.select((s) => s.user?.id));
     final raw = await ref.read(databaseProvider).readSetting(_key);
     if (raw == null || raw.isEmpty) return DiscoverFilters.initial;
@@ -89,6 +91,7 @@ class DiscoverApi {
             countries: f.countries.isEmpty ? null : f.countries,
             genders: _genders(f),
             orientations: f.orientations.isEmpty ? null : f.orientations,
+            minAge: f.minAgeQuery,
             maxAge: f.maxAgeQuery,
             verified: f.verified ? true : null,
             cursor: cursor,
@@ -110,6 +113,7 @@ class DiscoverApi {
             countries: f.countries.isEmpty ? null : f.countries,
             genders: f.genders.isEmpty ? null : f.genders.map(GetDiscoverCountGendersItem.fromJson).toList(),
             orientations: f.orientations.isEmpty ? null : f.orientations,
+            minAge: f.minAgeQuery,
             maxAge: f.maxAgeQuery,
             online: online ? true : null,
             verified: f.verified ? true : null,
@@ -126,6 +130,8 @@ final discoverApiProvider = Provider<DiscoverApi>(DiscoverApi.new);
 class DiscoverController extends AsyncNotifier<DiscoverState> {
   @override
   Future<DiscoverState> build() async {
+    // Scoped to the signed-in person: another account on this phone starts from its own data.
+    ref.watch(currentUserIdProvider);
     // The saved filters first, so the first request uses them (one request, not two).
     final f = await ref.watch(discoverFiltersProvider.future);
     final r = await fetchOrCached(

@@ -27,6 +27,7 @@
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
 		A63FF620D0713297845DEF93 /* VibraShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB6EBB49A7E0FB37EC30A198 /* VibraShared.swift */; };
 		C1313E9C5029D80DD02063B8 /* LiveActivityBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2325975D6666BDD3BC9EFE6 /* LiveActivityBridge.swift */; };
+		39E45E69C20D9CBE473CD42F /* PhotoActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8244F3D8E53DECECF74668A4 /* PhotoActions.swift */; };
 		D2855BFFE1093044E880B923 /* VibraWidgetsBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80753354CED9FC5D2DFDDDAF /* VibraWidgetsBundle.swift */; };
 		DC9FDE80301EB6F30BB48492 /* VibraLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF20C3CD251128D7C9B07A54 /* VibraLiveActivity.swift */; };
 		EE27464527476262E39D6907 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 77016F034960C223903A9B44 /* Foundation.framework */; };
@@ -103,7 +104,7 @@
 		74858FAE1ED2DC5600515810 /* AppDelegate.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		77016F034960C223903A9B44 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
-		78CB9ED3454D0F6B7ED564CC /* Profile.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = Flutter/Profile.xcconfig; sourceTree = "<group>"; };
+		78CB9ED3454D0F6B7ED564CC /* Flutter/Profile.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = Flutter/Profile.xcconfig; sourceTree = "<group>"; };
 		78E0A7A72DC9AD7400C4905E /* FlutterGeneratedPluginSwiftPackage */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = FlutterGeneratedPluginSwiftPackage; path = Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage; sourceTree = "<group>"; };
 		7AFA3C8E1D35360C0083082E /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Release.xcconfig; path = Flutter/Release.xcconfig; sourceTree = "<group>"; };
 		80753354CED9FC5D2DFDDDAF /* VibraWidgetsBundle.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VibraWidgetsBundle.swift; sourceTree = "<group>"; };
@@ -125,6 +126,7 @@
 		BD4AC079290F2C22189D01A7 /* VibraWidgets.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = VibraWidgets.xcconfig; sourceTree = "<group>"; };
 		C1BE6B491A14240E9D1B4691 /* Pods-RunnerTests.profile.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.profile.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.profile.xcconfig"; sourceTree = "<group>"; };
 		C2325975D6666BDD3BC9EFE6 /* LiveActivityBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveActivityBridge.swift; sourceTree = "<group>"; };
+		8244F3D8E53DECECF74668A4 /* PhotoActions.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PhotoActions.swift; sourceTree = "<group>"; };
 		D023C6F969F820B18676D446 /* VibraWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = VibraWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		EB13EB80C8E2E75A33342A3E /* fil */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = fil; path = fil.lproj/Localizable.strings; sourceTree = "<group>"; };
 		EDE7D6C75C6767C34CCB7C9C /* Pods-RunnerTests.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.debug.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.debug.xcconfig"; sourceTree = "<group>"; };
@@ -190,7 +192,6 @@
 				9CB2B164665673CA3484DDAB /* Info.plist */,
 				222BA5A516F0BEFA6CD3C0E9 /* VibraNotify.xcconfig */,
 			);
-			name = VibraNotify;
 			path = VibraNotify;
 			sourceTree = "<group>";
 		};
@@ -207,7 +208,6 @@
 			children = (
 				AB6EBB49A7E0FB37EC30A198 /* VibraShared.swift */,
 			);
-			name = Shared;
 			path = Shared;
 			sourceTree = "<group>";
 		};
@@ -219,7 +219,7 @@
 				9740EEB21CF90195004384FC /* Debug.xcconfig */,
 				7AFA3C8E1D35360C0083082E /* Release.xcconfig */,
 				9740EEB31CF90195004384FC /* Generated.xcconfig */,
-				78CB9ED3454D0F6B7ED564CC /* Profile.xcconfig */,
+				78CB9ED3454D0F6B7ED564CC /* Flutter/Profile.xcconfig */,
 			);
 			name = Flutter;
 			sourceTree = "<group>";
@@ -263,6 +263,7 @@
 				7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 				C2325975D6666BDD3BC9EFE6 /* LiveActivityBridge.swift */,
+				8244F3D8E53DECECF74668A4 /* PhotoActions.swift */,
 				9C148F15B3770F0B9474EA45 /* HomeWidgetsBridge.swift */,
 			);
 			path = Runner;
@@ -289,7 +290,6 @@
 				F894F39DAC9248E2E8007860 /* HomeWidgets.swift */,
 				97A3D83D0B160410607B0855 /* Localizable.strings */,
 			);
-			name = VibraWidgets;
 			path = VibraWidgets;
 			sourceTree = "<group>";
 		};
@@ -420,7 +420,7 @@
 			);
 			mainGroup = 97C146E51CF9000F007C117D;
 			packageReferences = (
-				781AD8BC2B33823900A9FFBB /* XCLocalSwiftPackageReference "FlutterGeneratedPluginSwiftPackage" */,
+				781AD8BC2B33823900A9FFBB /* XCLocalSwiftPackageReference "Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage" */,
 			);
 			productRefGroup = 97C146EF1CF9000F007C117D /* Products */;
 			projectDirPath = "";
@@ -574,6 +574,7 @@
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
 				A63FF620D0713297845DEF93 /* VibraShared.swift in Sources */,
 				C1313E9C5029D80DD02063B8 /* LiveActivityBridge.swift in Sources */,
+				39E45E69C20D9CBE473CD42F /* PhotoActions.swift in Sources */,
 				025F0830E71DF562E483B306 /* HomeWidgetsBridge.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -728,13 +729,14 @@
 		};
 		249021D4217E4FDB00AE95B9 /* Profile */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 78CB9ED3454D0F6B7ED564CC /* Profile.xcconfig */;
+			baseConfigurationReference = 78CB9ED3454D0F6B7ED564CC /* Flutter/Profile.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
 				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = J444P6DFK8;
 				ENABLE_BITCODE = NO;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.social-networking";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -985,6 +987,7 @@
 				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = J444P6DFK8;
 				ENABLE_BITCODE = NO;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.social-networking";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -1013,6 +1016,7 @@
 				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = J444P6DFK8;
 				ENABLE_BITCODE = NO;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.social-networking";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -1165,7 +1169,7 @@
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
-		781AD8BC2B33823900A9FFBB /* XCLocalSwiftPackageReference "FlutterGeneratedPluginSwiftPackage" */ = {
+		781AD8BC2B33823900A9FFBB /* XCLocalSwiftPackageReference "Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage;
 		};

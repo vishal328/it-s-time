@@ -77,7 +77,11 @@ class PostListState {
 /// Hashtags seen in loaded posts: S09 suggests them as you type.
 class SeenHashtags extends Notifier<Set<String>> {
   @override
-  Set<String> build() => const {};
+  Set<String> build() {
+    // Scoped to the signed-in person: another account on this phone starts from its own data.
+    ref.watch(currentUserIdProvider);
+    return const {};
+  }
 
   void add(Iterable<Post> posts) {
     final more = {for (final p in posts) ...p.hashtags};
@@ -109,6 +113,8 @@ class PostListController extends AsyncNotifier<PostListState> {
 
   @override
   Future<PostListState> build() async {
+    // Scoped to the signed-in person: another account on this phone starts from its own data.
+    ref.watch(currentUserIdProvider);
     ref.watch(sessionProvider.select((s) => s.user?.id));
     ref.read(postSourcesProvider).add(source);
     final key = _cacheKey;
@@ -294,6 +300,16 @@ final challengesProvider = FutureProvider<List<ActiveChallengesItemsItem>>((ref)
   }
 }, retry: retryOnlyTransient);
 
+/// The hashtags most people posted with lately (the server decides the window); refreshed with the feed.
+final trendingHashtagsProvider = FutureProvider<List<HashtagCount>>((ref) async {
+  ref.watch(sessionProvider.select((s) => s.user?.id));
+  try {
+    return (await ref.read(apiProvider).posts.getTrendingHashtags()).data!.items;
+  } on DioException catch (e) {
+    throw ApiException.from(e);
+  }
+}, retry: retryOnlyTransient);
+
 final postActionsProvider = Provider<PostActions>(PostActions.new);
 
 /// E-05: the latest copy of each post you liked or saved this session (shown at once; the server's
@@ -303,6 +319,8 @@ class PostOverrides extends Notifier<Map<String, Post>> {
 
   @override
   Map<String, Post> build() {
+    // Scoped to the signed-in person: another account on this phone starts from its own data.
+    ref.watch(currentUserIdProvider);
     ref.watch(sessionProvider.select((s) => s.user?.id));
     return const {};
   }

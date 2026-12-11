@@ -3,6 +3,8 @@
 // Explore (E-04) and Chat (C-03) show while their feature flags are on; Chat's badge counts unread
 // chats plus requests. The Profile tab shows your avatar and the
 // new-visitor count (E-07). Both tabs stay alive, so switching back keeps the scroll position.
+import '../../core/auth/session.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -29,7 +31,11 @@ import 'live_sync.dart';
 
 class HomeTab extends Notifier<int> {
   @override
-  int build() => 0;
+  int build() {
+    // Scoped to the signed-in person: another account on this phone starts from its own data.
+    ref.watch(currentUserIdProvider);
+    return 0;
+  }
 
   void select(int i) => state = i;
 }

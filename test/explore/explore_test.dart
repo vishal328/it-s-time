@@ -465,7 +465,7 @@ void main() {
     expect(find.text('Share your first post'), findsOneWidget);
   });
 
-  testWidgets('My posts on the profile swipe as cards; See more opens the post', (tester) async {
+  testWidgets('My posts on the profile are full post cards in a list under the tabs; a card opens the post', (tester) async {
     final posts = FakePosts();
     posts.mine.addAll([
       postJson('m1', text: 'First day in Goa', mine: true, photos: ['p1'], likes: 12, comments: 3),
@@ -474,19 +474,63 @@ void main() {
     final app = await openExplore(tester, posts);
     app.container.read(routerProvider).push(Routes.profile);
     await settle(tester);
-    await tester.scrollUntilVisible(find.byKey(const Key('my-posts-carousel')), 300, scrollable: find.byType(Scrollable).last);
-    expect(find.byKey(const ValueKey('mine-m1')), findsOneWidget);
-    expect(find.text('First day in Goa'), findsOneWidget);
-    expect(find.descendant(of: find.byKey(const ValueKey('mine-m1')), matching: find.text('12')), findsOneWidget);
-    await tester.ensureVisible(find.byKey(const Key('mine-open-m1')));
-    await settle(tester);
-    await tester.drag(find.byKey(const ValueKey('mine-m1')), const Offset(-300, 0));
-    await settle(tester);
-    expect(find.text('Just words'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('mine-open-m2')));
+    final list = find.byKey(const Key('profile-posts-list'));
+    await tester.scrollUntilVisible(list, 300, scrollable: find.byType(Scrollable).last);
+    // "Create post" first, then the posts one under another, each a full card with its counts.
+    final create = tester.getTopLeft(find.byKey(const Key('my-posts-new')));
+    final first = find.byKey(const ValueKey('profile-card-m1'));
+    expect(tester.getTopLeft(first).dy, greaterThan(create.dy));
+    expect(find.descendant(of: first, matching: find.text('First day in Goa')), findsOneWidget);
+    expect(find.descendant(of: first, matching: find.text('12')), findsOneWidget);
+    // Every post here is yours: the card starts with the time, not your avatar and "You" again.
+    expect(find.descendant(of: first, matching: find.text('You')), findsNothing);
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('profile-card-m2')), 300, scrollable: find.byType(Scrollable).last);
+    expect(tester.getTopLeft(find.byKey(const ValueKey('profile-card-m2'))).dy, greaterThan(tester.getTopLeft(first).dy));
+    await tester.tap(find.text('Just words'));
     await settle(tester);
     // S10 shows the full post card.
     expect(find.byKey(const Key('post-m2')), findsOneWidget);
+  });
+
+  testWidgets('a post with several photos shows dots under them; one photo shows none', (tester) async {
+    final posts = FakePosts();
+    posts.feeds['for-you'] = [
+      postJson('two', text: 'Two', photos: ['a', 'b']),
+      postJson('one', text: 'One', photos: ['c']),
+    ];
+    await openExplore(tester, posts);
+    expect(find.byKey(const Key('post-dots-two')), findsOneWidget);
+    expect(find.byKey(const Key('post-dots-one')), findsNothing);
+  });
+
+  testWidgets('double-tap a photo likes it once with a heart; a tap opens it full screen', (tester) async {
+    final posts = FakePosts();
+    posts.feeds['for-you'] = [
+      postJson('ph', text: 'Sunset', photos: ['a', 'b']),
+    ];
+    await openExplore(tester, posts);
+    final photo = find.byKey(const Key('post-photo-tap-ph'));
+    await tester.tap(photo);
+    await tester.pump(const Duration(milliseconds: 60));
+    await tester.tap(photo);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byKey(const Key('post-like-burst')), findsOneWidget);
+    await settle(tester);
+    expect(posts.likes, {'ph'});
+    // A second double-tap keeps the like (it never unlikes).
+    await tester.tap(photo);
+    await tester.pump(const Duration(milliseconds: 60));
+    await tester.tap(photo);
+    await settle(tester);
+    expect(posts.likes, {'ph'});
+
+    await tester.tap(photo);
+    await settle(tester);
+    expect(find.byKey(const Key('post-photo-viewer')), findsOneWidget);
+    expect(find.text('1/2'), findsWidgets);
+    await tester.tap(find.byKey(const Key('photo-viewer-close')));
+    await settle(tester);
+    expect(find.byKey(const Key('post-photo-viewer')), findsNothing);
   });
 
   testWidgets('the create button waits until the composer card scrolls off, and steps aside while reading down', (tester) async {

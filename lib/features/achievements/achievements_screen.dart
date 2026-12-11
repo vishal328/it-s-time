@@ -105,6 +105,9 @@ class AchievementsScreen extends ConsumerWidget {
   }
 }
 
+/// One badge. Unlocked: its art in colour, name, what earned it, and a green "Unlocked" at the foot.
+/// Locked: grey art on a softer card, but the words stay fully readable (the old 50% fade made them
+/// hard to read), with progress as "3/20" and a bar when the badge counts something.
 class _Badge extends StatelessWidget {
   const _Badge(this.a);
   final MyAchievementsItemsItem a;
@@ -112,52 +115,65 @@ class _Badge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return Opacity(
-      opacity: a.unlocked ? 1 : .5,
-      child: VibraCard(
-        key: Key('badge-${a.code}'),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SvgPicture.asset(
-              'assets/achievements/ach-${a.code}${a.unlocked ? '' : '-locked'}.svg',
-              key: Key('badge-art-${a.code}-${a.unlocked ? 'on' : 'off'}'),
-              width: 44,
-              height: 44,
-              excludeFromSemantics: true,
-            ),
-            const SizedBox(height: 6),
+    final counting = !a.unlocked && a.threshold > 1;
+    return VibraCard(
+      key: Key('badge-${a.code}'),
+      color: a.unlocked ? null : c.cardAlt,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SvgPicture.asset(
+            'assets/achievements/ach-${a.code}${a.unlocked ? '' : '-locked'}.svg',
+            key: Key('badge-art-${a.code}-${a.unlocked ? 'on' : 'off'}'),
+            width: 44,
+            height: 44,
+            excludeFromSemantics: true,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            a.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: VibraType.label.copyWith(color: a.unlocked ? c.ink : c.muted),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            a.description,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: VibraType.caption.copyWith(color: c.muted),
+          ),
+          const Spacer(),
+          if (a.unlocked)
+            IconText(
+              VIcons.check,
+              context.t('achievements.unlocked'),
+              style: VibraType.caption.copyWith(color: AppColors.onlineText, fontWeight: FontWeight.w800),
+              iconColor: AppColors.onlineText,
+            )
+          else if (counting) ...[
             Text(
-              a.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: VibraType.label.copyWith(color: c.ink),
+              '${a.progress}/${a.threshold}',
+              key: Key('badge-progress-${a.code}'),
+              style: VibraType.caption.copyWith(color: c.primary, fontWeight: FontWeight.w800),
             ),
-            const SizedBox(height: 2),
-            if (a.unlocked)
-              IconText(
-                VIcons.check,
-                context.t('achievements.unlocked'),
-                style: VibraType.caption.copyWith(color: c.muted),
-                iconColor: AppColors.onlineText,
-              )
-            else
-              Text(
-                a.description,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: VibraType.caption.copyWith(color: c.muted),
+            const SizedBox(height: 4),
+            // Drawn like the summary bar above (no Material progress widgets in the app).
+            ClipRRect(
+              key: Key('badge-bar-${a.code}'),
+              borderRadius: BorderRadius.circular(3),
+              child: Container(
+                height: 5,
+                color: c.line,
+                alignment: Alignment.centerLeft,
+                child: FractionallySizedBox(
+                  widthFactor: a.threshold == 0 ? 0 : (a.progress / a.threshold).clamp(0.0, 1.0),
+                  child: Container(color: c.primary),
+                ),
               ),
-            if (!a.unlocked && a.threshold > 1) ...[
-              const Spacer(),
-              Text(
-                '${a.progress}/${a.threshold}',
-                key: Key('badge-progress-${a.code}'),
-                style: VibraType.caption.copyWith(color: c.primary, fontWeight: FontWeight.w800),
-              ),
-            ],
+            ),
           ],
-        ),
+        ],
       ),
     );
   }

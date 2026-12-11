@@ -6,8 +6,11 @@ import '../theme/vibra_typography.dart';
 import 'vibra_icons.dart';
 
 class VibraSearchField extends StatelessWidget {
-  const VibraSearchField({super.key, required this.hint, required this.onChanged, this.controller});
+  const VibraSearchField({super.key, required this.hint, required this.onChanged, this.controller, this.autofocus = false});
   final String hint;
+
+  /// Opens the keyboard when shown (a search screen).
+  final bool autofocus;
   final ValueChanged<String> onChanged;
   final TextEditingController? controller;
 
@@ -29,6 +32,7 @@ class VibraSearchField extends StatelessWidget {
           Expanded(
             child: TextField(
               controller: controller,
+              autofocus: autofocus,
               onChanged: onChanged,
               textInputAction: TextInputAction.search,
               style: VibraType.body.copyWith(color: c.ink),

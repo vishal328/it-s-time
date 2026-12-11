@@ -53,10 +53,12 @@ class FakeDiscover {
     final genders = qList(q['genders']);
     final countries = qList(q['countries']);
     final maxAge = q['maxAge'] as int?;
+    final minAge = q['minAge'] as int?;
     return all.where((p) {
       if (genders.isNotEmpty && !genders.contains(p['gender'])) return false;
       if (countries.isNotEmpty && !countries.contains((p['country']! as Map)['code'])) return false;
       if (maxAge != null && (p['age']! as int) > maxAge) return false;
+      if (minAge != null && (p['age']! as int) < minAge) return false;
       if (q['online'] == true && p['online'] != true) return false;
       if (q['verified'] == true && p['verified'] != true) return false;
       return true;
@@ -87,7 +89,7 @@ class FakeDiscover {
   static String _describe(Map<String, dynamic> q) => [
     for (final k in ['genders', 'countries'])
       if (qList(q[k]).isNotEmpty) '$k=${qList(q[k])}',
-    for (final k in ['maxAge', 'nearby', 'verified'])
+    for (final k in ['minAge', 'maxAge', 'nearby', 'verified'])
       if (q[k] != null) '$k=${q[k]}',
   ].join('&');
 }
@@ -180,10 +182,11 @@ void main() {
     final d = FakeDiscover();
     d.picks = [d.all[0], d.all[2]];
     await openDiscover(tester, discover: d);
+    // One slim row over the list: the title and their faces.
     expect(find.byKey(const Key('today-picks')), findsOneWidget);
     expect(find.text("Today's picks"), findsOneWidget);
-    expect(find.text('3 tags'), findsOneWidget);
-    expect(find.text('1 tag'), findsOneWidget);
+    expect(tester.getSize(find.byKey(const Key('today-picks'))).height, lessThan(70));
+    expect(find.text('3 tags'), findsNothing);
     expect(d.calls.where((c) => c == 'picks'), hasLength(1));
 
     // Pull to refresh reloads the picks with the list.
@@ -191,6 +194,10 @@ void main() {
     await settle(tester, frames: 40);
     expect(d.calls.where((c) => c == 'picks'), hasLength(2));
 
+    // Tapping it lists them with their tags in common; a person opens their profile.
+    await tapKey(tester, 'today-picks');
+    expect(find.text('3 tags'), findsOneWidget);
+    expect(find.text('1 tag'), findsOneWidget);
     await tapKey(tester, 'pick-${d.all[2]['id']}');
     await settle(tester);
     expect(find.byType(UserProfileScreen), findsOneWidget);
@@ -246,6 +253,25 @@ void main() {
     // Badge 1 and the chips with Clear.
     expect(tester.widget<Text>(filterBadge()).data, '1');
     expect(find.text('Men'), findsOneWidget);
+  });
+
+  testWidgets('the age range has two ends: raising the youngest asks for minAge and labels both', (tester) async {
+    final r = await openDiscover(tester);
+    await tapKey(tester, 'discover-filter');
+    final slider = find.byKey(const Key('filter-age'));
+    await tester.ensureVisible(slider);
+    await settle(tester);
+    // Grab the left (youngest) end and pull it right.
+    final box = tester.getRect(slider);
+    final g = await tester.startGesture(Offset(box.left + 24, box.center.dy));
+    await g.moveBy(const Offset(60, 0));
+    await g.moveBy(const Offset(60, 0));
+    await g.up();
+    await settle(tester);
+    final label = tester.widget<Text>(find.byKey(const Key('filter-age-label'))).data!;
+    expect(label, isNot(startsWith('AGE: 18 –')));
+    expect(label, endsWith('– 40'));
+    expect(r.discover.calls.where((c) => c.startsWith('count minAge=')), isNotEmpty);
   });
 
   testWidgets('the age slider recounts too, and Clear puts everything back', (tester) async {

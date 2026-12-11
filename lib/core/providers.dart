@@ -1,3 +1,5 @@
+import 'dart:async';
+
 // App-wide dependencies (Riverpod). main.dart overrides the ones that need setup; tests override any.
 import 'offline/network_status.dart';
 
@@ -18,6 +20,7 @@ import 'media/image_encoder.dart';
 import 'media/media_uploader.dart';
 import 'storage/secure_store.dart';
 import 'l10n/language.dart';
+import 'sound/vibra_sound.dart';
 
 final envProvider = Provider<Env>((_) => Env.app);
 
@@ -52,8 +55,25 @@ final configRepositoryProvider = Provider<ConfigRepository>(
   (ref) => ConfigRepository(api: ref.watch(apiProvider), db: ref.watch(databaseProvider)),
 );
 
-/// The remote config, fetched on launch (cached fallback). ref.invalidate(configProvider) refetches.
-final configProvider = FutureProvider<LoadedConfig>((ref) => ref.watch(configRepositoryProvider).load());
+/// The remote config. On launch the saved copy is used at once (no waiting on the network to open the
+/// app) and the fetched one replaces it a moment later: maintenance or a required update then show from
+/// there. With nothing saved (first launch) it waits for the fetch. ref.invalidate(configProvider) refetches.
+class ConfigNotifier extends AsyncNotifier<LoadedConfig> {
+  @override
+  Future<LoadedConfig> build() async {
+    final repo = ref.watch(configRepositoryProvider);
+    final saved = await repo.saved();
+    if (saved == null) return repo.load();
+    unawaited(
+      repo.load().then((fresh) {
+        if (ref.mounted) state = AsyncData(fresh);
+      }),
+    );
+    return saved;
+  }
+}
+
+final configProvider = AsyncNotifierProvider<ConfigNotifier, LoadedConfig>(ConfigNotifier.new);
 
 /// The installed app version (pubspec version, e.g. 1.0.0).
 final appVersionProvider = FutureProvider<String>((_) async => (await PackageInfo.fromPlatform()).version);
@@ -104,10 +124,35 @@ class ThemeModeNotifier extends AsyncNotifier<ThemeMode> {
 
 final themeModeProvider = AsyncNotifierProvider<ThemeModeNotifier, ThemeMode>(ThemeModeNotifier.new);
 
+/// The quiet UI sounds (taps, swipes, likes, sends). On by default; they still follow the phone's silent switch.
+class SoundsNotifier extends AsyncNotifier<bool> {
+  static const _key = 'ui_sounds';
+
+  @override
+  Future<bool> build() async {
+    final on = await ref.watch(databaseProvider).readSetting(_key) != 'off';
+    VibraSound.enabled = on;
+    return on;
+  }
+
+  Future<void> set(bool on) async {
+    VibraSound.enabled = on;
+    state = AsyncData(on);
+    await ref.read(databaseProvider).writeSetting(_key, on ? 'on' : 'off');
+  }
+}
+
+final soundsProvider = AsyncNotifierProvider<SoundsNotifier, bool>(SoundsNotifier.new);
+
 final imageEncoderProvider = Provider<ImageEncoder>((_) => const PlatformImageEncoder());
 
 /// Photo uploads, with the size limit from the remote config.
 final mediaUploaderProvider = Provider<MediaUploader>((ref) {
-  final maxBytes = ref.watch(configProvider).value?.config.uploads.imageMaxBytes ?? 300 * 1024;
-  return MediaUploader(api: ref.watch(apiProvider), encoder: ref.watch(imageEncoderProvider), maxBytes: maxBytes);
+  final uploads = ref.watch(configProvider).value?.config.uploads;
+  return MediaUploader(
+    api: ref.watch(apiProvider),
+    encoder: ref.watch(imageEncoderProvider),
+    maxBytes: uploads?.imageMaxBytes ?? 300 * 1024,
+    formats: uploads?.imageFormats ?? const ['webp'],
+  );
 });

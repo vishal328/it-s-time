@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vibra_app/core/ui/vibra_button.dart';
 import 'package:vibra_app/core/auth/session.dart';
 import 'package:vibra_app/core/router/router.dart';
 import 'package:vibra_app/core/storage/secure_store.dart';
@@ -96,6 +97,18 @@ class FakeOnboarding {
           {'id': 20, 'key': 'friends', 'label': 'Making Friends'},
         ],
       },
+      {
+        'key': 'long',
+        'name': 'Long',
+        'emoji': '📚',
+        'isPrivate': false,
+        'maxPerUser': 10,
+        'inOnboarding': true,
+        'onboardingOrder': 30,
+        'tags': [
+          for (var i = 101; i <= 112; i++) {'id': i, 'key': 'l$i', 'label': 'Long $i'},
+        ],
+      },
     ],
   };
 
@@ -166,17 +179,24 @@ void main() {
     expect(find.byType(DetailsScreen), findsOneWidget);
     expect(find.textContaining("Let's set you up"), findsOneWidget);
     expect(find.text('1/4'), findsOneWidget);
-    expect(find.byKey(const Key('progress-1-on')), findsOneWidget);
-    expect(find.byKey(const Key('progress-2-off')), findsOneWidget);
+    // One bar in the top row, a quarter full on step 1.
+    expect(tester.widget<FractionallySizedBox>(find.byKey(const Key('ob-progress'))).widthFactor, closeTo(.25, .001));
     expect(find.text('Select your date of birth'), findsOneWidget);
-    await tapKey(tester, 'ob-continue');
+    // Continue stays off, and the line above it says what is missing, one thing at a time.
     expect(find.text('Please enter a display name'), findsOneWidget);
-    await tester.pump(const Duration(seconds: 3));
+    await tapKey(tester, 'ob-continue');
+    expect(server.patches, isEmpty);
     await tester.enterText(find.byKey(const Key('ob-name')), 'Aarav');
-    await tapKey(tester, 'ob-dob');
+    await settle(tester);
+    expect(find.text('Please add your date of birth'), findsOneWidget);
+    // Done on the keyboard opens the birthday wheel.
+    await tester.testTextInput.receiveAction(TextInputAction.next);
+    await settle(tester);
     await tapKey(tester, 'ob-dob-done');
     await settle(tester);
+    expect(find.text('Please pick a gender identity'), findsOneWidget);
     await tapKey(tester, 'ob-gender-woman');
+    expect(find.byKey(const Key('ob-details-need')), findsNothing);
     await tapKey(tester, 'ob-continue');
     final details = server.patches.single;
     expect(details['displayName'], 'Aarav');
@@ -184,18 +204,24 @@ void main() {
     expect(details['dateOfBirth'], matches(RegExp(r'^\d{4}-\d{2}-\d{2}$')));
     expect(app.container.read(sessionProvider).user!.onboardingStep, 'avatar');
 
-    // S03 · avatar: rolled once; Shuffle changes it; Back and forward keep it.
+    // S03 · avatar: rolled once, with the name under it and a row of others; picking one swaps it
+    // into the row; Shuffle deals a new row; Back and forward keep the pick. One button, no Skip.
     expect(find.byType(AvatarStepScreen), findsOneWidget);
     expect(find.text('2/4'), findsOneWidget);
+    expect(find.text('Aarav'), findsOneWidget);
+    expect(find.text('This is how people will see you'), findsOneWidget);
+    expect(find.byKey(const Key('ob-avatar-skip')), findsNothing);
     final first = shownAvatar(tester);
+    AvatarConfig option(int i) =>
+        tester.widget<VibraAvatar>(find.descendant(of: find.byKey(Key('ob-option-$i')), matching: find.byType(VibraAvatar))).config;
+    final offered = option(1);
+    expect(offered.key, isNot(first.key));
+    await tapKey(tester, 'ob-option-1');
+    final rolled = shownAvatar(tester);
+    expect(rolled.key, offered.key);
+    expect(option(1).key, first.key);
     await tapKey(tester, 'ob-shuffle');
-    await tester.pump(const Duration(milliseconds: 400));
-    var rolled = shownAvatar(tester);
-    for (var i = 0; i < 5 && rolled.key == first.key; i++) {
-      await tapKey(tester, 'ob-shuffle');
-      rolled = shownAvatar(tester);
-    }
-    expect(rolled.key, isNot(first.key));
+    expect(shownAvatar(tester).key, rolled.key);
     app.container.read(routerProvider).go('/onboarding/details');
     await settle(tester);
     app.container.read(routerProvider).go('/onboarding/avatar');
@@ -206,12 +232,12 @@ void main() {
 
     // S04 · tags: onboarding categories in the admin's order, per-category limit.
     expect(find.byType(TagsStepScreen), findsOneWidget);
-    expect(find.text('🎯 Intent'), findsOneWidget);
-    expect(find.text('🪪 Identity'), findsNothing);
+    // Every category is its own section, one under the other.
+    expect(find.text('Intent'), findsOneWidget);
+    expect(find.text('Identity'), findsNothing);
+    expect(find.byKey(const Key('ob-cat-music')), findsOneWidget);
     expect(find.text('Continue · 0 tags'), findsOneWidget);
     await tapKey(tester, 'ob-tag-20');
-    await tapKey(tester, 'ob-cat-music');
-    expect(find.text('0/2 selected'), findsOneWidget);
     await tapKey(tester, 'ob-tag-10');
     await tapKey(tester, 'ob-tag-11');
     await tapKey(tester, 'ob-tag-12');
@@ -226,7 +252,7 @@ void main() {
 
     // S05 · vibe.
     expect(find.byType(VibeStepScreen), findsOneWidget);
-    expect(find.text('Shown on your profile for 24 hours.'), findsOneWidget);
+    expect(find.text('Optional. Shown on your profile for 24 hours.'), findsOneWidget);
     await tapKey(tester, 'ob-vibe-deep-talks');
     await tapKey(tester, 'ob-finish');
     expect(server.patches.last, {'step': 'vibe', 'vibeKey': 'deep-talks'});
@@ -280,10 +306,11 @@ void main() {
       signedInAs: const StoredUser(id: 'u', onboardingStep: 'tags'),
     );
     expect(find.byKey(const Key('ob-tags-skip')), findsNothing);
+    expect(find.text('Pick 2 more'), findsOneWidget);
     await tapKey(tester, 'ob-tag-20');
+    expect(find.text('Pick 1 more'), findsOneWidget);
     await tapKey(tester, 'ob-tags-continue');
     expect(server.patches, isEmpty);
-    await tapKey(tester, 'ob-cat-music');
     await tapKey(tester, 'ob-tag-10');
     await tapKey(tester, 'ob-tags-continue');
     expect(server.patches.single['tagIds'], [10, 20]);
@@ -310,5 +337,83 @@ void main() {
     expect(find.text('Sorry, Vibra is for 18+ only'), findsOneWidget);
     expect(find.byType(DetailsScreen), findsOneWidget);
     await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('the birthday wheel warns under 18 and keeps Done off until the date is old enough', (tester) async {
+    final server = FakeOnboarding();
+    await pumpVibraApp(
+      tester,
+      server: server.call,
+      signedInAs: const StoredUser(id: 'u', onboardingStep: 'details'),
+    );
+    await tapKey(tester, 'ob-dob');
+    // It opens on someone aged 20; roll the year forward until they are under 18.
+    final year = '${DateTime.now().year - 20}';
+    await tester.drag(find.text(year).last, const Offset(0, -120));
+    await settle(tester);
+    expect(find.text('Sorry, Vibra is for 18+ only'), findsOneWidget);
+    expect(tester.widget<VibraButton>(find.byKey(const Key('ob-dob-done'))).onPressed, isNull);
+  });
+
+  testWidgets('Back on the first step asks before signing out; Keep going stays', (tester) async {
+    final server = FakeOnboarding();
+    final app = await pumpVibraApp(
+      tester,
+      server: server.call,
+      signedInAs: const StoredUser(id: 'u', onboardingStep: 'details'),
+    );
+    await tester.tap(find.byKey(const Key('ob-back')));
+    await settle(tester);
+    expect(find.text('Leave setup?'), findsOneWidget);
+    await tapKey(tester, 'ob-leave-stay');
+    expect(find.text('Leave setup?'), findsNothing);
+    expect(find.byType(DetailsScreen), findsOneWidget);
+    expect(app.container.read(sessionProvider).user, isNotNull);
+
+    await tester.tap(find.byKey(const Key('ob-back')));
+    await settle(tester);
+    await tapKey(tester, 'ob-leave-confirm');
+    expect(app.container.read(sessionProvider).user, isNull);
+  });
+
+  testWidgets('a long category shows its first tags and "Show all"; a picked tag stays in view when closed', (tester) async {
+    final server = FakeOnboarding(step: 'tags');
+    await pumpVibraApp(
+      tester,
+      server: server.call,
+      signedInAs: const StoredUser(id: 'u', onboardingStep: 'tags'),
+    );
+    expect(find.byKey(const Key('ob-more-long')), findsOneWidget);
+    expect(find.text('Show all 12'), findsOneWidget);
+    expect(find.byKey(const Key('ob-tag-109')), findsNothing);
+    await tapKey(tester, 'ob-more-long');
+    await tapKey(tester, 'ob-tag-109');
+    await tapKey(tester, 'ob-more-long');
+    expect(find.text('Show all 12'), findsOneWidget);
+    expect(find.byKey(const Key('ob-tag-109')), findsOneWidget);
+    expect(find.byKey(const Key('ob-tag-110')), findsNothing);
+  });
+
+  testWidgets('your picks show above the button wherever you scroll; tapping one takes it off', (tester) async {
+    final server = FakeOnboarding(step: 'tags');
+    await pumpVibraApp(
+      tester,
+      server: server.call,
+      signedInAs: const StoredUser(id: 'u', onboardingStep: 'tags'),
+    );
+    expect(find.byKey(const Key('ob-picked')), findsNothing);
+    await tapKey(tester, 'ob-tag-20');
+    await tapKey(tester, 'ob-tag-101');
+    expect(find.byKey(const Key('ob-picked-20')), findsOneWidget);
+    expect(find.byKey(const Key('ob-picked-101')), findsOneWidget);
+    // Newest first.
+    expect(
+      tester.getTopLeft(find.byKey(const Key('ob-picked-101'))).dx,
+      lessThan(tester.getTopLeft(find.byKey(const Key('ob-picked-20'))).dx),
+    );
+    await tester.tap(find.byKey(const Key('ob-picked-20')));
+    await settle(tester);
+    expect(find.byKey(const Key('ob-picked-20')), findsNothing);
+    expect(find.text('Continue · 1 tags'), findsOneWidget);
   });
 }

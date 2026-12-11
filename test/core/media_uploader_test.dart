@@ -9,11 +9,18 @@ import 'package:vibra_app/core/storage/secure_store.dart';
 import '../helpers.dart';
 
 class FakeEncoder implements ImageEncoder {
+  FakeEncoder({this.webp = true});
+
+  /// false: like iOS, where ImageIO can't write WebP.
+  final bool webp;
   final calls = <(String, int, int)>[];
+  final formats = <String>[];
   @override
-  Future<EncodedImage> toWebp(String path, {required int maxSide, required int maxBytes}) async {
+  Future<EncodedImage> encode(String path, {required int maxSide, required int maxBytes, String format = 'webp'}) async {
     calls.add((path, maxSide, maxBytes));
-    return EncodedImage(bytes: Uint8List(50 * 1024), width: 1080, height: 810);
+    formats.add(format);
+    if (format == 'webp' && !webp) throw const MediaUploadException('WEBP_UNSUPPORTED');
+    return EncodedImage(bytes: Uint8List(50 * 1024), width: 1080, height: 810, contentType: kImageMimes[format]!);
   }
 }
 
@@ -145,5 +152,53 @@ void main() {
       uploader.uploadBytes(Uint8List(51200), contentType: 'image/webp'),
       throwsA(isA<MediaUploadException>().having((e) => e.code, 'code', 'MEDIA_REJECTED')),
     );
+  });
+
+  group('format', () {
+    MediaUploader withFormats(FakeEncoder e, List<String> formats) => MediaUploader(
+      api: uploader.api,
+      encoder: e,
+      maxBytes: 300 * 1024,
+      formats: formats,
+      storage: uploader.storage,
+      backoff: (_) => Duration.zero,
+    );
+
+    test('WebP where the device can write it, even when JPEG is allowed', () async {
+      final e = FakeEncoder();
+      final image = await withFormats(e, ['jpeg', 'webp']).encodeFile('/tmp/p.jpg');
+      expect(e.formats, ['webp']);
+      expect(image.contentType, 'image/webp');
+    });
+
+    test('an iPhone (no WebP writer) sends JPEG when the server allows it', () async {
+      api.handler = (req) {
+        if (req.path.endsWith('media/upload-url')) {
+          expect(req.data as String, contains('"contentType":"image/jpeg"'));
+          return const FakeResponse(200, {
+            'mediaId': 'j1',
+            'uploadUrl': 'https://acc.r2.cloudflarestorage.com/vibra-media/media/u1/j1.jpg?X-Amz-Signature=s',
+            'method': 'PUT',
+            'headers': {'Content-Type': 'image/jpeg', 'Content-Length': '51200'},
+            'expiresAt': '2026-12-04T10:10:00.000Z',
+          });
+        }
+        return FakeResponse(200, media('j1'));
+      };
+      final e = FakeEncoder(webp: false);
+      final result = await withFormats(e, ['webp', 'jpeg']).uploadFile('/tmp/p.jpg');
+      expect(e.formats, ['webp', 'jpeg']);
+      expect(result.id, 'j1');
+      expect(storage.requests.single.headers['Content-Type'], 'image/jpeg');
+    });
+
+    test('without JPEG allowed, the WebP error is reported', () async {
+      final e = FakeEncoder(webp: false);
+      await expectLater(
+        withFormats(e, ['webp']).encodeFile('/tmp/p.jpg'),
+        throwsA(isA<MediaUploadException>().having((x) => x.code, 'code', 'WEBP_UNSUPPORTED')),
+      );
+      expect(e.formats, ['webp']);
+    });
   });
 }

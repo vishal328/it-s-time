@@ -1,5 +1,5 @@
 // S06 filters (prototype DEFAULT_FILTERS): location (Worldwide, Nearby or countries), Show me,
-// orientation and the age range 18 to [maxAge]. Saved per user, so Discover opens as it was left.
+// orientation and the age range [minAge] to [maxAge]. Saved per user, so Discover opens as it was left.
 import 'package:flutter/foundation.dart';
 
 /// "Show me" options (prototype GENDER_OPTS), as the API names them.
@@ -21,6 +21,7 @@ class DiscoverFilters {
     this.countries = const [],
     this.genders = const [],
     this.orientations = const [],
+    this.minAge = discoverMinAge,
     this.maxAge = discoverDefaultMaxAge,
     this.verified = false,
   });
@@ -29,6 +30,9 @@ class DiscoverFilters {
   final List<String> countries;
   final List<String> genders;
   final List<String> orientations;
+
+  /// The youngest shown (18 means no lower limit beyond the app's own).
+  final int minAge;
   final int maxAge;
 
   /// G-03: Verified only.
@@ -42,7 +46,8 @@ class DiscoverFilters {
       orientations.length +
       countries.length +
       (nearby ? 1 : 0) +
-      (maxAge != discoverDefaultMaxAge ? 1 : 0) +
+      // The age range counts once, whichever end moved.
+      (minAge != discoverMinAge || maxAge != discoverDefaultMaxAge ? 1 : 0) +
       (verified ? 1 : 0);
 
   DiscoverFilters copyWith({
@@ -50,6 +55,7 @@ class DiscoverFilters {
     List<String>? countries,
     List<String>? genders,
     List<String>? orientations,
+    int? minAge,
     int? maxAge,
     bool? verified,
   }) => DiscoverFilters(
@@ -57,6 +63,7 @@ class DiscoverFilters {
     countries: countries ?? this.countries,
     genders: genders ?? this.genders,
     orientations: orientations ?? this.orientations,
+    minAge: minAge ?? this.minAge,
     maxAge: maxAge ?? this.maxAge,
     verified: verified ?? this.verified,
   );
@@ -76,11 +83,15 @@ class DiscoverFilters {
   /// The max age the API gets: none at the cap ("60+").
   int? get maxAgeQuery => maxAge >= discoverAgeCap ? null : maxAge;
 
+  /// The min age the API gets: none at 18 (everyone in the app is 18+).
+  int? get minAgeQuery => minAge > discoverMinAge ? minAge : null;
+
   Map<String, Object?> toJson() => {
     'nearby': nearby,
     'countries': countries,
     'genders': genders,
     'orientations': orientations,
+    'minAge': minAge,
     'maxAge': maxAge,
     'verified': verified,
   };
@@ -90,12 +101,15 @@ class DiscoverFilters {
     List<String> strings(Object? v, [List<String>? allowed]) =>
         v is List ? v.whereType<String>().where((x) => allowed == null || allowed.contains(x)).toList() : const [];
     final age = json['maxAge'];
+    final maxAge = age is int && age >= discoverMinAge && age <= discoverAgeCap ? age : discoverDefaultMaxAge;
+    final low = json['minAge'];
     return DiscoverFilters(
       nearby: json['nearby'] == true,
       countries: strings(json['countries']),
       genders: strings(json['genders'], showMeOptions),
       orientations: strings(json['orientations'], orientationOptions),
-      maxAge: age is int && age >= discoverMinAge && age <= discoverAgeCap ? age : discoverDefaultMaxAge,
+      minAge: low is int && low >= discoverMinAge && low <= maxAge ? low : discoverMinAge,
+      maxAge: maxAge,
       verified: json['verified'] == true,
     );
   }
@@ -104,6 +118,7 @@ class DiscoverFilters {
   bool operator ==(Object other) =>
       other is DiscoverFilters &&
       other.nearby == nearby &&
+      other.minAge == minAge &&
       other.maxAge == maxAge &&
       other.verified == verified &&
       listEquals(other.countries, countries) &&
@@ -112,5 +127,5 @@ class DiscoverFilters {
 
   @override
   int get hashCode =>
-      Object.hash(nearby, maxAge, verified, Object.hashAll(countries), Object.hashAll(genders), Object.hashAll(orientations));
+      Object.hash(nearby, minAge, maxAge, verified, Object.hashAll(countries), Object.hashAll(genders), Object.hashAll(orientations));
 }

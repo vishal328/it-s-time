@@ -7,6 +7,8 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- AN-01: Live Updates (Android 16 promotes the streak countdown and the match to the status bar). -->
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+    <!-- Saving a chat photo to the gallery: only Android 9 and older need it (MediaStore after that). -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
     <!-- AN-05: predictive back (the theme's PredictiveBackPageTransitionsBuilder) on Android 13-15 too, and
          the app's language in the phone's settings. -->
     <application
@@ -38,14 +40,14 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-            <!-- Share links (P-05): https://vibra.app/u/{username} opens the profile in the app
-                 (verified App Link: vibra.app serves /.well-known/assetlinks.json, W-03). -->
+            <!-- Share links (P-05): https://vibra.zgram.org/u/{username} opens the profile in the app
+                 (verified App Link: vibra.zgram.org serves /.well-known/assetlinks.json, W-03). -->
             <meta-data android:name="flutter_deeplinking_enabled" android:value="true" />
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="vibra.app" android:pathPrefix="/u/" />
+                <data android:scheme="https" android:host="vibra.zgram.org" android:pathPrefix="/u/" />
             </intent-filter>
             <!-- vibra://app/u/{username}: the same link without the website (testing, QR codes). -->
             <intent-filter>
@@ -68,6 +70,15 @@
                 <data android:path="callback" />
             </intent-filter>
         </activity>
+        <!-- Sharing a chat photo with another app (PhotoActions in MainActivity.kt): only the cache's
+             shared/ folder is exposed, read-only, for the share. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.vibra.share"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/share_paths" />
+        </provider>
         <!-- AN-02: home-screen widgets (HomeWidgets.kt). -->
         <receiver
             android:name=".PicksWidget"

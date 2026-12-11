@@ -68,6 +68,9 @@ class PushService {
       ..add(
         backend.tokens.listen((t) {
           _token = t;
+          // Debug builds: the push ID, to send this phone a test push (Firebase direct send by
+          // installation ID, or admin's test push once registered). Never printed in release.
+          if (kDebugMode) debugPrint('push: installation id (FID): $t');
           register();
         }),
       )
@@ -113,7 +116,9 @@ class PushService {
         ),
       );
       state.value = state.value.copyWith(registration: PushRegistration.registered);
+      if (kDebugMode) debugPrint('push: registered with the server ($_platform)');
     } on DioException catch (e) {
+      if (kDebugMode) debugPrint('push: server registration failed: ${ApiException.from(e).code}');
       state.value = state.value.copyWith(registration: PushRegistration.failed, error: ApiException.from(e).code);
     }
   }

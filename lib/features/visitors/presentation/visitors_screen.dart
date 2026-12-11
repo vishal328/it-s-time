@@ -2,6 +2,9 @@
 // card of rows (avatar, name, "via Discover · 6 hours ago", "2× visits" when more than one day).
 // Visible to everyone in phase 1: the VIP card, blurred rows and the ad reveal come with M-05/M-06.
 import 'package:flutter/material.dart';
+
+import '../../../core/ui/empty_state.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -16,7 +19,8 @@ import '../../../core/ui/vibra_loader.dart';
 import '../../../core/ui/vibra_sub_header.dart';
 import '../../avatar/vibra_avatar.dart';
 import '../data/visitors_controller.dart';
-import '../../../core/ui/vibra_icons.dart';
+import '../../../core/ui/entrance.dart';
+import '../../../core/ui/pressable.dart';
 
 /// The S18 route for a tab.
 String visitorsRoute(VisitsKind kind) => kind == VisitsKind.viewedMe ? '/profile/visitors' : '/profile/views';
@@ -51,62 +55,61 @@ class VisitorsScreen extends ConsumerWidget {
             if (n.metrics.extentAfter < 600) ref.read(visitsProvider(kind).notifier).loadMore();
             return false;
           },
-          child: ListView(
-            key: const Key('visits-list'),
-            padding: const EdgeInsets.only(bottom: 30),
-            children: [
-              if (s.items.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 48),
-                  child: Column(
+          child: EntranceGroup(
+            child: ListView(
+              key: const Key('visits-list'),
+              padding: const EdgeInsets.only(bottom: 30),
+              children: [
+                if (s.items.isEmpty)
+                  // The same illustrated empty state as the rest of the app, with a line on what shows here.
+                  EmptyState(
+                    'followers-none',
                     key: const Key('visits-empty'),
-                    children: [
-                      VIcon(VIcons.eye, size: 32, color: c.ink),
-                      const SizedBox(height: 8),
-                      Text(
-                        context.t(kind == VisitsKind.viewedMe ? 'visitors.emptyViewedMe' : 'visitors.emptyMyViews'),
-                        style: VibraType.body.copyWith(color: c.muted),
-                        textAlign: TextAlign.center,
-                      ),
-                    ],
-                  ),
-                )
-              else
-                Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 16),
-                  clipBehavior: Clip.antiAlias,
-                  decoration: BoxDecoration(
-                    color: c.card,
-                    borderRadius: BorderRadius.circular(22),
-                    boxShadow: [BoxShadow(color: c.shadow, blurRadius: 14, offset: const Offset(0, 2))],
-                  ),
-                  child: Column(
-                    children: [
-                      for (final (i, item) in s.items.indexed) ...[
-                        if (i > 0) Divider(height: 1, thickness: 1, color: c.rowDivider),
-                        _VisitRow(item: item),
+                    textId: kind == VisitsKind.viewedMe ? 'visitors-none' : 'myviews-none',
+                  )
+                else
+                  Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 16),
+                    clipBehavior: Clip.antiAlias,
+                    decoration: BoxDecoration(
+                      color: c.card,
+                      borderRadius: BorderRadius.circular(22),
+                      boxShadow: [BoxShadow(color: c.shadow, blurRadius: 14, offset: const Offset(0, 2))],
+                    ),
+                    child: Column(
+                      children: [
+                        for (final (i, item) in s.items.indexed)
+                          Entrance(
+                            index: i,
+                            child: Column(
+                              children: [
+                                if (i > 0) Divider(height: 1, thickness: 1, color: c.rowDivider),
+                                _VisitRow(item: item),
+                              ],
+                            ),
+                          ),
                       ],
-                    ],
-                  ),
-                ),
-              if (s.loadingMore)
-                const Padding(
-                  padding: EdgeInsets.all(16),
-                  child: Center(child: VibraLoader()),
-                ),
-              if (s.moreError)
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Center(
-                    child: VibraButton(
-                      label: context.t('common.retry'),
-                      variant: VibraButtonVariant.ghost,
-                      expand: false,
-                      onPressed: () => ref.read(visitsProvider(kind).notifier).loadMore(),
                     ),
                   ),
-                ),
-            ],
+                if (s.loadingMore)
+                  const Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Center(child: VibraLoader()),
+                  ),
+                if (s.moreError)
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Center(
+                      child: VibraButton(
+                        label: context.t('common.retry'),
+                        variant: VibraButtonVariant.ghost,
+                        expand: false,
+                        onPressed: () => ref.read(visitsProvider(kind).notifier).loadMore(),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       );
@@ -130,7 +133,13 @@ class VisitorsScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 12),
-            Expanded(child: body),
+            Expanded(
+              child: FadeSwitch(
+                state: s == null ? (async.hasError ? 'error' : 'loading') : 'list',
+                alignment: Alignment.center,
+                child: body,
+              ),
+            ),
           ],
         ),
       ),
@@ -148,37 +157,39 @@ class _VisitRow extends StatelessWidget {
     final l = L10nScope.of(context);
     final when = timeAgo(l, item.lastViewedAt, DateTime.now());
     final line = item.via == null ? when : l.t('visitors.via', {'source': l.t('visitors.source.${item.via!.value}'), 'when': when});
-    return InkWell(
-      key: Key('visit-row-${item.id}'),
-      onTap: () => context.push('/users/${item.id}?via=visitors'),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-        child: Row(
-          children: [
-            VibraAvatar(AvatarConfig.fromJson(item.avatar.toJson()), size: 48),
-            const SizedBox(width: 13),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    item.displayName ?? '',
-                    style: VibraType.bodyStrong.copyWith(color: c.ink, fontWeight: FontWeight.w800),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  Text(
-                    line,
-                    style: VibraType.bodySmall.copyWith(color: c.muted, fontWeight: FontWeight.w500),
-                  ),
-                ],
+    return Pressable.row(
+      child: InkWell(
+        key: Key('visit-row-${item.id}'),
+        onTap: () => context.push('/users/${item.id}?via=visitors'),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+          child: Row(
+            children: [
+              VibraAvatar(AvatarConfig.fromJson(item.avatar.toJson()), size: 48),
+              const SizedBox(width: 13),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item.displayName ?? '',
+                      style: VibraType.bodyStrong.copyWith(color: c.ink, fontWeight: FontWeight.w800),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Text(
+                      line,
+                      style: VibraType.bodySmall.copyWith(color: c.muted, fontWeight: FontWeight.w500),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            if (item.count > 1) ...[
-              const SizedBox(width: 8),
-              VibraTag(label: l.t('visitors.visits', {'n': '${item.count}'}), small: true),
+              if (item.count > 1) ...[
+                const SizedBox(width: 8),
+                VibraTag(label: l.t('visitors.visits', {'n': '${item.count}'}), small: true),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

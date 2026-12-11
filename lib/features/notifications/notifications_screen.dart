@@ -23,6 +23,8 @@ import '../avatar/vibra_avatar.dart';
 import 'notification_settings_screen.dart';
 import 'notifications_controller.dart';
 import '../../core/ui/ui_state.dart';
+import '../../core/ui/entrance.dart';
+import '../../core/ui/pressable.dart';
 
 const notificationsRoute = '/notifications';
 
@@ -104,37 +106,43 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> with 
               tabs: [for (final (cat, key) in _chips) VibraTextTab(key: Key('notif-chip-${cat?.value ?? 'all'}'), label: context.t(key))],
             ),
             Expanded(
-              child: s == null
-                  ? Center(
-                      child: async.hasError
-                          ? Text(context.t('notifications.loadError'), style: VibraType.body.copyWith(color: c.muted))
-                          : const VibraLoader(),
-                    )
-                  : RefreshIndicator(
-                      onRefresh: () {
-                        ref.invalidate(unreadNotificationsProvider);
-                        return ref.refresh(provider.future);
-                      },
-                      child: NotificationListener<ScrollNotification>(
-                        onNotification: (n) {
-                          if (n.metrics.extentAfter < 400) ref.read(provider.notifier).loadMore();
-                          return false;
+              child: FadeSwitch(
+                state: s == null ? (async.hasError ? 'error' : 'loading') : 'list-${_category?.value ?? 'all'}',
+                alignment: Alignment.center,
+                child: s == null
+                    ? Center(
+                        child: async.hasError
+                            ? Text(context.t('notifications.loadError'), style: VibraType.body.copyWith(color: c.muted))
+                            : const VibraLoader(),
+                      )
+                    : RefreshIndicator(
+                        onRefresh: () {
+                          ref.invalidate(unreadNotificationsProvider);
+                          return ref.refresh(provider.future);
                         },
-                        child: VibraScrollList(
-                          bottom: 30,
-                          empty: s.items.isEmpty ? const EmptyState('notifications-none', key: Key('notifications-empty')) : null,
-                          children: [
-                            if (fresh.isNotEmpty) ...[_Group(context.t('notifications.new')), _Card(items: fresh, category: _category)],
-                            if (old.isNotEmpty) ...[_Group(context.t('notifications.earlier')), _Card(items: old, category: _category)],
-                            if (s.loadingMore)
-                              const Padding(
-                                padding: EdgeInsets.all(16),
-                                child: Center(child: VibraLoader()),
-                              ),
-                          ],
+                        child: NotificationListener<ScrollNotification>(
+                          onNotification: (n) {
+                            if (n.metrics.extentAfter < 400) ref.read(provider.notifier).loadMore();
+                            return false;
+                          },
+                          child: EntranceGroup(
+                            child: VibraScrollList(
+                              bottom: 30,
+                              empty: s.items.isEmpty ? const EmptyState('notifications-none', key: Key('notifications-empty')) : null,
+                              children: [
+                                if (fresh.isNotEmpty) ...[_Group(context.t('notifications.new')), _Card(items: fresh, category: _category)],
+                                if (old.isNotEmpty) ...[_Group(context.t('notifications.earlier')), _Card(items: old, category: _category)],
+                                if (s.loadingMore)
+                                  const Padding(
+                                    padding: EdgeInsets.all(16),
+                                    child: Center(child: VibraLoader()),
+                                  ),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
-                    ),
+              ),
             ),
           ],
         ),
@@ -174,10 +182,16 @@ class _Card extends StatelessWidget {
       ),
       child: Column(
         children: [
-          for (final (i, n) in items.indexed) ...[
-            if (i > 0) Divider(height: 1, thickness: 1, color: c.rowDivider),
-            _Row(n, category: category),
-          ],
+          for (final (i, n) in items.indexed)
+            Entrance(
+              index: i,
+              child: Column(
+                children: [
+                  if (i > 0) Divider(height: 1, thickness: 1, color: c.rowDivider),
+                  _Row(n, category: category),
+                ],
+              ),
+            ),
         ],
       ),
     );
@@ -245,80 +259,82 @@ class _Row extends ConsumerWidget {
         what = n.body ?? '';
     }
     final broadcast = n.actor == null;
-    return Material(
-      color: n.read ? c.card : context.tones.notificationUnreadBg,
-      child: InkWell(
-        key: Key('notif-${n.id}'),
-        onTap: () {
-          if (!n.read) ref.read(notificationsProvider(category).notifier).markRead([n.id]);
-          // H-04: opening a campaign row counts as opening the campaign (same event as its push).
-          if (n.campaignId case final String id) {
-            ref.read(analyticsProvider).track('push.opened', {'type': 'campaign', 'campaignId': id, 'from': 'inbox'});
-          }
-          context.push(n.route);
-        },
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-          child: Row(
-            children: [
-              SizedBox(
-                width: 52,
-                height: 52,
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    if (broadcast)
-                      Container(
-                        width: 48,
-                        height: 48,
-                        alignment: Alignment.center,
-                        decoration: const BoxDecoration(gradient: AppColors.gradient, shape: BoxShape.circle),
-                        // A row with no person (an achievement, a visit, an announcement) shows what it is about.
-                        child: VIcon(_typeIcon(n.type) ?? VIcons.megaphone, size: 22, color: c.onPrimary),
-                      )
-                    else
-                      VibraAvatar(AvatarConfig.fromJson(n.actor!.avatar.toJson()), size: 48),
-                    if (!broadcast)
-                      Positioned(
-                        right: 0,
-                        bottom: 0,
-                        child: Container(
-                          width: 22,
-                          height: 22,
+    return Pressable.row(
+      child: Material(
+        color: n.read ? c.card : context.tones.notificationUnreadBg,
+        child: InkWell(
+          key: Key('notif-${n.id}'),
+          onTap: () {
+            if (!n.read) ref.read(notificationsProvider(category).notifier).markRead([n.id]);
+            // H-04: opening a campaign row counts as opening the campaign (same event as its push).
+            if (n.campaignId case final String id) {
+              ref.read(analyticsProvider).track('push.opened', {'type': 'campaign', 'campaignId': id, 'from': 'inbox'});
+            }
+            context.push(n.route);
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 52,
+                  height: 52,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      if (broadcast)
+                        Container(
+                          width: 48,
+                          height: 48,
                           alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: c.card,
-                            shape: BoxShape.circle,
-                            boxShadow: [BoxShadow(color: c.shadow, blurRadius: 4, offset: const Offset(0, 1))],
+                          decoration: const BoxDecoration(gradient: AppColors.gradient, shape: BoxShape.circle),
+                          // A row with no person (an achievement, a visit, an announcement) shows what it is about.
+                          child: VIcon(_typeIcon(n.type) ?? VIcons.megaphone, size: 22, color: c.onPrimary),
+                        )
+                      else
+                        VibraAvatar(AvatarConfig.fromJson(n.actor!.avatar.toJson()), size: 48),
+                      if (!broadcast)
+                        Positioned(
+                          right: 0,
+                          bottom: 0,
+                          child: Container(
+                            width: 22,
+                            height: 22,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: c.card,
+                              shape: BoxShape.circle,
+                              boxShadow: [BoxShadow(color: c.shadow, blurRadius: 4, offset: const Offset(0, 1))],
+                            ),
+                            child: VIcon(_typeIcon(n.type) ?? _icon[n.category.value] ?? VIcons.bell, size: 12, color: c.primary),
                           ),
-                          child: VIcon(_typeIcon(n.type) ?? _icon[n.category.value] ?? VIcons.bell, size: 12, color: c.primary),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text.rich(
-                      TextSpan(
-                        children: [
-                          TextSpan(
-                            text: broadcast ? (n.title ?? '') : name,
-                            style: VibraType.note.copyWith(color: c.ink, fontWeight: FontWeight.w800),
-                          ),
-                          TextSpan(text: broadcast ? '\n$what' : ' $what'),
-                        ],
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(
+                              text: broadcast ? (n.title ?? '') : name,
+                              style: VibraType.note.copyWith(color: c.ink, fontWeight: FontWeight.w800),
+                            ),
+                            TextSpan(text: broadcast ? '\n$what' : ' $what'),
+                          ],
+                        ),
+                        style: VibraType.note.copyWith(color: c.ink),
                       ),
-                      style: VibraType.note.copyWith(color: c.ink),
-                    ),
-                    Text(timeAgo(L10nScope.of(context), n.createdAt, DateTime.now()), style: VibraType.caption.copyWith(color: c.muted)),
-                  ],
+                      Text(timeAgo(L10nScope.of(context), n.createdAt, DateTime.now()), style: VibraType.caption.copyWith(color: c.muted)),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

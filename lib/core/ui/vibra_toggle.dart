@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 import 'liquid_glass.dart';
+import '../sound/vibra_sound.dart';
 
 class VibraToggle extends StatelessWidget {
   const VibraToggle({super.key, required this.value, required this.onChanged, required this.label});
@@ -23,7 +24,13 @@ class VibraToggle extends StatelessWidget {
       label: label,
       button: true,
       child: GestureDetector(
-        onTap: onChanged == null ? null : () => onChanged!(!value),
+        onTap: onChanged == null
+            ? null
+            : () {
+                onChanged!(!value);
+                // After the change, so switching sounds on is heard.
+                Feel.tick();
+              },
         child: AnimatedContainer(
           duration: Duration(milliseconds: ios ? 260 : 200),
           curve: ios ? Curves.easeOutBack : Curves.linear,

@@ -1,4 +1,6 @@
 // S02 · Basic details: display name, date of birth (empty until picked; private), gender identity.
+// Continue turns on once all three are in, and the line above it says what is still missing. Done on
+// the keyboard opens the birthday wheel; Back asks before it signs you out.
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -44,9 +46,62 @@ class _DetailsScreenState extends ConsumerState<DetailsScreen> with UiStateMixin
   bool _busy = false;
 
   @override
+  void initState() {
+    super.initState();
+    // Continue and its hint follow what is typed.
+    _name.addListener(_changed);
+  }
+
+  void _changed() => ui.update(() {});
+
+  @override
   void dispose() {
+    _name.removeListener(_changed);
     _name.dispose();
     super.dispose();
+  }
+
+  /// The first thing still missing (its hint key), or null when the step is complete.
+  String? get _missing => _name.text.trim().isEmpty
+      ? 'onboarding.error.noName'
+      : _dob == null
+      ? 'onboarding.error.noDob'
+      : _gender == null
+      ? 'onboarding.error.noGender'
+      : null;
+
+  /// Back from the first step signs out, so it asks first.
+  Future<void> _leave() async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    final c = context.colors;
+    final sure = await showVibraSheet<bool>(
+      context,
+      title: context.t('onboarding.leave.title'),
+      builder: (sheet) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 8, bottom: 18),
+            child: Text(sheet.t('onboarding.leave.body'), style: VibraType.body.copyWith(color: c.muted)),
+          ),
+          VibraButton(
+            key: const Key('ob-leave-stay'),
+            label: sheet.t('onboarding.leave.stay'),
+            variant: VibraButtonVariant.gradient,
+            onPressed: () => Navigator.of(sheet).pop(false),
+          ),
+          const SizedBox(height: 8),
+          VibraButton(
+            key: const Key('ob-leave-confirm'),
+            label: sheet.t('onboarding.leave.ok'),
+            variant: VibraButtonVariant.white,
+            onPressed: () => Navigator.of(sheet).pop(true),
+          ),
+        ],
+      ),
+    );
+    if (sure == true) await ref.read(sessionProvider.notifier).signOut();
   }
 
   /// A wheel in a sheet: three quick scrolls instead of a calendar, with the age shown as it changes.
@@ -56,7 +111,7 @@ class _DetailsScreenState extends ConsumerState<DetailsScreen> with UiStateMixin
     final picked = await showVibraSheet<DateTime>(
       context,
       title: context.t('onboarding.dob'),
-      builder: (_) => _DobWheel(initial: _dob ?? DateTime(now.year - 20, now.month, now.day)),
+      builder: (_) => _DobWheel(initial: _dob ?? DateTime(now.year - 20, now.month, now.day), minAge: widget.state.settings.minAge),
     );
     // Closing the sheet hands focus back to the name field; keep the keyboard down.
     FocusManager.instance.primaryFocus?.unfocus();
@@ -68,18 +123,7 @@ class _DetailsScreenState extends ConsumerState<DetailsScreen> with UiStateMixin
 
   Future<void> _continue() async {
     final name = _name.text.trim();
-    String? problem;
-    if (name.isEmpty) {
-      problem = 'onboarding.error.noName';
-    } else if (_dob == null) {
-      problem = 'onboarding.error.noDob';
-    } else if (_gender == null) {
-      problem = 'onboarding.error.noGender';
-    }
-    if (problem != null) {
-      VibraToast.show(context, context.t(problem));
-      return;
-    }
+    if (_missing != null) return;
     ui.update(() => _busy = true);
     try {
       await ref.read(onboardingProvider.notifier).saveDetails(displayName: name, dateOfBirth: _iso(_dob!), gender: _gender!);
@@ -96,28 +140,47 @@ class _DetailsScreenState extends ConsumerState<DetailsScreen> with UiStateMixin
   Widget build(BuildContext context) {
     final c = context.colors;
     final dob = _dob == null ? null : MaterialLocalizations.of(context).formatShortDate(_dob!);
+    final missing = _missing;
     return OnboardingShell(
       step: 1,
-      // Back from the first step: leave onboarding (sign out), as the prototype goes back to Welcome.
-      onBack: () => ref.read(sessionProvider.notifier).signOut(),
+      // Back from the first step leaves onboarding (sign out), after asking.
+      onBack: _leave,
       footer: [
+        // What is still needed, while Continue is off.
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 200),
+          child: missing == null
+              ? const SizedBox(width: double.infinity)
+              : Padding(
+                  key: ValueKey(missing),
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Text(
+                    context.t(missing),
+                    key: const Key('ob-details-need'),
+                    textAlign: TextAlign.center,
+                    style: VibraType.label.copyWith(color: c.muted),
+                  ),
+                ),
+        ),
         VibraButton(
           key: const Key('ob-continue'),
           label: context.t('onboarding.continue'),
           variant: VibraButtonVariant.gradient,
           loading: _busy,
-          onPressed: _continue,
+          onPressed: missing == null ? _continue : null,
         ),
       ],
       children: [
-        OnboardingTitle(context.t('onboarding.details.title'), context.t('onboarding.details.body'), icon: VIcons.sparkle),
+        OnboardingTitle(context.t('onboarding.details.title'), context.t('onboarding.details.intro'), icon: VIcons.sparkle),
         VibraFieldLabel(context.t('onboarding.name')),
         VibraTextField(
           key: const Key('ob-name'),
           controller: _name,
           hint: context.t('onboarding.nameHint'),
           maxLength: 30,
-          textInputAction: TextInputAction.done,
+          textInputAction: _dob == null ? TextInputAction.next : TextInputAction.done,
+          // Done on the keyboard moves on to the birthday.
+          onSubmitted: (_) => _dob == null ? _pickDob() : FocusManager.instance.primaryFocus?.unfocus(),
         ),
         VibraFieldLabel(context.t('onboarding.dob')),
         VibraPickerField(key: const Key('ob-dob'), value: dob, hint: context.t('onboarding.dobHint'), onTap: _pickDob),
@@ -139,7 +202,7 @@ class _DetailsScreenState extends ConsumerState<DetailsScreen> with UiStateMixin
         const SizedBox(height: 16),
         IconText(
           VIcons.lock,
-          context.t('onboarding.details.privacy'),
+          context.t('onboarding.details.privacyAge', {'age': '${widget.state.settings.minAge}'}),
           style: VibraType.caption.copyWith(color: c.muted, fontWeight: FontWeight.w400),
         ),
       ],
@@ -149,8 +212,11 @@ class _DetailsScreenState extends ConsumerState<DetailsScreen> with UiStateMixin
 
 /// The date-of-birth wheel: day, month and year in the phone's order, the age under it, and Done.
 class _DobWheel extends StatefulWidget {
-  const _DobWheel({required this.initial});
+  const _DobWheel({required this.initial, required this.minAge});
   final DateTime initial;
+
+  /// The youngest age allowed (the config's); below it the wheel warns and Done is off.
+  final int minAge;
 
   @override
   State<_DobWheel> createState() => _DobWheelState();
@@ -197,11 +263,14 @@ class _DobWheelState extends State<_DobWheel> with UiStateMixin {
             opacity: a,
             child: ScaleTransition(scale: Tween(begin: .9, end: 1.0).animate(a), child: child),
           ),
+          // Under the minimum, say so here (it was a cheerful "You're 17" and Done went on).
           child: Text(
-            context.t('onboarding.dobAge', {'age': '$_age'}),
-            key: ValueKey(_age),
+            _age < widget.minAge
+                ? context.t('onboarding.error.underage', {'age': '${widget.minAge}'})
+                : context.t('onboarding.dobAge', {'age': '$_age'}),
+            key: ValueKey(_age < widget.minAge ? 'under' : _age),
             textAlign: TextAlign.center,
-            style: VibraType.label.copyWith(color: c.primaryText),
+            style: VibraType.label.copyWith(color: _age < widget.minAge ? c.danger : c.primaryText),
           ),
         ),
         const SizedBox(height: 16),
@@ -209,7 +278,7 @@ class _DobWheelState extends State<_DobWheel> with UiStateMixin {
           key: const Key('ob-dob-done'),
           label: context.t('onboarding.dobDone'),
           variant: VibraButtonVariant.gradient,
-          onPressed: () => Navigator.of(context).pop(_value),
+          onPressed: _age < widget.minAge ? null : () => Navigator.of(context).pop(_value),
         ),
       ],
     );

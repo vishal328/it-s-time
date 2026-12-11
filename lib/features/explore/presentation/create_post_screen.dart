@@ -29,6 +29,7 @@ import '../../avatar/vibra_avatar.dart';
 import '../../profile/data/me_controller.dart';
 import '../data/posts_controller.dart';
 import '../../../core/ui/ui_state.dart';
+import '../../../core/sound/vibra_sound.dart';
 
 /// Picks up to [max] photos from the gallery, each then cropped to the shape the person picks (their
 /// paths; a photo whose crop screen is closed is left out). Tests replace it.
@@ -124,7 +125,10 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> with UiStat
 
   Future<void> _tagSheet() async {
     final used = hashtagsIn(_text.text);
-    final suggestions = (ref.read(seenHashtagsProvider).toList()..sort()).where((t) => !used.contains(t)).take(24).toList();
+    // Trending first (what people post with now), then the ones you saw in Explore.
+    final trending = [for (final t in ref.read(trendingHashtagsProvider).value ?? const <HashtagCount>[]) t.tag];
+    final seen = ref.read(seenHashtagsProvider).toList()..sort();
+    final suggestions = {...trending, ...seen}.where((t) => !used.contains(t)).take(24).toList();
     final tag = await showVibraSheet<String>(
       context,
       title: context.t('compose.addHashtags'),
@@ -157,6 +161,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> with UiStat
     ui.update(() => _busy = true);
     try {
       await ref.read(postActionsProvider).publish(text: _text.text, paths: List.of(_photos), audience: _audience);
+      Feel.send();
       if (!mounted) return;
       VibraToast.show(context, context.t('compose.posted'), icon: VIcons.party);
       Navigator.of(context).pop();

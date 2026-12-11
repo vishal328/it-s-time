@@ -70,7 +70,8 @@ List<String> filterSummary(BuildContext context, WidgetRef ref, DiscoverFilters 
       },
     for (final g in f.genders) context.t('filter.gender.$g'),
     for (final o in f.orientations) orientationLabel(ref, o),
-    if (f.maxAge != discoverDefaultMaxAge) context.t('filter.ageChip', {'max': ageLabel(f.maxAge)}),
+    if (f.minAge != discoverMinAge || f.maxAge != discoverDefaultMaxAge)
+      context.t('filter.ageRangeChip', {'min': '${f.minAge}', 'max': ageLabel(f.maxAge)}),
     if (f.verified) context.t('filter.verified'),
   ];
 }
@@ -290,7 +291,7 @@ class _DiscoverFilterSheetState extends ConsumerState<DiscoverFilterSheet> with 
                 Padding(
                   padding: const EdgeInsets.only(top: 18, bottom: 8),
                   child: Text(
-                    context.t('filter.age', {'max': ageLabel(d.maxAge)}).toUpperCase(),
+                    context.t('filter.ageRange', {'min': '${d.minAge}', 'max': ageLabel(d.maxAge)}).toUpperCase(),
                     key: const Key('filter-age-label'),
                     style: VibraType.fieldLabel.copyWith(color: c.muted),
                   ),
@@ -303,14 +304,17 @@ class _DiscoverFilterSheetState extends ConsumerState<DiscoverFilterSheet> with 
                     overlayColor: c.lav2,
                     // A plain range (prototype input[type=range]): no dot for every year.
                     tickMarkShape: SliderTickMarkShape.noTickMark,
+                    rangeTickMarkShape: const RoundRangeSliderTickMarkShape(tickMarkRadius: 0),
                   ),
-                  child: Slider(
+                  // Two ends: the youngest and the oldest shown (it was the oldest only, so 25–35 was
+                  // impossible).
+                  child: RangeSlider(
                     key: const Key('filter-age'),
                     min: discoverMinAge.toDouble(),
                     max: discoverAgeCap.toDouble(),
                     divisions: discoverAgeCap - discoverMinAge,
-                    value: d.maxAge.toDouble(),
-                    onChanged: (v) => _set(d.copyWith(maxAge: v.round())),
+                    values: RangeValues(d.minAge.toDouble(), d.maxAge.toDouble()),
+                    onChanged: (v) => _set(d.copyWith(minAge: v.start.round(), maxAge: v.end.round())),
                   ),
                 ),
                 // G-03: Verified only (hidden while verification is off).

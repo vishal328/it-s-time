@@ -130,9 +130,7 @@ class _PushPreview extends StatelessWidget {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   gradient: AppColors.gradient,
-                  boxShadow: [
-                    BoxShadow(color: c.primary.withValues(alpha: .35), blurRadius: 24, offset: const Offset(0, 10)),
-                  ],
+                  boxShadow: [BoxShadow(color: c.primary.withValues(alpha: .35), blurRadius: 24, offset: const Offset(0, 10))],
                 ),
                 alignment: Alignment.center,
                 child: VIcon(VIcons.bell, size: 30, color: c.onPrimary),

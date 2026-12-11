@@ -12,6 +12,8 @@ import 'core/realtime/realtime_manager.dart';
 import 'core/router/router.dart';
 import 'core/theme/app_colors.dart';
 import 'core/theme/vibra_typography.dart';
+import 'core/ui/launch_intro.dart';
+import 'features/chats/presentation/chat_banner.dart';
 import 'features/live/home_widgets.dart';
 
 TextTheme _textTheme(Color ink, Color muted) => VibraType.textTheme(ink: ink, muted: muted);
@@ -33,6 +35,8 @@ class VibraApp extends ConsumerWidget {
     ref.listen(pushStartupProvider, (_, _) {});
     // One Socket.IO connection while signed in and in the foreground (D-01).
     ref.listen(realtimeProvider, (_, _) {});
+    // A new message while the app is open and you are not in that chat: a banner on top.
+    ref.listen(chatBannerProvider, (_, _) {});
     // AN-02: signing out empties the home-screen widgets.
     ref.listen(homeWidgetsSignOutProvider, (_, _) {});
     final themeMode = ref.watch(themeModeProvider).value ?? ThemeMode.system;
@@ -56,7 +60,11 @@ class VibraApp extends ConsumerWidget {
           child: Theme(
             // Taller lines and no negative tracking for hi, gu and ja.
             data: theme.copyWith(textTheme: VibraType.forLocale(theme.textTheme, l10n.locale)),
-            child: MediaQuery.withClampedTextScaling(minScaleFactor: 1.0, maxScaleFactor: 1.3, child: OfflineBanner(child: child!)),
+            child: MediaQuery.withClampedTextScaling(
+              minScaleFactor: 1.0,
+              maxScaleFactor: 1.3,
+              child: LaunchIntro(child: OfflineBanner(child: child!)),
+            ),
           ),
         );
       },

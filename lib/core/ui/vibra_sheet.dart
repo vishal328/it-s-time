@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/vibra_typography.dart';
 import 'liquid_glass.dart';
+import '../theme/vibra_motion.dart';
 
 /// [scrollable] false: [builder] scrolls its own content (e.g. a pinned footer, S06's filter sheet);
 /// it gets the space left under the grab handle and title.
@@ -21,6 +22,15 @@ Future<T?> showVibraSheet<T>(BuildContext context, {String? title, required Widg
     backgroundColor: glass ? Colors.transparent : c.card,
     elevation: glass ? 0 : null,
     barrierColor: c.scrim,
+    // Rises with a gentle stop and drops away quickly (the app's enter and exit curves).
+    sheetAnimationStyle: VibraMotion.reduced(context)
+        ? AnimationStyle.noAnimation
+        : const AnimationStyle(
+            duration: VibraMotion.slow,
+            reverseDuration: Duration(milliseconds: 220),
+            curve: VibraMotion.enter,
+            reverseCurve: VibraMotion.exit,
+          ),
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
     constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .86),
     builder: (ctx) {

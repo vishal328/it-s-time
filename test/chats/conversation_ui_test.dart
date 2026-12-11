@@ -30,18 +30,18 @@ void main() {
     server.details[chatId] = {...server.detailOf(chatId), 'soulmateLetters': 3};
     server.messages[chatId] = [for (var i = 0; i < 40; i++) msg('$i', 'message number $i', mine: i.isEven)];
     await openChat(tester, server);
-    expect(find.byKey(const Key('soul-bar')), findsOneWidget);
+    expect(find.byKey(const Key('soul-word')), findsOneWidget);
     expect(jumpOpacity(tester), 0);
 
     // Drag the list down (towards older messages).
     await tester.drag(find.byKey(const Key('conversation-list')), const Offset(0, 700));
     await settle(tester);
-    expect(find.byKey(const Key('soul-bar')), findsOneWidget);
+    expect(find.byKey(const Key('soul-word')), findsOneWidget);
     expect(jumpOpacity(tester), 1);
 
     await tester.tap(find.byKey(const Key('jump-latest')));
     await settle(tester);
-    expect(find.byKey(const Key('soul-bar')), findsOneWidget);
+    expect(find.byKey(const Key('soul-word')), findsOneWidget);
     expect(jumpOpacity(tester), 0);
   });
 

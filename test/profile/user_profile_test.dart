@@ -12,7 +12,8 @@ import 'package:vibra_app/core/storage/secure_store.dart';
 import 'package:vibra_app/features/profile/presentation/user_profile_screen.dart';
 
 import '../helpers.dart';
-import '../onboarding/onboarding_flow_test.dart' show FakeOnboarding;
+import '../explore/explore_test.dart' show postJson;
+import '../onboarding/onboarding_flow_test.dart' show FakeOnboarding, tapKey;
 
 const omarId = '33333333-3333-4333-8333-333333333333';
 Map<String, Object?> omar() => {
@@ -54,6 +55,90 @@ void main() {
     view.resetDevicePixelRatio();
   });
 
+  testWidgets('S07 opens on Posts; the "tags in common" line switches to their tags', (tester) async {
+    final app = await pumpVibraApp(tester, server: server());
+    app.container.read(routerProvider).push('/users/$omarId');
+    await settle(tester);
+    expect(find.byKey(const Key('user-tags')), findsNothing);
+    await tapKey(tester, 'user-common');
+    expect(find.byKey(const Key('user-tags')), findsOneWidget);
+    // Pop is shared: once on top with what you share, once in its category.
+    expect(find.text('Pop'), findsNWidgets(2));
+  });
+
+  testWidgets('S07: their posts list without a Follow chip on each card (the profile has one)', (tester) async {
+    final base = server();
+    final app = await pumpVibraApp(
+      tester,
+      server: base,
+      posts: (RequestOptions o) => FakeResponse(200, {
+        'items': [postJson('o1', text: 'Morning run', name: 'Omar')],
+        'nextCursor': null,
+      }),
+    );
+    app.container.read(routerProvider).push('/users/$omarId');
+    await settle(tester);
+    expect(find.byKey(const ValueKey('profile-card-o1')), findsOneWidget);
+    expect(find.byKey(const Key('post-follow-$omarId')), findsNothing);
+  });
+
+  testWidgets('S07: someone who follows you gets "Follow back"', (tester) async {
+    final base = server();
+    final app = await pumpVibraApp(
+      tester,
+      server: (RequestOptions o) => isPath(o, 'users/$omarId') ? FakeResponse(200, {...omar(), 'followsYou': true}) : base(o),
+    );
+    app.container.read(routerProvider).push('/users/$omarId');
+    await settle(tester);
+    expect(find.descendant(of: find.byKey(const Key('user-follow')), matching: find.text('Follow back')), findsOneWidget);
+  });
+
+  testWidgets('S07: their Tags tab starts with the tags you share', (tester) async {
+    final app = await pumpVibraApp(tester, server: server());
+    app.container.read(routerProvider).push('/users/$omarId');
+    await settle(tester);
+    await tapKey(tester, 'user-tab-tags');
+    final shared = find.byKey(const Key('user-tags-common'));
+    expect(find.descendant(of: shared, matching: find.text('Pop')), findsOneWidget);
+    expect(find.descendant(of: shared, matching: find.text('Rock')), findsNothing);
+    expect(tester.getTopLeft(shared).dy, lessThan(tester.getTopLeft(find.text('Rock')).dy));
+  });
+
+  testWidgets('S07: a long bio is folded with "… See more" inline, and "See less" folds it back', (tester) async {
+    final base = server();
+    final app = await pumpVibraApp(
+      tester,
+      server: (RequestOptions o) => isPath(o, 'users/$omarId')
+          ? FakeResponse(200, {...omar(), 'bio': List.filled(12, 'Coffee first, then long walks by the sea.').join(' ')})
+          : base(o),
+    );
+    app.container.read(routerProvider).push('/users/$omarId');
+    await settle(tester);
+    // Folded: the text ends with "… See more" inline; tapping opens it, and "See less" folds it again.
+    final bio = find.byKey(const Key('fold-toggle'));
+    expect(find.descendant(of: bio, matching: find.textContaining('… See more', findRichText: true)), findsOneWidget);
+    await tapKey(tester, 'fold-toggle');
+    expect(find.descendant(of: bio, matching: find.textContaining('See less', findRichText: true)), findsOneWidget);
+    await tapKey(tester, 'fold-toggle');
+    expect(find.descendant(of: bio, matching: find.textContaining('… See more', findRichText: true)), findsOneWidget);
+  });
+
+  testWidgets('S07: someone with no posts opens on their tags', (tester) async {
+    final base = server();
+    final app = await pumpVibraApp(
+      tester,
+      server: (RequestOptions o) => isPath(o, 'users/$omarId')
+          ? FakeResponse(200, {
+              ...omar(),
+              'counters': {'followers': 41, 'following': 9, 'posts': 0},
+            })
+          : base(o),
+    );
+    app.container.read(routerProvider).push('/users/$omarId');
+    await settle(tester);
+    expect(find.byKey(const Key('user-tags')), findsOneWidget);
+  });
+
   testWidgets('S07 shows the person, the tags you share, their shown identity, and copies the link', (tester) async {
     final app = await pumpVibraApp(tester, server: server());
     app.container.read(routerProvider).push('/users/$omarId');
@@ -62,10 +147,12 @@ void main() {
     expect(find.text('🇮🇳 Omar, 27'), findsOneWidget);
     expect(find.byKey(const Key('gender-m')), findsOneWidget);
     expect(find.text('Man'), findsWidgets);
-    expect(find.text('@omar.k · Pune, India'), findsOneWidget);
+    expect(find.text('@omar.k'), findsOneWidget);
+    expect(find.text('Pune, India'), findsOneWidget);
     expect(find.textContaining('Deep Talks', findRichText: true), findsOneWidget);
     expect(find.text('41'), findsOneWidget);
-    expect(find.text('Posts'), findsOneWidget);
+    // Posts is both a count in the band and the first tab.
+    expect(find.text('Posts'), findsNWidgets(2));
     expect(find.textContaining('1 tag in common'), findsOneWidget);
 
     String? copied;
@@ -77,7 +164,7 @@ void main() {
     await settle(tester);
     await tester.tap(find.byKey(const Key('user-share')));
     await settle(tester);
-    expect(copied, 'https://vibra.app/u/omar.k');
+    expect(copied, 'https://vibra.zgram.org/u/omar.k');
     expect(find.text('Profile link copied'), findsOneWidget);
     await tester.pump(const Duration(seconds: 3));
   });

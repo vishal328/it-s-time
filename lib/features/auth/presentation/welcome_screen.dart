@@ -2,15 +2,19 @@
 // the sign-in buttons for the methods switched on in the remote config, and the legal line whose links
 // open the config's BR-09 pages in an in-app browser. The email button exists only in debug builds,
 // where it always shows.
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/auth/session.dart';
+import '../../../core/auth/social_sign_in.dart';
 import '../../../core/env.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/providers.dart';
@@ -71,8 +75,10 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> with UiStateMixin
       // Success changes the session; the router then opens onboarding or Home.
       await (method == SignInMethod.google ? session.signInWithGoogle() : session.signInWithApple());
     } catch (e) {
-      // The toast stays generic; the reason (SDK code, missing setting) goes to the debug log.
+      // The toast stays generic; the reason (SDK code, missing setting) goes to the debug log and, for
+      // Google/Apple setup failures, to Sentry (the reason only: no account details).
       debugPrint('Sign-in with ${method.name} failed: $e');
+      if (e is SocialSignInException) unawaited(Sentry.captureException(e));
       if (mounted) VibraToast.show(context, context.t(signInErrorKey(e)));
     } finally {
       if (mounted) ui.update(() => _busy = null);

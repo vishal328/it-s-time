@@ -30,6 +30,9 @@ import 'appearance_screen.dart';
 import 'language_screen.dart';
 import 'block_list_screen.dart';
 import 'privacy_screen.dart';
+import '../../core/ui/pressable.dart';
+import '../../core/ui/vibra_toggle.dart';
+import '../../core/sound/vibra_sound.dart';
 
 const settingsRoute = '/settings';
 
@@ -43,27 +46,38 @@ class SettingsScreen extends ConsumerWidget {
       padding: const EdgeInsets.fromLTRB(8, 20, 8, 8),
       child: Text(text.toUpperCase(), style: VibraType.overline.copyWith(color: c.muted)),
     );
-    Widget item(Key key, VIconData icon, Color tint, Color iconColor, String label, VoidCallback onTap, {Widget? trailing}) => InkWell(
-      key: key,
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Row(
-          children: [
-            Container(
-              width: 36,
-              height: 36,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(11)),
-              child: VIcon(icon, size: 19, color: iconColor),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Text(label, style: VibraType.bodyStrong.copyWith(color: c.ink)),
-            ),
-            if (trailing != null) ...[trailing, const SizedBox(width: 6)],
-            VIcon(VIcons.chev, size: 18, color: c.subtle),
-          ],
+    Widget item(
+      Key key,
+      VIconData icon,
+      Color tint,
+      Color iconColor,
+      String label,
+      VoidCallback onTap, {
+      Widget? trailing,
+      bool chevron = true,
+    }) => Pressable.row(
+      child: InkWell(
+        key: key,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(11)),
+                child: VIcon(icon, size: 19, color: iconColor),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(label, style: VibraType.bodyStrong.copyWith(color: c.ink)),
+              ),
+              if (trailing != null) ...[trailing, if (chevron) const SizedBox(width: 6)],
+              if (chevron) VIcon(VIcons.chev, size: 18, color: c.subtle),
+            ],
+          ),
         ),
       ),
     );
@@ -76,6 +90,7 @@ class SettingsScreen extends ConsumerWidget {
       ),
     );
     final me = ref.watch(meProvider).value?.me;
+    final sounds = ref.watch(soundsProvider).value ?? true;
     final version = ref.watch(appVersionProvider).value;
     Widget muted(String text) => Text(
       text,
@@ -158,6 +173,25 @@ class SettingsScreen extends ConsumerWidget {
                       context.t('appearance.title'),
                       () => context.push(appearanceRoute),
                       trailing: muted(context.t(themeModeKey(ref.watch(themeModeProvider).value ?? ThemeMode.system))),
+                    ),
+                    item(
+                      const Key('settings-sounds'),
+                      VIcons.sound,
+                      AppColors.settingsBlueTint,
+                      AppColors.settingsBlueIcon,
+                      context.t('settings.sounds'),
+                      () async {
+                        // Turning them on plays the tick, so you hear what you picked.
+                        await ref.read(soundsProvider.notifier).set(!sounds);
+                        Feel.tick();
+                      },
+                      chevron: false,
+                      trailing: VibraToggle(
+                        key: const Key('settings-sounds-toggle'),
+                        label: context.t('settings.sounds'),
+                        value: sounds,
+                        onChanged: (v) => ref.read(soundsProvider.notifier).set(v),
+                      ),
                     ),
                   ]),
                   heading(context.t('settings.support')),

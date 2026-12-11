@@ -40,6 +40,8 @@ import '../data/picks_controller.dart';
 import '../../../core/ui/icon_text.dart';
 import '../../../core/ui/verified_badge.dart';
 import '../../announcements/announcements.dart';
+import '../../../core/ui/entrance.dart';
+import '../../../core/ui/pressable.dart';
 
 class DiscoverScreen extends ConsumerWidget {
   const DiscoverScreen({super.key});
@@ -98,78 +100,86 @@ class DiscoverScreen extends ConsumerWidget {
             if (n.metrics.extentAfter < 600) ref.read(discoverProvider.notifier).loadMore();
             return false;
           },
-          child: VibraScrollList(
-            key: const Key('discover-list'),
-            bottom: 96,
-            empty: s.items.isEmpty
-                ? EmptyState(
-                    'discover-none',
-                    action: VibraButton(
-                      key: const Key('discover-clear-filter'),
-                      label: context.t('discover.clearFilter'),
-                      variant: VibraButtonVariant.ghost,
-                      expand: false,
-                      onPressed: clear,
+          child: EntranceGroup(
+            child: VibraScrollList(
+              key: const Key('discover-list'),
+              bottom: 96,
+              empty: s.items.isEmpty
+                  ? EmptyState(
+                      'discover-none',
+                      action: VibraButton(
+                        key: const Key('discover-clear-filter'),
+                        label: context.t('discover.clearFilter'),
+                        variant: VibraButtonVariant.ghost,
+                        expand: false,
+                        onPressed: clear,
+                      ),
+                    )
+                  : null,
+              children: [
+                // H-06: the Discover banner slot.
+                const AnnouncementBanner(MeAnnouncementsItemSlot.discover),
+                // R-02: today's picks, over the list (only with no filters applied: it is not filtered).
+                if (nf == 0) const Entrance(index: 0, child: TodayPicks()),
+                if (s.items.isNotEmpty)
+                  Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 16),
+                    clipBehavior: Clip.antiAlias,
+                    decoration: BoxDecoration(
+                      color: c.card,
+                      borderRadius: BorderRadius.circular(22),
+                      boxShadow: [BoxShadow(color: c.shadow, blurRadius: 14, offset: const Offset(0, 2))],
                     ),
-                  )
-                : null,
-            children: [
-              // H-06: the Discover banner slot.
-              const AnnouncementBanner(MeAnnouncementsItemSlot.discover),
-              // R-02: today's picks, over the list (only with no filters applied: it is not filtered).
-              if (nf == 0) const TodayPicks(),
-              if (s.items.isNotEmpty)
-                Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 16),
-                  clipBehavior: Clip.antiAlias,
-                  decoration: BoxDecoration(
-                    color: c.card,
-                    borderRadius: BorderRadius.circular(22),
-                    boxShadow: [BoxShadow(color: c.shadow, blurRadius: 14, offset: const Offset(0, 2))],
-                  ),
-                  child: Column(
-                    children: [
-                      for (final (i, p) in s.items.indexed) ...[
-                        if (i > 0) Divider(height: 1, thickness: 1, color: c.rowDivider),
-                        _PersonRow(person: p, nearby: filters.nearby),
+                    child: Column(
+                      children: [
+                        for (final (i, p) in s.items.indexed)
+                          Entrance(
+                            index: i + 1,
+                            child: Column(
+                              children: [
+                                if (i > 0) Divider(height: 1, thickness: 1, color: c.rowDivider),
+                                _PersonRow(person: p, nearby: filters.nearby),
+                              ],
+                            ),
+                          ),
                       ],
-                    ],
-                  ),
-                ),
-              if (s.loadingMore)
-                const Padding(
-                  padding: EdgeInsets.all(16),
-                  child: Center(child: VibraLoader()),
-                ),
-              if (s.moreError)
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Center(
-                    child: VibraButton(
-                      label: context.t('common.retry'),
-                      variant: VibraButtonVariant.ghost,
-                      expand: false,
-                      onPressed: () => ref.read(discoverProvider.notifier).loadMore(),
                     ),
                   ),
-                ),
-              if (noTags)
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: GestureDetector(
-                    key: const Key('discover-add-tags'),
-                    onTap: () => context.push('/profile/tags'),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                      child: IconText(
-                        VIcons.bulb,
-                        context.t('discover.addTags'),
-                        style: VibraType.caption.copyWith(color: c.muted, fontWeight: FontWeight.w700),
+                if (s.loadingMore)
+                  const Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Center(child: VibraLoader()),
+                  ),
+                if (s.moreError)
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Center(
+                      child: VibraButton(
+                        label: context.t('common.retry'),
+                        variant: VibraButtonVariant.ghost,
+                        expand: false,
+                        onPressed: () => ref.read(discoverProvider.notifier).loadMore(),
                       ),
                     ),
                   ),
-                ),
-            ],
+                if (noTags)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: GestureDetector(
+                      key: const Key('discover-add-tags'),
+                      onTap: () => context.push('/profile/tags'),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                        child: IconText(
+                          VIcons.bulb,
+                          context.t('discover.addTags'),
+                          style: VibraType.caption.copyWith(color: c.muted, fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       );
@@ -234,7 +244,13 @@ class DiscoverScreen extends ConsumerWidget {
                 ],
               ),
               if (nf > 0) _ActiveFilters(filters: filters, onClear: clear),
-              Expanded(child: list),
+              Expanded(
+                child: FadeSwitch(
+                  state: s == null ? (async.hasError ? 'error' : 'loading') : 'list-${filters.hashCode}',
+                  alignment: Alignment.center,
+                  child: list,
+                ),
+              ),
             ],
           ),
         ),
@@ -284,75 +300,77 @@ class _PersonRow extends ConsumerWidget {
         : (p.bio ?? '').replaceAll('\n', ' ');
     final g = GenderSign.codeOf(p.gender);
     final n = p.commonTagCount;
-    return InkWell(
-      key: Key('discover-row-${p.id}'),
-      onTap: () => context.push('/users/${p.id}?via=discover'),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-        child: Row(
-          children: [
-            VibraAvatar(AvatarConfig.fromJson(p.avatar.toJson()), size: 58, online: online),
-            const SizedBox(width: 13),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          p.age == null ? (p.displayName ?? '') : '${p.displayName ?? ''}, ${p.age}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: VibraType.button.copyWith(color: c.ink),
+    return Pressable.row(
+      child: InkWell(
+        key: Key('discover-row-${p.id}'),
+        onTap: () => context.push('/users/${p.id}?via=discover'),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+          child: Row(
+            children: [
+              VibraAvatar(AvatarConfig.fromJson(p.avatar.toJson()), size: 58, online: online),
+              const SizedBox(width: 13),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            p.age == null ? (p.displayName ?? '') : '${p.displayName ?? ''}, ${p.age}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: VibraType.button.copyWith(color: c.ink),
+                          ),
+                        ),
+                        if (p.verified) ...[const SizedBox(width: 5), const VerifiedBadge()],
+                        if (g != null) ...[const SizedBox(width: 5), GenderSign(g)],
+                        if (p.country != null) ...[const SizedBox(width: 5), Text(p.country!.flag, style: VibraType.label)],
+                      ],
+                    ),
+                    if (sub.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: showCity
+                            ? IconText(
+                                VIcons.pin,
+                                sub,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: VibraType.bodySmall.copyWith(color: c.muted),
+                              )
+                            : p.vibe != null
+                            ? VibeLabel(
+                                vibeKey: p.vibe!.key,
+                                emoji: p.vibe!.emoji,
+                                label: sub,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: VibraType.bodySmall.copyWith(color: c.muted),
+                              )
+                            : Text(
+                                sub,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: VibraType.bodySmall.copyWith(color: c.muted),
+                              ),
+                      ),
+                    if (n > 0)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: IconText(
+                          VIcons.target,
+                          n == 1 ? context.t('discover.commonOne') : context.t('discover.common', {'n': '$n'}),
+                          style: VibraType.micro.copyWith(color: AppColors.commonCardText, fontWeight: FontWeight.w800),
                         ),
                       ),
-                      if (p.verified) ...[const SizedBox(width: 5), const VerifiedBadge()],
-                      if (g != null) ...[const SizedBox(width: 5), GenderSign(g)],
-                      if (p.country != null) ...[const SizedBox(width: 5), Text(p.country!.flag, style: VibraType.label)],
-                    ],
-                  ),
-                  if (sub.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: showCity
-                          ? IconText(
-                              VIcons.pin,
-                              sub,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: VibraType.bodySmall.copyWith(color: c.muted),
-                            )
-                          : p.vibe != null
-                          ? VibeLabel(
-                              vibeKey: p.vibe!.key,
-                              emoji: p.vibe!.emoji,
-                              label: sub,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: VibraType.bodySmall.copyWith(color: c.muted),
-                            )
-                          : Text(
-                              sub,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: VibraType.bodySmall.copyWith(color: c.muted),
-                            ),
-                    ),
-                  if (n > 0)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: IconText(
-                        VIcons.target,
-                        n == 1 ? context.t('discover.commonOne') : context.t('discover.common', {'n': '$n'}),
-                        style: VibraType.micro.copyWith(color: AppColors.commonCardText, fontWeight: FontWeight.w800),
-                      ),
-                    ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            if (ref.watch(configProvider).value?.config.features['chat'] ?? true) ...[const SizedBox(width: 8), HiButton(userId: p.id)],
-          ],
+              if (ref.watch(configProvider).value?.config.features['chat'] ?? true) ...[const SizedBox(width: 8), HiButton(userId: p.id)],
+            ],
+          ),
         ),
       ),
     );

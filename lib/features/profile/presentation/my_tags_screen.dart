@@ -40,7 +40,11 @@ class MyTagsScreen extends ConsumerWidget {
             VibraSubHeader(
               title: context.t('profile.myTags'),
               onBack: () => context.pop(),
-              trailing: Text('${mine.length}', style: VibraType.label.copyWith(color: c.muted)),
+              trailing: Text(
+                context.t('profile.selected', {'n': '${mine.length}'}),
+                key: const Key('my-tags-count'),
+                style: VibraType.label.copyWith(color: c.muted),
+              ),
             ),
             if (me == null || catalog == null)
               const Expanded(child: Center(child: VibraLoader()))

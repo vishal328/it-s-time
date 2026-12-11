@@ -102,12 +102,12 @@ void main() {
     app.container.read(routerProvider).push('/users/$omarId');
     await settle(tester);
     String place() => tester.widget<Text>(find.byKey(const Key('user-place'))).textSpan!.toPlainText();
-    expect(place(), '@omar.k · Pune, India · Online');
+    expect(place(), 'Pune, India · Online');
     expect(tester.widget<VibraAvatar>(find.byType(VibraAvatar).first).online, isTrue);
 
     app.realtime.current!.push('presence', {'userId': omarId, 'online': false});
     await tester.pump();
-    expect(place(), '@omar.k · Pune, India');
+    expect(place(), 'Pune, India');
     expect(tester.widget<VibraAvatar>(find.byType(VibraAvatar).first).online, isFalse);
 
     // Leaving the screen unsubscribes.
