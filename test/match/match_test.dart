@@ -163,4 +163,16 @@ void main() {
     await tapKey(tester, 'match-close');
     expect(find.byType(MatchScreen), findsNothing);
   });
+
+  testWidgets('nobody fits: Change filters closes the match and opens the Discover filters', (tester) async {
+    final match = FakeMatch()..queue.add(null);
+    await openDiscover(tester, match);
+    await tapKey(tester, 'discover-vibe-match');
+    await finishSearch(tester);
+    expect(find.text('No one available right now'), findsOneWidget);
+    await tapKey(tester, 'match-filters');
+    await settle(tester);
+    expect(find.byType(MatchScreen), findsNothing);
+    expect(find.byKey(const Key('filter-everyone')), findsOneWidget);
+  });
 }

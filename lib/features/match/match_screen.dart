@@ -30,6 +30,7 @@ import '../chats/presentation/conversation_screen.dart';
 import '../discover/data/discover_controller.dart';
 import '../discover/data/discover_filters.dart';
 import '../discover/presentation/discover_filter_sheet.dart';
+import '../home/home_shell.dart';
 import '../profile/data/me_controller.dart';
 import '../../core/ui/ui_state.dart';
 import '../live/live_activities.dart';
@@ -516,9 +517,13 @@ class _MatchScreenState extends ConsumerState<MatchScreen> with TickerProviderSt
               GestureDetector(
                 key: const Key('match-filters'),
                 onTap: () {
-                  // Back on Discover, the filter sheet opens (prototype: endMatch(); filterSheet()).
-                  ref.read(filterSheetRequestProvider.notifier).request();
+                  // Back on Discover, the filter sheet opens (prototype: endMatch(); filterSheet()). Close
+                  // first: asked before, the sheet opened over this screen and the close took the sheet away.
+                  final sheet = ref.read(filterSheetRequestProvider.notifier);
+                  final tab = ref.read(homeTabProvider.notifier);
                   _close();
+                  tab.select(0);
+                  WidgetsBinding.instance.addPostFrameCallback((_) => sheet.request());
                 },
                 child: Text(
                   context.t('match.changeFilters'),
