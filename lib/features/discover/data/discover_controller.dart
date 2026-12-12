@@ -26,10 +26,26 @@ class DiscoverFiltersController extends AsyncNotifier<DiscoverFilters> {
     ref.watch(currentUserIdProvider);
     ref.watch(sessionProvider.select((s) => s.user?.id));
     final raw = await ref.read(databaseProvider).readSetting(_key);
-    if (raw == null || raw.isEmpty) return DiscoverFilters.initial;
+    if (raw == null || raw.isEmpty) return _fromServer();
     try {
       return DiscoverFilters.fromJson((jsonDecode(raw) as Map).cast<String, Object?>());
     } on Object catch (_) {
+      return DiscoverFilters.initial;
+    }
+  }
+
+  /// Nothing saved on this phone (new phone, reinstall): start from the "Show me" the server keeps
+  /// (chosen at onboarding as "Interested in"), so it is not reset to everyone. Once per user.
+  Future<DiscoverFilters> _fromServer() async {
+    if (ref.read(sessionProvider).user == null) return DiscoverFilters.initial;
+    try {
+      final showMe = (await ref.read(apiProvider).onboarding.getOnboarding()).data?.details.showMe;
+      if (showMe == null) return DiscoverFilters.initial;
+      final f = DiscoverFilters.fromJson({'genders': showMe.map((g) => g.toJson()).toList()});
+      await ref.read(databaseProvider).writeSetting(_key, jsonEncode(f.toJson()));
+      return f;
+    } on Object catch (_) {
+      // Offline or refused: everyone, as before; the next launch tries again.
       return DiscoverFilters.initial;
     }
   }

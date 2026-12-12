@@ -1,4 +1,5 @@
-// S02 · Basic details: display name, date of birth (empty until picked; private), gender identity.
+// S02 · Basic details: display name, date of birth (empty until picked; private), gender identity and
+// who they are interested in (Discover's starting "Show me").
 // Continue turns on once all three are in, and the line above it says what is still missing. Done on
 // the keyboard opens the birthday wheel; Back asks before it signs you out.
 import 'package:flutter/cupertino.dart';
@@ -29,6 +30,22 @@ const _genders = [
   (OnboardingDetailsStepGender.preferNotToSay, 'onboarding.gender.preferNotToSay'),
 ];
 
+/// "Interested in": the Discover "Show me" genders each choice stands for (empty: everyone).
+const showMeChoices = [
+  ('women', ['woman']),
+  ('men', ['man']),
+  ('everyone', <String>[]),
+];
+
+/// The choice a saved "Show me" matches, if any.
+String? showMeChoiceFor(List<String>? genders) {
+  if (genders == null) return null;
+  for (final (key, list) in showMeChoices) {
+    if (list.length == genders.length && list.every(genders.contains)) return key;
+  }
+  return null;
+}
+
 class DetailsScreen extends ConsumerStatefulWidget {
   const DetailsScreen({super.key, required this.state});
   final OnboardingState state;
@@ -43,6 +60,7 @@ class _DetailsScreenState extends ConsumerState<DetailsScreen> with UiStateMixin
   late OnboardingDetailsStepGender? _gender = widget.state.details.gender == null
       ? null
       : OnboardingDetailsStepGender.fromJson(widget.state.details.gender!.toJson());
+  late String? _showMe = showMeChoiceFor(widget.state.details.showMe?.map((g) => g.toJson()).toList());
   bool _busy = false;
 
   @override
@@ -68,6 +86,8 @@ class _DetailsScreenState extends ConsumerState<DetailsScreen> with UiStateMixin
       ? 'onboarding.error.noDob'
       : _gender == null
       ? 'onboarding.error.noGender'
+      : _showMe == null
+      ? 'onboarding.error.noShowMe'
       : null;
 
   /// Back from the first step signs out, so it asks first.
@@ -126,7 +146,14 @@ class _DetailsScreenState extends ConsumerState<DetailsScreen> with UiStateMixin
     if (_missing != null) return;
     ui.update(() => _busy = true);
     try {
-      await ref.read(onboardingProvider.notifier).saveDetails(displayName: name, dateOfBirth: _iso(_dob!), gender: _gender!);
+      await ref
+          .read(onboardingProvider.notifier)
+          .saveDetails(
+            displayName: name,
+            dateOfBirth: _iso(_dob!),
+            gender: _gender!,
+            showMe: showMeChoices.firstWhere((x) => x.$1 == _showMe).$2,
+          );
       if (mounted) context.go('/onboarding/avatar');
     } catch (e) {
       if (!mounted) return;
@@ -198,6 +225,26 @@ class _DetailsScreenState extends ConsumerState<DetailsScreen> with UiStateMixin
                 onTap: () => ui.update(() => _gender = g),
               ),
           ],
+        ),
+        VibraFieldLabel(context.t('onboarding.showMe')),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final (key, _) in showMeChoices)
+              VibraChip(
+                key: Key('ob-showme-$key'),
+                label: context.t('onboarding.showMe.$key'),
+                soft: true,
+                selected: _showMe == key,
+                onTap: () => ui.update(() => _showMe = key),
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Text(
+          context.t('onboarding.showMe.note'),
+          style: VibraType.caption.copyWith(color: c.muted, fontWeight: FontWeight.w400),
         ),
         const SizedBox(height: 16),
         IconText(

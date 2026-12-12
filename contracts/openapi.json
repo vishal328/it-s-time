@@ -4175,13 +4175,31 @@
                   "null"
                 ],
                 "description": "Username, made at the details step."
+              },
+              "showMe": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "man",
+                    "woman",
+                    "trans-woman",
+                    "trans-man",
+                    "non-binary"
+                  ]
+                },
+                "description": "Who they want to see (empty: everyone); null until chosen."
               }
             },
             "required": [
               "displayName",
               "dateOfBirth",
               "gender",
-              "handle"
+              "handle",
+              "showMe"
             ]
           },
           "avatar": {
@@ -4307,6 +4325,21 @@
               "prefer_not_to_say"
             ],
             "description": "\"prefer_not_to_say\" writes no Identity tag."
+          },
+          "showMe": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "man",
+                "woman",
+                "trans-woman",
+                "trans-man",
+                "non-binary"
+              ]
+            },
+            "maxItems": 10,
+            "description": "Interested in (empty: everyone). Saved as their Discover \"Show me\"; left out, it is not changed."
           }
         },
         "required": [

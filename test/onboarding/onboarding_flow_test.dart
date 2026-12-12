@@ -11,6 +11,7 @@ import 'package:vibra_app/core/storage/secure_store.dart';
 import 'package:vibra_app/features/avatar/vibra_avatar.dart';
 import 'package:vibra_app/features/home/home_shell.dart';
 import 'package:vibra_app/features/onboarding/presentation/avatar_screen.dart';
+import 'package:vibra_app/features/discover/data/discover_controller.dart';
 import 'package:vibra_app/features/onboarding/presentation/details_screen.dart';
 import 'package:vibra_app/features/onboarding/presentation/permissions_screen.dart';
 import 'package:vibra_app/features/onboarding/presentation/tags_screen.dart';
@@ -25,7 +26,7 @@ class FakeOnboarding {
   String step;
   int minTags;
   Map<String, Object?> avatar;
-  Map<String, Object?> details = {'displayName': null, 'dateOfBirth': null, 'gender': null, 'handle': null};
+  Map<String, Object?> details = {'displayName': null, 'dateOfBirth': null, 'gender': null, 'handle': null, 'showMe': null};
   List<int> tagIds = [];
   String? vibe;
   final patches = <Map<String, Object?>>[];
@@ -133,7 +134,13 @@ class FakeOnboarding {
       if (refuse != null) return refuse!;
       switch (b['step']) {
         case 'details':
-          details = {'displayName': b['displayName'], 'dateOfBirth': b['dateOfBirth'], 'gender': b['gender'], 'handle': 'aarav204'};
+          details = {
+            'displayName': b['displayName'],
+            'dateOfBirth': b['dateOfBirth'],
+            'gender': b['gender'],
+            'handle': 'aarav204',
+            'showMe': b['showMe'],
+          };
         case 'avatar':
           avatar = (b['avatar']! as Map).cast<String, Object?>();
         case 'tags':
@@ -196,11 +203,16 @@ void main() {
     await settle(tester);
     expect(find.text('Please pick a gender identity'), findsOneWidget);
     await tapKey(tester, 'ob-gender-woman');
+    expect(find.text("Please pick who you're interested in"), findsOneWidget);
+    await tapKey(tester, 'ob-showme-men');
     expect(find.byKey(const Key('ob-details-need')), findsNothing);
     await tapKey(tester, 'ob-continue');
     final details = server.patches.single;
     expect(details['displayName'], 'Aarav');
     expect(details['gender'], 'woman');
+    // "Interested in" is saved and becomes Discover's "Show me".
+    expect(details['showMe'], ['man']);
+    expect((await app.container.read(discoverFiltersProvider.future)).genders, ['man']);
     expect(details['dateOfBirth'], matches(RegExp(r'^\d{4}-\d{2}-\d{2}$')));
     expect(app.container.read(sessionProvider).user!.onboardingStep, 'avatar');
 
@@ -212,8 +224,9 @@ void main() {
     expect(find.text('This is how people will see you'), findsOneWidget);
     expect(find.byKey(const Key('ob-avatar-skip')), findsNothing);
     final first = shownAvatar(tester);
-    AvatarConfig option(int i) =>
-        tester.widget<VibraAvatar>(find.descendant(of: find.byKey(Key('ob-option-$i')), matching: find.byType(VibraAvatar))).config;
+    AvatarConfig option(int i) => tester
+        .widget<VibraAvatar>(find.descendant(of: find.byKey(Key('ob-option-$i')), matching: find.byType(VibraAvatar)))
+        .config;
     final offered = option(1);
     expect(offered.key, isNot(first.key));
     await tapKey(tester, 'ob-option-1');
@@ -273,7 +286,15 @@ void main() {
   });
 
   testWidgets('quit at step 3, reopen: back on step 3 with the same avatar', (tester) async {
-    const mine = {'body': 'tall', 'color': '#F87171', 'eyes': 'wink', 'mouth': 'o', 'top': 'sprout', 'extra': 'glasses', 'bg': '#DBEAFE'};
+    const mine = {
+      'body': 'tall',
+      'color': '#F87171',
+      'eyes': 'wink',
+      'mouth': 'o',
+      'top': 'sprout',
+      'extra': 'glasses',
+      'bg': '#DBEAFE',
+    };
     final server = FakeOnboarding(step: 'tags', avatar: Map.of(mine));
     final store = SecureStore(MemorySecureKeyValue());
     await store.writeTokens(const AuthTokens(accessToken: 'a', refreshToken: 'r'));
@@ -333,6 +354,7 @@ void main() {
     await tapKey(tester, 'ob-dob-done');
     await settle(tester);
     await tapKey(tester, 'ob-gender-man');
+    await tapKey(tester, 'ob-showme-everyone');
     await tapKey(tester, 'ob-continue');
     expect(find.text('Sorry, Vibra is for 18+ only'), findsOneWidget);
     expect(find.byType(DetailsScreen), findsOneWidget);

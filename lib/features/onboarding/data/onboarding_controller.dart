@@ -13,6 +13,7 @@ import '../../../core/auth/session.dart';
 import '../../../core/providers.dart';
 import '../../avatar/data/avatar_providers.dart';
 import '../../avatar/vibra_avatar.dart';
+import '../../discover/data/discover_controller.dart';
 
 const onboardingSteps = ['details', 'avatar', 'tags', 'vibe', 'done'];
 
@@ -36,7 +37,21 @@ class OnboardingController extends AsyncNotifier<OnboardingState> {
     required String displayName,
     required String dateOfBirth,
     required OnboardingDetailsStepGender gender,
-  }) => _save(OnboardingDetailsStep(displayName: displayName, dateOfBirth: dateOfBirth, gender: gender));
+    required List<String> showMe,
+  }) async {
+    final next = await _save(
+      OnboardingDetailsStep(
+        displayName: displayName,
+        dateOfBirth: dateOfBirth,
+        gender: gender,
+        showMe: showMe.map(OnboardingDetailsStepShowMeItem.fromJson).toList(),
+      ),
+    );
+    // "Interested in" is where Discover's "Show me" starts (Home, Match and today's picks).
+    final filters = ref.read(discoverFiltersProvider.notifier);
+    await filters.apply((await ref.read(discoverFiltersProvider.future)).copyWith(genders: showMe));
+    return next;
+  }
 
   Future<OnboardingState> saveAvatar(AvatarConfig avatar) async {
     final next = await _save(OnboardingAvatarStep(avatar: Avatar.fromJson(avatar.toJson())));
@@ -69,7 +84,8 @@ class OnboardingController extends AsyncNotifier<OnboardingState> {
   }
 
   /// Shuffle or Customize changed the draft.
-  Future<void> setAvatarDraft(AvatarConfig avatar) => ref.read(databaseProvider).writeSetting(_draftKey, jsonEncode(avatar.toJson()));
+  Future<void> setAvatarDraft(AvatarConfig avatar) =>
+      ref.read(databaseProvider).writeSetting(_draftKey, jsonEncode(avatar.toJson()));
 }
 
 final onboardingProvider = AsyncNotifierProvider<OnboardingController, OnboardingState>(OnboardingController.new);
