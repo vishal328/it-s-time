@@ -729,6 +729,21 @@
               },
               "rewardedMatchesPerDay": {
                 "type": "integer"
+              },
+              "disabled": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "visitorsFree": {
+                "type": "integer"
+              },
+              "visitorsPerAd": {
+                "type": "integer"
+              },
+              "visitorUnlocksPerDay": {
+                "type": "integer"
               }
             },
             "required": [
@@ -737,7 +752,11 @@
               "nativeEvery",
               "interstitialCooldownSeconds",
               "appOpenCooldownSeconds",
-              "rewardedMatchesPerDay"
+              "rewardedMatchesPerDay",
+              "disabled",
+              "visitorsFree",
+              "visitorsPerAd",
+              "visitorUnlocksPerDay"
             ]
           },
           "analytics": {
@@ -1395,6 +1414,34 @@
                 "maximum": 20,
                 "default": 3,
                 "description": "Extra Vibe/Tag Matches a day from watching a rewarded ad."
+              },
+              "disabled": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "default": [],
+                "description": "Ad spots switched off one by one (placement keys, e.g. native_feed)."
+              },
+              "visitorsFree": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100,
+                "default": 3,
+                "description": "Viewed me: visitors shown without an ad (reward_visitors on)."
+              },
+              "visitorsPerAd": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100,
+                "default": 3,
+                "description": "Viewed me: more visitors shown for each rewarded ad watched."
+              },
+              "visitorUnlocksPerDay": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 50,
+                "default": 10
               }
             },
             "default": {}
@@ -4720,6 +4767,31 @@
               "string",
               "null"
             ]
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
+      "VisitorPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VisitItem"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locked": {
+            "type": "integer",
+            "description": "Ads on: more visitors hidden until a rewarded ad is watched (POST /me/ad-rewards visitors)."
           }
         },
         "required": [
@@ -11249,8 +11321,10 @@
           "kind": {
             "type": "string",
             "enum": [
-              "match"
-            ]
+              "match",
+              "visitors"
+            ],
+            "description": "match: one extra Vibe/Tag Match today; visitors: more people in Viewed me."
           }
         },
         "required": [
@@ -20587,7 +20661,7 @@
           }
         ],
         "operationId": "getMyVisitors",
-        "summary": "Viewed me: people who opened your profile, latest first. Loading the first page clears the new-visitor badge.",
+        "summary": "Viewed me: people who opened your profile, latest first. Loading the first page clears the new-visitor badge. With ads on, a few show and locked counts the rest.",
         "parameters": [
           {
             "schema": {
@@ -20618,7 +20692,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/VisitPage"
+                  "$ref": "#/components/schemas/VisitorPage"
                 }
               }
             }
@@ -27571,7 +27645,7 @@
           }
         ],
         "operationId": "claimAdReward",
-        "summary": "A rewarded ad was watched to the end: one extra Vibe/Tag Match today. 409 REWARD_LIMIT or ADS_OFF.",
+        "summary": "A rewarded ad was watched to the end: one extra Vibe/Tag Match today, or more visitors in Viewed me. 409 REWARD_LIMIT or ADS_OFF.",
         "requestBody": {
           "content": {
             "application/json": {
