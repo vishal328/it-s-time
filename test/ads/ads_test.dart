@@ -24,12 +24,15 @@ import '../match/match_test.dart' show FakeMatch, finishSearch;
 import '../profile/profile_test.dart' show FakeProfile, tapKey;
 
 class _Config extends ConfigNotifier {
-  _Config(this.on, [this.off = const []]);
+  _Config(this.on, [this.off = const [], this.every = const {}]);
   final bool on;
   final List<String> off;
+  final Map<String, int> every;
   @override
-  Future<LoadedConfig> build() async =>
-      LoadedConfig(config: PublicConfig.fromJson(publicConfig(ads: on, adsOff: off)), source: ConfigSource.network);
+  Future<LoadedConfig> build() async => LoadedConfig(
+    config: PublicConfig.fromJson(publicConfig(ads: on, adsOff: off, nativeEveryBy: every)),
+    source: ConfigSource.network,
+  );
 }
 
 class FakeAd implements FullScreenAd {
@@ -259,6 +262,23 @@ void main() {
       sdk.now = sdk.now.add(const Duration(minutes: 1));
       await ads.onResume(); // in the 300 s cooldown
       expect(ads.metrics[AdPlacement.appOpen]!.impressions, 1);
+    });
+
+    test('native ads: each list its own frequency, else the shared one', () async {
+      sdk = FakeSdk();
+      c = ProviderContainer(
+        overrides: [
+          adsSdkProvider.overrideWithValue(sdk),
+          adsTestIdsProvider.overrideWithValue(true),
+          currentUserIdProvider.overrideWithValue('u1'),
+          platformProvider.overrideWithValue(TargetPlatform.android),
+          configProvider.overrideWith(() => _Config(true, const [], const {'native_feed': 5})),
+        ],
+      );
+      await c.read(configProvider.future);
+      ads = c.read(adsControllerProvider.notifier);
+      expect(ads.nativeEvery(AdPlacement.nativeFeed), 5);
+      expect(ads.nativeEvery(AdPlacement.nativeDiscover), 8); // the shared default
     });
 
     test('a spot switched off in admin: that spot never loads or shows, the others do', () async {

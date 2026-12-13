@@ -65,7 +65,8 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
   Widget build(BuildContext context) {
     final c = context.colors;
     final adsOn = ref.watch(adsControllerProvider.select((a) => a.on));
-    final adEvery = ref.watch(configProvider.select((v) => v.value?.config.ads?.nativeEvery ?? 8));
+    ref.watch(configProvider.select((v) => v.value?.config.ads));
+    final adEvery = ref.read(adsControllerProvider.notifier).nativeEvery(AdPlacement.nativeFeed);
     final tab = ref.watch(exploreTabProvider);
     final source = FeedSource(tab);
     final async = ref.watch(postListProvider(source));

@@ -730,6 +730,12 @@
               "rewardedMatchesPerDay": {
                 "type": "integer"
               },
+              "nativeEveryBy": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "integer"
+                }
+              },
               "disabled": {
                 "type": "array",
                 "items": {
@@ -753,6 +759,7 @@
               "interstitialCooldownSeconds",
               "appOpenCooldownSeconds",
               "rewardedMatchesPerDay",
+              "nativeEveryBy",
               "disabled",
               "visitorsFree",
               "visitorsPerAd",
@@ -1414,6 +1421,16 @@
                 "maximum": 20,
                 "default": 3,
                 "description": "Extra Vibe/Tag Matches a day from watching a rewarded ad."
+              },
+              "nativeEveryBy": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "integer",
+                  "minimum": 3,
+                  "maximum": 50
+                },
+                "default": {},
+                "description": "Per list: a native ad after every this many rows (native_discover, native_feed); else nativeEvery."
               },
               "disabled": {
                 "type": "array",

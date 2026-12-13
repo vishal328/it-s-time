@@ -97,6 +97,12 @@ class AdsController extends Notifier<AdsState> {
     return !off.contains(p.key);
   }
 
+  /// A native ad after every this many rows in [p]'s list (admin: per list, else the shared number).
+  int nativeEvery(AdPlacement p) {
+    final a = ref.read(configProvider).value?.config.ads;
+    return a?.nativeEveryBy[p.key] ?? a?.nativeEvery ?? 8;
+  }
+
   /// The ad unit for [p] here (null: no ad there).
   String? unitFor(AdPlacement p) {
     final units = ref.read(configProvider).value?.config.ads?.units ?? const {};

@@ -83,6 +83,7 @@ Map<String, Object?> publicConfig({
   bool ads = false,
   int nativeEvery = 8,
   List<String> adsOff = const [],
+  Map<String, int> nativeEveryBy = const {},
 }) => {
   'version': version,
   'features': features,
@@ -125,6 +126,7 @@ Map<String, Object?> publicConfig({
     'interstitialCooldownSeconds': 180,
     'appOpenCooldownSeconds': 300,
     'rewardedMatchesPerDay': 3,
+    'nativeEveryBy': nativeEveryBy,
     'disabled': adsOff,
     'visitorsFree': 3,
     'visitorsPerAd': 3,

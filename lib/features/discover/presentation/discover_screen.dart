@@ -61,7 +61,8 @@ class DiscoverScreen extends ConsumerWidget {
     ref.listen(filterSheetRequestProvider, (_, _) => showDiscoverFilterSheet(context, ref));
     final filters = ref.watch(discoverFiltersProvider).value ?? DiscoverFilters.initial;
     final adsOn = ref.watch(adsControllerProvider.select((a) => a.on));
-    final adEvery = ref.watch(configProvider.select((v) => v.value?.config.ads?.nativeEvery ?? 8));
+    ref.watch(configProvider.select((v) => v.value?.config.ads));
+    final adEvery = ref.read(adsControllerProvider.notifier).nativeEvery(AdPlacement.nativeDiscover);
     final async = ref.watch(discoverProvider);
     final activeNow = ref.watch(discoverActiveNowLiveProvider);
     // Only what this screen shows of your profile: a profile refresh with nothing new here does not
