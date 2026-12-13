@@ -7,7 +7,8 @@
 //   3. a short hold, then the intro fades into the app.
 // It plays while the app gets ready (saved config and session, see providers.dart and session.dart),
 // so it adds no waiting: about 0.9 s in all. If the app still isn't ready (a first launch on a slow
-// network), the wordmark stays with a small loader until it is. Reduced motion: no morph, just a fade.
+// network), the wordmark stays with a small loader until it is, for at most LaunchIntro.maxWait; then
+// the app's own loading screen takes over. Reduced motion: no morph, just a fade.
 // The letters are the wordmark's own outlines (assets/brand/vibra-wordmark-white.svg), drawn as paths
 // so the first frame needs no asset loading.
 import 'dart:async';
@@ -32,6 +33,10 @@ class LaunchIntro extends ConsumerStatefulWidget {
   static const morph = Duration(milliseconds: 620);
   static const fade = Duration(milliseconds: 240);
 
+  /// The longest the finished wordmark waits for the app to be ready (a first launch on a slow network,
+  /// a session renewal): then it hands over to the app's own loading screen instead of looking stuck.
+  static const maxWait = Duration(milliseconds: 2500);
+
   @override
   ConsumerState<LaunchIntro> createState() => _LaunchIntroState();
 }
@@ -47,8 +52,10 @@ class _LaunchIntroState extends ConsumerState<LaunchIntro> with TickerProviderSt
   bool _finishing = false;
   bool _done = false;
   bool _waiting = false;
+  bool _gaveUp = false;
   Timer? _waitTimer;
   Timer? _holdTimer;
+  Timer? _giveUpTimer;
 
   @override
   void initState() {
@@ -110,15 +117,21 @@ class _LaunchIntroState extends ConsumerState<LaunchIntro> with TickerProviderSt
 
   void _maybeFinish() {
     if (_morph.value < 1 || _finishing || _done) return;
-    if (!_ready) {
-      // Still getting ready: a small loader, unless it's only a moment.
+    if (!_ready && !_gaveUp) {
+      // Still getting ready: a small loader, unless it's only a moment; past maxWait the app's loading
+      // screen (behind the intro) takes over.
       _waitTimer ??= Timer(const Duration(milliseconds: 400), () {
         if (mounted && !_finishing) ui.update(() => _waiting = true);
+      });
+      _giveUpTimer ??= Timer(LaunchIntro.maxWait, () {
+        _gaveUp = true;
+        if (mounted) _maybeFinish();
       });
       return;
     }
     _finishing = true;
     _waitTimer?.cancel();
+    _giveUpTimer?.cancel();
     // A beat on the full wordmark before it hands over.
     _holdTimer = Timer(const Duration(milliseconds: 120), () {
       if (mounted) _fade.forward();
@@ -129,6 +142,7 @@ class _LaunchIntroState extends ConsumerState<LaunchIntro> with TickerProviderSt
   void dispose() {
     _waitTimer?.cancel();
     _holdTimer?.cancel();
+    _giveUpTimer?.cancel();
     _ticker.dispose();
     _morph.dispose();
     _fade.dispose();

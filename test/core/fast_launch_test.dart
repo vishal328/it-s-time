@@ -99,4 +99,24 @@ void main() {
     expect(find.byType(WelcomeScreen), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
+
+  testWidgets('a very slow start: the intro hands over to the app\'s loading screen instead of looking stuck', (tester) async {
+    final slow = Completer<void>();
+    await pumpVibraApp(tester, server: config, signedInAs: null, hold: (o) => isPath(o, 'config') ? slow.future : null);
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.byKey(const Key('launch-intro')), findsOneWidget);
+    // Past LaunchIntro.maxWait (and the fade): gone, the loading screen shows under it.
+    for (var i = 0; i < 70; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.byKey(const Key('launch-intro')), findsNothing);
+    expect(find.byType(VibraLoader), findsWidgets);
+
+    slow.complete();
+    await settle(tester);
+    expect(find.byType(WelcomeScreen), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
 }
