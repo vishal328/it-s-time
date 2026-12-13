@@ -548,7 +548,9 @@ class _MatchScreenState extends ConsumerState<MatchScreen> with TickerProviderSt
           child: Column(
             children: [
               // Ads: today's matches are used up: a rewarded ad gives one more (the server grants it).
-              if (_phase == _Phase.limit && ref.watch(adsControllerProvider.select((a) => a.on)))
+              if (_phase == _Phase.limit &&
+                  ref.watch(adsControllerProvider.select((a) => a.on)) &&
+                  ref.read(adsControllerProvider.notifier).spotOn(AdPlacement.rewardExtraMatch))
                 SizedBox(
                   // Full width: the label is long in some languages.
                   width: double.infinity,

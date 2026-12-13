@@ -82,6 +82,7 @@ Map<String, Object?> publicConfig({
   List<String> discoverGenders = const ['man', 'woman', 'trans-woman', 'trans-man', 'non-binary'],
   bool ads = false,
   int nativeEvery = 8,
+  List<String> adsOff = const [],
 }) => {
   'version': version,
   'features': features,
@@ -124,6 +125,10 @@ Map<String, Object?> publicConfig({
     'interstitialCooldownSeconds': 180,
     'appOpenCooldownSeconds': 300,
     'rewardedMatchesPerDay': 3,
+    'disabled': adsOff,
+    'visitorsFree': 3,
+    'visitorsPerAd': 3,
+    'visitorUnlocksPerDay': 10,
   },
   'analytics': {
     'clientEvents': ['app.open', 'screen.view', 'push.opened', 'banner.seen', 'banner.tapped'],

@@ -18,6 +18,9 @@ import '../../../core/ui/vibra_chips.dart';
 import '../../../core/ui/vibra_loader.dart';
 import '../../../core/ui/vibra_sub_header.dart';
 import '../../avatar/vibra_avatar.dart';
+import '../../../core/providers.dart';
+import '../../../core/ui/vibra_icons.dart';
+import '../../../core/ui/vibra_toast.dart';
 import '../data/visitors_controller.dart';
 import '../../../core/ui/entrance.dart';
 import '../../../core/ui/pressable.dart';
@@ -60,7 +63,7 @@ class VisitorsScreen extends ConsumerWidget {
               key: const Key('visits-list'),
               padding: const EdgeInsets.only(bottom: 30),
               children: [
-                if (s.items.isEmpty)
+                if (s.items.isEmpty && s.locked == 0)
                   // The same illustrated empty state as the rest of the app, with a line on what shows here.
                   EmptyState(
                     'followers-none',
@@ -91,6 +94,8 @@ class VisitorsScreen extends ConsumerWidget {
                       ],
                     ),
                   ),
+                // Ads on: more visitors behind a rewarded ad.
+                if (s.locked > 0) _LockedVisitors(locked: s.locked),
                 if (s.loadingMore)
                   const Padding(
                     padding: EdgeInsets.all(16),
@@ -191,6 +196,58 @@ class _VisitRow extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Viewed me with ads on: how many more people viewed you, and a rewarded ad to see a few of them.
+class _LockedVisitors extends ConsumerWidget {
+  const _LockedVisitors({required this.locked});
+  final int locked;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    final perAd = ref.watch(configProvider.select((v) => v.value?.config.ads?.visitorsPerAd ?? 3));
+    final more = perAd < locked ? perAd : locked;
+    return Container(
+      key: const Key('visitors-locked'),
+      margin: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: c.card,
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: [BoxShadow(color: c.shadow, blurRadius: 14, offset: const Offset(0, 2))],
+      ),
+      child: Column(
+        children: [
+          Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(color: c.primary.withValues(alpha: .12), shape: BoxShape.circle),
+            child: Center(child: VIcon(VIcons.lock, size: 26, color: c.primary)),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            context.t('visitors.locked', {'n': '$locked'}),
+            textAlign: TextAlign.center,
+            style: VibraType.bodyStrong.copyWith(color: c.ink),
+          ),
+          const SizedBox(height: 14),
+          VibraButton(
+            key: const Key('visitors-unlock'),
+            label: context.t('visitors.unlock', {'n': '$more'}),
+            variant: VibraButtonVariant.gradient,
+            icon: VIcon(VIcons.play, size: 20, color: c.onPrimary),
+            onPressed: () async {
+              final none = context.t('ads.rewardNone');
+              final limit = context.t('visitors.unlockLimit');
+              final why = await ref.read(visitsProvider(VisitsKind.viewedMe).notifier).unlockMore();
+              if (why != null && context.mounted) VibraToast.show(context, why == 'limit' ? limit : none);
+            },
+          ),
+        ],
       ),
     );
   }

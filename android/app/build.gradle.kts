@@ -30,9 +30,9 @@ android {
         versionCode = flutter.versionCode
         versionName = flutter.versionName
         resValue("string", "app_name", "Vibra")
-        // Ads: the AdMob app ID (AndroidManifest's APPLICATION_ID). Google's sample app ID until the real
-        // Android one is set here; ad units come from admin (config ads.units) or Google's test units.
-        manifestPlaceholders["admobAppId"] = "ca-app-pub-3940256099942544~3347511713"
+        // Ads: Vibra's AdMob app ID on Android (AndroidManifest's APPLICATION_ID); the ad units are in
+        // lib/features/ads/ad_placement.dart, and admin (config ads.units) can override each one.
+        manifestPlaceholders["admobAppId"] = "ca-app-pub-4001133323215050~2929899053"
     }
 
     // resValue (the app name) is off by default in AGP 9.

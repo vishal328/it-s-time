@@ -90,6 +90,13 @@ class AdsController extends Notifier<AdsState> {
     }
   }
 
+  /// Whether [p] may show: ads on, and admin hasn't switched that spot off (config ads.disabled).
+  bool spotOn(AdPlacement p) {
+    if (!state.on) return false;
+    final off = ref.read(configProvider).value?.config.ads?.disabled ?? const <String>[];
+    return !off.contains(p.key);
+  }
+
   /// The ad unit for [p] here (null: no ad there).
   String? unitFor(AdPlacement p) {
     final units = ref.read(configProvider).value?.config.ads?.units ?? const {};
@@ -105,7 +112,7 @@ class AdsController extends Notifier<AdsState> {
 
   /// Loads [p]'s full-screen ad into the cache (no-op when one is ready or loading).
   Future<FullScreenAd?> preload(AdPlacement p) {
-    if (!state.on) return Future.value();
+    if (!spotOn(p)) return Future.value();
     final cached = _cache[p];
     if (cached != null && clock().difference(cached.loadedAt) < adMaxAge) return Future.value(cached);
     if (cached != null) {
@@ -156,7 +163,7 @@ class AdsController extends Notifier<AdsState> {
   /// Shows [p]'s ad if one is ready and nothing else is on screen; true when it showed (and closed).
   /// Loads the next one right after.
   Future<bool> _show(AdPlacement p, {void Function()? onReward}) async {
-    if (!state.on || _showing) return false;
+    if (!spotOn(p) || _showing) return false;
     final ad = _take(p);
     unawaited(preload(p));
     if (ad == null) return false;

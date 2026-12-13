@@ -30,6 +30,12 @@ enum AdPlacement {
   /// Watch an ad for one more match when today's are used up.
   rewardExtraMatch('reward_extra_match', AdFormat.rewarded),
 
+  /// Viewed me: watch an ad to see a few more visitors (ads.visitorsPerAd).
+  rewardVisitors('reward_visitors', AdFormat.rewarded),
+
+  /// Full screen after changing the Discover filters (shares the interstitial cooldown).
+  interstitialFilterChange('interstitial_filter_change', AdFormat.interstitial),
+
   /// Coming back to the app (with a cooldown).
   appOpen('app_open', AdFormat.appOpen),
 
@@ -62,8 +68,8 @@ const _testUnits = <AdFormat, ({String android, String ios})>{
   AdFormat.appOpen: (android: 'ca-app-pub-3940256099942544/9257395921', ios: 'ca-app-pub-3940256099942544/5575463023'),
 };
 
-/// Vibra's own ad units built into the app (admin's config ads.units overrides them). Android's are
-/// set from admin until they exist.
+/// Vibra's own ad units built into the app (admin's config ads.units overrides each one). No
+/// interstitial units yet: those spots stay empty in release builds until admin sets one.
 const _builtInIos = <String, String>{
   'native_discover': 'ca-app-pub-4001133323215050/7112686640',
   'native_feed': 'ca-app-pub-4001133323215050/7112686640',
@@ -71,9 +77,23 @@ const _builtInIos = <String, String>{
   'banner_notifications': 'ca-app-pub-4001133323215050/9547278293',
   'banner_settings': 'ca-app-pub-4001133323215050/9547278293',
   'banner_general': 'ca-app-pub-4001133323215050/9547278293',
+  'reward_extra_match': 'ca-app-pub-4001133323215050/2320679913',
+  'reward_visitors': 'ca-app-pub-4001133323215050/2320679913',
+  'reward_general': 'ca-app-pub-4001133323215050/2320679913',
   'app_open': 'ca-app-pub-4001133323215050/2612148942',
 };
-const _builtInAndroid = <String, String>{};
+const _builtInAndroid = <String, String>{
+  'native_discover': 'ca-app-pub-4001133323215050/6760111668',
+  'native_feed': 'ca-app-pub-4001133323215050/6760111668',
+  'native_general': 'ca-app-pub-4001133323215050/6760111668',
+  'banner_notifications': 'ca-app-pub-4001133323215050/3111017401',
+  'banner_settings': 'ca-app-pub-4001133323215050/3111017401',
+  'banner_general': 'ca-app-pub-4001133323215050/3111017401',
+  'reward_extra_match': 'ca-app-pub-4001133323215050/6371605561',
+  'reward_visitors': 'ca-app-pub-4001133323215050/6371605561',
+  'reward_general': 'ca-app-pub-4001133323215050/6371605561',
+  'app_open': 'ca-app-pub-4001133323215050/9003131629',
+};
 
 /// The ad unit for [p] on [platform]; null: no ad there (release build with no unit set).
 String? adUnitFor(

@@ -86,7 +86,7 @@ class _AdBannerState extends ConsumerState<AdBanner> with UiStateMixin {
   Future<void> _start() async {
     final ads = ref.read(adsControllerProvider.notifier);
     final unit = ads.unitFor(widget.placement) ?? ads.unitFor(widget.placement.general);
-    if (!ref.read(adsControllerProvider).on || unit == null) return ui.update(() => _load = _Load.failed);
+    if (!ads.spotOn(widget.placement) || unit == null) return ui.update(() => _load = _Load.failed);
     final width = MediaQuery.sizeOf(context).width.truncate();
     final size = await AdSize.getLargeAnchoredAdaptiveBannerAdSize(width);
     if (!mounted || size == null) return ui.update(() => _load = _Load.failed);
@@ -168,7 +168,7 @@ class _AdNativeState extends ConsumerState<AdNative> with UiStateMixin {
   void _start() {
     final ads = ref.read(adsControllerProvider.notifier);
     final unit = ads.unitFor(widget.placement) ?? ads.unitFor(widget.placement.general);
-    if (!ref.read(adsControllerProvider).on || unit == null) {
+    if (!ads.spotOn(widget.placement) || unit == null) {
       _load = _Load.failed;
       return;
     }

@@ -8,6 +8,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vibra_app/core/providers.dart';
+import 'package:vibra_app/core/router/router.dart';
 import 'package:vibra_app/core/config/config_repository.dart';
 import 'package:vibra_app/core/auth/session.dart';
 import 'package:vibra_app/core/api/generated/vibra_api.dart';
@@ -17,16 +18,18 @@ import 'package:vibra_app/features/ads/ads_controller.dart';
 import 'package:vibra_app/features/ads/ad_widgets.dart';
 import 'package:vibra_app/features/ads/ads_sdk.dart';
 
+import '../chats/chat_list_test.dart' show uid;
 import '../helpers.dart';
 import '../match/match_test.dart' show FakeMatch, finishSearch;
 import '../profile/profile_test.dart' show FakeProfile, tapKey;
 
 class _Config extends ConfigNotifier {
-  _Config(this.on);
+  _Config(this.on, [this.off = const []]);
   final bool on;
+  final List<String> off;
   @override
   Future<LoadedConfig> build() async =>
-      LoadedConfig(config: PublicConfig.fromJson(publicConfig(ads: on)), source: ConfigSource.network);
+      LoadedConfig(config: PublicConfig.fromJson(publicConfig(ads: on, adsOff: off)), source: ConfigSource.network);
 }
 
 class FakeAd implements FullScreenAd {
@@ -138,7 +141,16 @@ void main() {
         adUnitFor(AdPlacement.nativeDiscover, platform: TargetPlatform.iOS, admin: admin, testIds: false),
         'ca-app-pub-4001133323215050/7112686640',
       );
-      // Android has none for interstitials yet: no ad.
+      // Android's built-in units (admin's set none for these).
+      expect(
+        adUnitFor(AdPlacement.rewardExtraMatch, platform: TargetPlatform.android, admin: admin, testIds: false),
+        'ca-app-pub-4001133323215050/6371605561',
+      );
+      expect(
+        adUnitFor(AdPlacement.appOpen, platform: TargetPlatform.android, admin: admin, testIds: false),
+        'ca-app-pub-4001133323215050/9003131629',
+      );
+      // No interstitial unit yet: no ad.
       expect(adUnitFor(AdPlacement.interstitialMatchClose, platform: TargetPlatform.android, admin: admin, testIds: false), isNull);
     });
   });
@@ -181,7 +193,7 @@ void main() {
     late ProviderContainer c;
     late AdsController ads;
 
-    Future<void> make({bool on = true}) async {
+    Future<void> make({bool on = true, List<String> off = const []}) async {
       sdk = FakeSdk();
       c = ProviderContainer(
         overrides: [
@@ -189,7 +201,7 @@ void main() {
           adsTestIdsProvider.overrideWithValue(true),
           currentUserIdProvider.overrideWithValue('u1'),
           platformProvider.overrideWithValue(TargetPlatform.android),
-          configProvider.overrideWith(() => _Config(on)),
+          configProvider.overrideWith(() => _Config(on, off)),
         ],
       );
       await c.read(configProvider.future);
@@ -249,6 +261,16 @@ void main() {
       expect(ads.metrics[AdPlacement.appOpen]!.impressions, 1);
     });
 
+    test('a spot switched off in admin: that spot never loads or shows, the others do', () async {
+      await make(off: ['interstitial_match_close']);
+      expect(ads.spotOn(AdPlacement.interstitialMatchClose), isFalse);
+      expect(await ads.preload(AdPlacement.interstitialMatchClose), isNull);
+      expect(await ads.showInterstitial(AdPlacement.interstitialMatchClose), isFalse);
+      expect(ads.spotOn(AdPlacement.interstitialMatchRetry), isTrue);
+      await ads.preload(AdPlacement.interstitialMatchRetry);
+      expect(await ads.showInterstitial(AdPlacement.interstitialMatchRetry), isTrue);
+    });
+
     test("admin's switch off: nothing starts, loads or shows", () async {
       await make(on: false);
       expect(sdk.log, isEmpty);
@@ -286,6 +308,59 @@ void main() {
     expect(m.impressions, 1);
     expect(sdk.loads, contains(_interstitialTest));
     expect(match.paths.where((p) => p.contains('/match/')).length, 2); // searched again after the ad
+  });
+
+  testWidgets('Viewed me: a few visitors, the rest locked; a watched ad shows more', (tester) async {
+    final calls = <String>[];
+    var shown = 3;
+    final sdk = FakeSdk();
+    final profile = FakeProfile();
+    Map<String, Object?> visit(int i) => {
+      'id': uid(700 + i),
+      'handle': 'v$i',
+      'displayName': 'Visitor $i',
+      'flag': null,
+      'avatar': const {'body': 'blob', 'color': '#B9A3F5', 'eyes': 'dots', 'mouth': 'smile', 'top': 'none', 'extra': 'none', 'bg': '#EDE7FF'},
+      'via': 'discover',
+      'lastViewedAt': DateTime.now().toUtc().toIso8601String(),
+      'count': 1,
+    };
+    final app = await pumpVibraApp(
+      tester,
+      server: (o) {
+        if (o.path.endsWith('/config')) return FakeResponse(200, publicConfig(ads: true));
+        if (o.path.endsWith('/me/visitors')) {
+          return FakeResponse(200, {
+            'items': [for (var i = 0; i < shown; i++) visit(i)],
+            'nextCursor': null,
+            'locked': 8 - shown,
+          });
+        }
+        if (o.path.endsWith('/me/ad-rewards')) {
+          calls.add('POST ad-rewards ${jsonDecode(o.data as String)}');
+          shown += 3;
+          return const FakeResponse(200, {'granted': true, 'remainingToday': 9});
+        }
+        return profile.call(o);
+      },
+      overrides: [adsSdkProvider.overrideWithValue(sdk), adsTestIdsProvider.overrideWithValue(true)],
+    );
+    await settle(tester);
+    sdk.now = DateTime.now();
+    app.container.read(adsControllerProvider.notifier).clock = () => sdk.now;
+    app.container.read(routerProvider).push('/profile/visitors');
+    await settle(tester);
+    expect(find.text('Visitor 2'), findsOneWidget);
+    expect(find.text('5 more people viewed you'), findsOneWidget);
+    expect(find.text('Watch ad · see 3 more'), findsOneWidget);
+
+    await tester.ensureVisible(find.byKey(const Key('visitors-unlock')));
+    await tapKey(tester, 'visitors-unlock');
+    await settle(tester);
+    expect(calls, ['POST ad-rewards {kind: visitors}']);
+    expect(find.text('Visitor 5'), findsOneWidget);
+    expect(find.text('2 more people viewed you'), findsOneWidget);
+    expect(find.text('Watch ad · see 2 more'), findsOneWidget);
   });
 
   testWidgets('no reward button when ads are off', (tester) async {

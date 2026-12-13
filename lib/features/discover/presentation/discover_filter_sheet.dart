@@ -7,6 +7,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../ads/ad_placement.dart';
+import '../../ads/ads_controller.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/providers.dart';
@@ -39,24 +41,35 @@ class FilterSheetRequest extends Notifier<int> {
 
 final filterSheetRequestProvider = NotifierProvider<FilterSheetRequest, int>(FilterSheetRequest.new);
 
-Future<void> showDiscoverFilterSheet(BuildContext context, WidgetRef ref) => showVibraSheet<void>(
-  context,
-  title: context.t('filter.title'),
-  scrollable: false,
-  builder: (_) {
-    final f = ref.read(discoverFiltersProvider).value ?? DiscoverFilters.initial;
-    final offered = ref.read(configProvider).value?.config.discover;
-    // A choice the admin no longer offers is dropped from the draft (the server ignores it anyway).
-    return DiscoverFilterSheet(
-      initial: offered == null
-          ? f
-          : f.copyWith(
-              genders: f.genders.where(offered.genderOptions.contains).toList(),
-              orientations: f.orientations.where(offered.orientationOptions.contains).toList(),
-            ),
-    );
-  },
-);
+/// The filter sheet. Ads: once the filters changed, an interstitial (its spot on, cooldown and readiness
+/// permitting; never waits for one).
+Future<void> showDiscoverFilterSheet(BuildContext context, WidgetRef ref) async {
+  final ads = ref.read(adsControllerProvider.notifier);
+  unawaited(ads.preload(AdPlacement.interstitialFilterChange));
+  final before = ref.read(discoverFiltersProvider).value;
+  await showVibraSheet<void>(
+    context,
+    title: context.t('filter.title'),
+    scrollable: false,
+    builder: (_) {
+      final f = ref.read(discoverFiltersProvider).value ?? DiscoverFilters.initial;
+      final offered = ref.read(configProvider).value?.config.discover;
+      // A choice the admin no longer offers is dropped from the draft (the server ignores it anyway).
+      return DiscoverFilterSheet(
+        initial: offered == null
+            ? f
+            : f.copyWith(
+                genders: f.genders.where(offered.genderOptions.contains).toList(),
+                orientations: f.orientations.where(offered.orientationOptions.contains).toList(),
+              ),
+      );
+    },
+  );
+  if (!context.mounted) return;
+  if (ref.read(discoverFiltersProvider).value != before) {
+    unawaited(ads.showInterstitial(AdPlacement.interstitialFilterChange));
+  }
+}
 
 /// The applied filters as chip labels (prototype filterSummary()).
 List<String> filterSummary(BuildContext context, WidgetRef ref, DiscoverFilters f) {
