@@ -542,7 +542,8 @@ class _MatchScreenState extends ConsumerState<MatchScreen> with TickerProviderSt
               // Ads: today's matches are used up: a rewarded ad gives one more (the server grants it).
               if (_phase == _Phase.limit && ref.watch(adsControllerProvider.select((a) => a.on)))
                 SizedBox(
-                  width: 280,
+                  // Full width: the label is long in some languages.
+                  width: double.infinity,
                   child: VibraButton(
                     key: const Key('match-reward'),
                     label: context.t('ads.rewardMatch'),
