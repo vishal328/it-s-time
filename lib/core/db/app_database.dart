@@ -246,6 +246,10 @@ class AppDatabase extends _$AppDatabase {
     );
   }
 
+  /// Clear chat: [owner]'s saved messages of [chatId] go; the chat itself stays.
+  Future<void> clearCachedMessages(String owner, String chatId) =>
+      (delete(cachedMessages)..where((m) => m.owner.equals(owner) & m.chatId.equals(chatId))).go();
+
   Future<void> deleteCachedMessage(String owner, String chatId, String id) =>
       (delete(cachedMessages)..where((m) => m.owner.equals(owner) & m.chatId.equals(chatId) & m.id.equals(id))).go();
 }

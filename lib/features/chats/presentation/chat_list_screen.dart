@@ -347,17 +347,20 @@ class _ChatRow extends ConsumerWidget {
       preview = request ? context.t('chats.requestSent') : context.t('chats.sayHi');
       if (!request) (previewIcon, iconAfter) = (VIcons.wave, true);
     } else {
+      final unsent = last.unsent ?? false;
       final text = switch (last.kind) {
+        _ when unsent => context.t(mine ? 'conversation.unsentMine' : 'conversation.unsent'),
         ChatListItemLastMessageKind.image => context.t('chats.photo'),
         ChatListItemLastMessageKind.voice => context.t('chats.voice'),
         _ => (last.text ?? '').replaceAll('\n', ' '),
       };
       previewIcon = switch (last.kind) {
+        _ when unsent => VIcons.block,
         ChatListItemLastMessageKind.image => VIcons.camera,
         ChatListItemLastMessageKind.voice => VIcons.mic,
         _ => null,
       };
-      preview = mine ? context.t('chats.you', {'text': text}) : text;
+      preview = mine && !unsent ? context.t('chats.you', {'text': text}) : text;
     }
     return Pressable.row(
       child: InkWell(

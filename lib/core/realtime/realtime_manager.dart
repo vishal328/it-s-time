@@ -17,7 +17,16 @@ import 'realtime_transport.dart';
 enum RealtimeStatus { offline, connecting, online }
 
 /// Chat events from the server (C-02): a new message, delivered up to, read up to.
-const chatEventNames = ['message.new', 'message.delivered', 'message.read', 'message.reaction', 'typing', 'soulmate.letter', 'chat.closed'];
+const chatEventNames = [
+  'message.new',
+  'message.delivered',
+  'message.read',
+  'message.reaction',
+  'message.unsent',
+  'typing',
+  'soulmate.letter',
+  'chat.closed',
+];
 
 class RealtimeEvent {
   const RealtimeEvent(this.name, this.data);

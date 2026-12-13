@@ -685,6 +685,9 @@
                 "items": {
                   "type": "string"
                 }
+              },
+              "unsendHours": {
+                "type": "integer"
               }
             },
             "required": [
@@ -1316,6 +1319,13 @@
                   "🙏",
                   "👍"
                 ]
+              },
+              "unsendHours": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 720,
+                "default": 48,
+                "description": "Hours a sender can still delete a message for everyone (0: off)."
               }
             },
             "default": {}
@@ -6032,6 +6042,10 @@
               "waveform"
             ],
             "description": "G-04: a voice note (its audio is media.url)."
+          },
+          "unsent": {
+            "type": "boolean",
+            "description": "True when deleted for everyone by its sender (absent in older copies): text, media and voice are null; show \"This message was deleted\". A reply quoting it has replyTo.kind \"deleted\"."
           }
         },
         "required": [
@@ -6292,6 +6306,10 @@
                   "waveform"
                 ],
                 "description": "G-04: a voice note (its audio is media.url)."
+              },
+              "unsent": {
+                "type": "boolean",
+                "description": "True when deleted for everyone by its sender (absent in older copies): text, media and voice are null; show \"This message was deleted\". A reply quoting it has replyTo.kind \"deleted\"."
               }
             },
             "required": [
@@ -6644,6 +6662,10 @@
           "deleted": {
             "type": "boolean",
             "description": "Delete for me: hides it and its history."
+          },
+          "cleared": {
+            "type": "boolean",
+            "description": "Clear chat: hides its history for you; the chat stays in your list."
           }
         }
       },
@@ -22423,7 +22445,7 @@
           }
         ],
         "operationId": "updateChat",
-        "summary": "Pin, mute or delete a chat for yourself.",
+        "summary": "Pin, mute, clear or delete a chat for yourself.",
         "parameters": [
           {
             "schema": {
@@ -22954,6 +22976,96 @@
           },
           "404": {
             "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/chats/{id}/messages/{messageId}/unsend": {
+      "post": {
+        "tags": [
+          "chats"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "operationId": "unsendMessage",
+        "summary": "Delete your own message for everyone (within config chat.unsendHours). Both people get message.unsent.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 20,
+              "pattern": "^\\d+$"
+            },
+            "required": true,
+            "name": "messageId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted for everyone"
+          },
+          "400": {
+            "description": "Invalid input (VALIDATION_FAILED, INVALID_JSON)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "UNSEND_TOO_LATE",
             "content": {
               "application/json": {
                 "schema": {

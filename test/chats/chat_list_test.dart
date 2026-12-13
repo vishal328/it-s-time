@@ -169,6 +169,13 @@ class FakeChats {
       final body = (o.data is String ? jsonDecode(o.data as String) : o.data) as Map;
       return FakeResponse(200, {'show': body['show']});
     }
+    final unsend = RegExp(r'/chats/([^/]+)/messages/(\d+)/unsend$').firstMatch(o.path);
+    if (unsend != null && o.method == 'POST') {
+      final m = messages[unsend.group(1)!]?.where((x) => x['id'] == unsend.group(2)).firstOrNull;
+      if (m == null) return const FakeResponse(404, {'code': 'NOT_FOUND', 'message': 'No such message'});
+      m.addAll({'text': null, 'media': null, 'voice': null, 'replyTo': null, 'reactions': <Object?>[], 'unsent': true});
+      return const FakeResponse(204);
+    }
     final hide = RegExp(r'/chats/([^/]+)/messages/(\d+)$').firstMatch(o.path);
     if (hide != null && o.method == 'DELETE') {
       messages[hide.group(1)!]?.removeWhere((x) => x['id'] == hide.group(2));
@@ -182,6 +189,8 @@ class FakeChats {
         case ('GET', null):
           return FakeResponse(200, detailOf(id));
         case ('PATCH', null):
+          final body = (o.data is String ? jsonDecode(o.data as String) : o.data) as Map;
+          if (body['cleared'] == true) list.clear();
           return const FakeResponse(204);
         case ('GET', '/messages'):
           return FakeResponse(200, {'items': list.reversed.toList(), 'nextCursor': null});

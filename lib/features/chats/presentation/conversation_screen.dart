@@ -879,6 +879,7 @@ class _Header extends ConsumerWidget {
             label: sheet.t(muted ? 'conversation.unmute' : 'conversation.mute'),
             onTap: () => Navigator.pop(sheet, muted ? 'unmute' : 'mute'),
           ),
+          VibraSheetOption(key: const Key('more-clear'), label: sheet.t('conversation.clear'), onTap: () => Navigator.pop(sheet, 'clear')),
           VibraSheetOption(key: const Key('more-report'), label: sheet.t('report.action'), onTap: () => Navigator.pop(sheet, 'report')),
           VibraSheetOption(
             key: const Key('more-block'),
@@ -937,6 +938,33 @@ class _Header extends ConsumerWidget {
           context.t(mute == ChatPatchMute.off ? 'conversation.unmuted' : 'conversation.muted'),
           icon: mute == ChatPatchMute.off ? null : VIcons.bellOff,
         );
+      case 'clear':
+        final sure = await showVibraSheet<bool>(
+          context,
+          title: context.t('conversation.clearTitle'),
+          builder: (sheet) => Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 0, 4, 14),
+                child: Text(
+                  sheet.t('conversation.clearBody', {'name': d.other.displayName ?? ''}),
+                  style: VibraType.body.copyWith(color: sheet.colors.muted),
+                ),
+              ),
+              VibraSheetOption(
+                key: const Key('clear-confirm'),
+                label: sheet.t('conversation.clear'),
+                danger: true,
+                onTap: () => Navigator.pop(sheet, true),
+              ),
+              VibraSheetOption(key: const Key('clear-cancel'), label: sheet.t('common.cancel'), onTap: () => Navigator.pop(sheet, false)),
+            ],
+          ),
+        );
+        if (sure != true || !context.mounted) return;
+        await run(() => n.patch(const ChatPatch(cleared: true)), context.t('conversation.cleared'));
       case 'delete':
         final done = context.t('conversation.deleted');
         try {
@@ -1034,7 +1062,7 @@ class _BubbleView extends ConsumerWidget {
         ],
       ],
     );
-    final photo = b.kind == ChatMessageKind.image;
+    final photo = b.kind == ChatMessageKind.image && !b.unsent;
     final bubble_ = Container(
       // Wide enough to read on a small phone, never a long line on a tablet.
       constraints: BoxConstraints(maxWidth: math.min(MediaQuery.sizeOf(context).width * .78, 520)),
@@ -1065,8 +1093,23 @@ class _BubbleView extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.end,
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (b.reply != null) _QuoteView(quote: b.reply!, onBrand: b.mine, otherName: otherName),
-          if (b.kind == ChatMessageKind.voice)
+          if (b.reply != null && !b.unsent) _QuoteView(quote: b.reply!, onBrand: b.mine, otherName: otherName),
+          if (b.unsent)
+            Row(
+              key: Key('unsent-${b.key}'),
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                VIcon(VIcons.block, size: 15, color: fg.withValues(alpha: .7)),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    context.t(b.mine ? 'conversation.unsentMine' : 'conversation.unsent'),
+                    style: VibraType.body.copyWith(color: fg.withValues(alpha: .75), fontStyle: FontStyle.italic),
+                  ),
+                ),
+              ],
+            )
+          else if (b.kind == ChatMessageKind.voice)
             _VoiceBubble(bubble: b)
           else if (photo)
             GestureDetector(
@@ -1076,7 +1119,7 @@ class _BubbleView extends ConsumerWidget {
                 b,
                 senderName: otherName,
                 onReply: canAnswer && b.serverId != null ? () => onReply(b) : null,
-                onDelete: b.serverId == null ? null : () => ref.read(conversationProvider(chatId).notifier).hide(b),
+                onDelete: b.serverId == null ? null : () => _delete(context, ref),
               ),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(14),
@@ -1095,7 +1138,7 @@ class _BubbleView extends ConsumerWidget {
       ),
     );
     final me = ref.watch(sessionProvider).user?.id ?? '';
-    final answerable = canAnswer && b.serverId != null;
+    final answerable = canAnswer && b.serverId != null && !b.unsent;
     final withReactions = b.reactions.isEmpty
         ? bubble_
         : Column(
@@ -1148,7 +1191,7 @@ class _BubbleView extends ConsumerWidget {
     );
   }
 
-  /// Long press: react (the admin's emoji), Reply, Copy, Delete for me.
+  /// Long press: react (the admin's emoji), Reply, Copy, Delete (for me or for everyone).
   Future<void> _menu(BuildContext context, WidgetRef ref, String me, bool answerable) async {
     final b = bubble;
     final reactions = ref.read(configProvider).value?.config.chat.reactions ?? const <String>[];
@@ -1191,14 +1234,14 @@ class _BubbleView extends ConsumerWidget {
                 label: sheet.t('conversation.reply'),
                 onTap: () => Navigator.pop(sheet, 'reply'),
               ),
-            if ((b.text ?? '').isNotEmpty)
+            if ((b.text ?? '').isNotEmpty && !b.unsent)
               VibraSheetOption(key: const Key('menu-copy'), label: sheet.t('conversation.copy'), onTap: () => Navigator.pop(sheet, 'copy')),
             if (b.serverId != null)
               VibraSheetOption(
-                key: const Key('menu-hide'),
-                label: sheet.t('conversation.hide'),
+                key: const Key('menu-delete'),
+                label: sheet.t('conversation.deleteMessage'),
                 danger: true,
-                onTap: () => Navigator.pop(sheet, 'hide'),
+                onTap: () => Navigator.pop(sheet, 'delete'),
               ),
           ],
         );
@@ -1216,11 +1259,50 @@ class _BubbleView extends ConsumerWidget {
       } else if (choice == 'copy') {
         await Clipboard.setData(ClipboardData(text: b.text ?? ''));
         if (context.mounted) VibraToast.show(context, copied);
-      } else if (choice == 'hide') {
-        await n.hide(b);
+      } else if (choice == 'delete') {
+        await _delete(context, ref);
       }
     } on ApiException catch (_) {
       if (context.mounted) VibraToast.show(context, failed);
+    }
+  }
+
+  /// Delete: for everyone (your own message, while the admin's window is open) or for you only.
+  Future<void> _delete(BuildContext context, WidgetRef ref) async {
+    final b = bubble;
+    final n = ref.read(conversationProvider(chatId).notifier);
+    final failed = context.t('conversation.error');
+    final tooLate = context.t('conversation.unsendTooLate');
+    final everyone = n.canUnsend(b);
+    final choice = await showVibraSheet<String>(
+      context,
+      title: context.t('conversation.deleteMessageTitle'),
+      builder: (sheet) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (everyone)
+            VibraSheetOption(
+              key: const Key('delete-everyone'),
+              label: sheet.t('conversation.deleteForEveryone'),
+              danger: true,
+              onTap: () => Navigator.pop(sheet, 'everyone'),
+            ),
+          VibraSheetOption(
+            key: const Key('delete-me'),
+            label: sheet.t('conversation.hide'),
+            danger: true,
+            onTap: () => Navigator.pop(sheet, 'me'),
+          ),
+          VibraSheetOption(key: const Key('delete-cancel'), label: sheet.t('common.cancel'), onTap: () => Navigator.pop(sheet)),
+        ],
+      ),
+    );
+    if (choice == null || !context.mounted) return;
+    try {
+      choice == 'everyone' ? await n.unsend(b) : await n.hide(b);
+    } on ApiException catch (e) {
+      if (context.mounted) VibraToast.show(context, e.code == 'UNSEND_TOO_LATE' ? tooLate : failed);
     }
   }
 
@@ -1381,7 +1463,11 @@ class _QuoteView extends ConsumerWidget {
     final me = ref.watch(sessionProvider).user?.id;
     final fg = onBrand ? c.onPrimary : c.ink;
     final who = quote.senderId == me ? context.t('conversation.you') : otherName;
-    final text = quote.kind == 'image' ? context.t('chats.photo') : (quote.text ?? '');
+    final text = switch (quote.kind) {
+      'image' => context.t('chats.photo'),
+      'deleted' => context.t('conversation.unsent'),
+      _ => quote.text ?? '',
+    };
     return Container(
       key: Key('quote-${quote.id}'),
       margin: const EdgeInsets.only(bottom: 6),

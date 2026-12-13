@@ -1,5 +1,5 @@
 // A chat photo full screen (C-05), sent or received: who sent it and when, pinch or double-tap to
-// zoom, swipe down or Close to go back, and Reply, Save (to the phone's photos), Share and Delete for me.
+// zoom, swipe down or Close to go back, and Reply, Save (to the phone's photos), Share and Delete (for me or for everyone).
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -240,7 +240,7 @@ class _ChatPhotoViewerState extends ConsumerState<ChatPhotoViewer> with SingleTi
                     onTap: () => _run('share'),
                   ),
                   if (widget.onDelete != null)
-                    _Action(key: const Key('photo-delete'), icon: VIcons.trash, label: context.t('conversation.hide'), onTap: _delete),
+                    _Action(key: const Key('photo-delete'), icon: VIcons.trash, label: context.t('conversation.deleteMessage'), onTap: _delete),
                 ],
               ),
             ),

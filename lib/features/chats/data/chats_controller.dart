@@ -50,7 +50,8 @@ mixin _LiveRefresh {
   void listenLive(Ref ref, Future<void> Function() refresh) {
     final sub = ref.read(realtimeEventsProvider).stream.listen((e) {
       // soulmate.letter: the row's letters and the Soulmates chip change.
-      if (!const {'message.new', 'message.read', 'chat.closed', 'soulmate.letter'}.contains(e.name)) return;
+      // message.unsent: the row's preview may have been the message taken back.
+      if (!const {'message.new', 'message.read', 'message.unsent', 'chat.closed', 'soulmate.letter'}.contains(e.name)) return;
       _live?.cancel();
       _live = Timer(_liveDelay, () => unawaited(refresh().catchError((Object _) {})));
     });

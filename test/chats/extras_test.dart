@@ -134,9 +134,71 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
     await tester.longPress(find.byKey(const Key('longpress-7')));
     await settle(tester);
-    await tapKey(tester, 'menu-hide');
+    await tapKey(tester, 'menu-delete');
+    // Their message: only "Delete for me".
+    expect(find.byKey(const Key('delete-everyone')), findsNothing);
+    await tapKey(tester, 'delete-me');
     expect(r.server.calls, contains('DELETE /chats/$chatId/messages/7'));
     expect(find.text('secret plan'), findsNothing);
     expect(find.text('keep this'), findsOneWidget);
+  });
+
+  testWidgets('delete for everyone: your recent message becomes the placeholder, in Drift too', (tester) async {
+    final db = memoryDb();
+    final server = FakeChats();
+    final now = DateTime.now().toUtc().toIso8601String();
+    server.messages[chatId] = [
+      {...msg('7', 'wrong chat!', mine: true), 'createdAt': now},
+      {...msg('8', 'what?'), 'createdAt': now, 'replyTo': {'id': '7', 'senderId': testUser.id, 'text': 'wrong chat!', 'kind': 'text'}},
+    ];
+    final r = await open(tester, server, db: db);
+    await tester.longPress(find.byKey(const Key('longpress-7')));
+    await settle(tester);
+    await tapKey(tester, 'menu-delete');
+    await tapKey(tester, 'delete-everyone');
+    expect(r.server.calls, contains('POST /chats/$chatId/messages/7/unsend'));
+    expect(find.byKey(const Key('unsent-7')), findsOneWidget);
+    expect(find.text('You deleted this message'), findsOneWidget);
+    expect(find.text('wrong chat!'), findsNothing);
+    // The reply's quote says the message is gone.
+    expect(find.text('This message was deleted'), findsOneWidget);
+    final cached = {for (final m in await db.readMessages(testUser.id, chatId)) m.id: jsonDecode(m.json) as Map};
+    expect(cached['7']!['unsent'], true);
+    expect(cached['7']!['text'], isNull);
+    expect((cached['8']!['replyTo'] as Map)['kind'], 'deleted');
+  });
+
+  testWidgets('their delete for everyone arrives live; old messages offer only delete for me', (tester) async {
+    final server = FakeChats();
+    server.messages[chatId] = [msg('7', 'oops'), msg('8', 'old one', mine: true)];
+    final r = await open(tester, server);
+    r.app.realtime.current!.push('message.unsent', {'chatId': chatId, 'messageId': '7'});
+    await settle(tester);
+    expect(find.text('oops'), findsNothing);
+    expect(find.text('This message was deleted'), findsOneWidget);
+    // Sent on 1 December: past the 48-hour window.
+    await tester.longPress(find.byKey(const Key('longpress-8')));
+    await settle(tester);
+    await tapKey(tester, 'menu-delete');
+    expect(find.byKey(const Key('delete-everyone')), findsNothing);
+    expect(find.byKey(const Key('delete-me')), findsOneWidget);
+  });
+
+  testWidgets('clear chat: asked first; the history goes here and on the server, the chat stays', (tester) async {
+    final db = memoryDb();
+    final server = FakeChats();
+    server.messages[chatId] = [msg('7', 'one'), msg('8', 'two')];
+    final r = await open(tester, server, db: db);
+    await tapKey(tester, 'conversation-more');
+    await tapKey(tester, 'more-clear');
+    expect(find.text('Clear this chat?'), findsOneWidget);
+    await tapKey(tester, 'clear-confirm');
+    expect(r.server.calls, contains('PATCH /chats/$chatId'));
+    expect(find.text('one'), findsNothing);
+    expect(find.text('two'), findsNothing);
+    expect(find.text('Chat cleared'), findsOneWidget);
+    expect(find.byKey(const Key('composer')), findsOneWidget);
+    expect(await db.readMessages(testUser.id, chatId), isEmpty);
+    await tester.pump(const Duration(seconds: 4));
   });
 }

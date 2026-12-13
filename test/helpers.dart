@@ -111,6 +111,7 @@ Map<String, Object?> publicConfig({
   },
   'chat': {
     'reactions': ['❤️', '😂', '😮', '😢', '🙏', '👍'],
+    'unsendHours': 48,
   },
   'posts': {'maxImages': 4, 'maxLength': 1000, 'maxHashtags': 10},
   'analytics': {

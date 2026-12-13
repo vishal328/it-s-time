@@ -59,7 +59,11 @@ class Bubble {
     this.voiceMs,
     this.waveform = const [],
     this.mediaId,
+    this.unsent = false,
   });
+
+  /// Deleted for everyone by its sender: shown as "This message was deleted".
+  final bool unsent;
 
   /// G-04: a voice note's length and waveform; its audio is [imageUrl]'s sibling [audioUrl] (stored)
   /// or [localPath] (still in the outbox). [mediaId] keys the disk cache.
@@ -93,6 +97,31 @@ class Bubble {
   Bubble withState(BubbleState s) => _copy(state: s);
   Bubble withReactions(List<Reaction> r) => _copy(reactions: r);
 
+  /// Deleted for everyone: nothing of it is left but the placeholder.
+  Bubble asUnsent() =>
+      Bubble(key: key, serverId: serverId, mine: mine, text: null, createdAt: createdAt, kind: kind, state: state, unsent: true);
+
+  /// A reply whose quoted message was deleted for everyone.
+  Bubble withDeletedQuote() => reply == null
+      ? this
+      : Bubble(
+          key: key,
+          serverId: serverId,
+          mine: mine,
+          text: text,
+          createdAt: createdAt,
+          kind: kind,
+          state: state,
+          failedCode: failedCode,
+          imageUrl: imageUrl,
+          localPath: localPath,
+          reply: Quote(id: reply!.id, senderId: reply!.senderId, text: null, kind: 'deleted'),
+          reactions: reactions,
+          voiceMs: voiceMs,
+          waveform: waveform,
+          mediaId: mediaId,
+        );
+
   Bubble _copy({BubbleState? state, List<Reaction>? reactions}) => Bubble(
     key: key,
     serverId: serverId,
@@ -109,6 +138,7 @@ class Bubble {
     voiceMs: voiceMs,
     waveform: waveform,
     mediaId: mediaId,
+    unsent: unsent,
   );
 
   static Bubble fromMessage(ChatMessage m, String me) => Bubble(
@@ -124,6 +154,7 @@ class Bubble {
     waveform: m.voice?.waveform ?? const [],
     reply: m.replyTo == null ? null : Quote(id: m.replyTo!.id, senderId: m.replyTo!.senderId, text: m.replyTo!.text, kind: m.replyTo!.kind),
     reactions: [for (final r in m.reactions) (emoji: r.emoji, userId: r.userId)],
+    unsent: m.unsent ?? false,
     state: m.senderId != me
         ? null
         : switch (m.state) {
@@ -446,6 +477,8 @@ class ConversationController extends AsyncNotifier<ConversationState> {
         if (n != null) state = AsyncData(s.copyWith(soulLetters: n));
       case 'message.reaction':
         _applyReactions('${e.data['messageId']}', e.data['reactions']);
+      case 'message.unsent':
+        _applyUnsent('${e.data['messageId']}');
       case 'message.delivered' || 'message.read':
         final upTo = int.tryParse('${e.data['upTo']}') ?? 0;
         // Your own read events (other devices) carry your userId: they don't change your ticks.
@@ -565,6 +598,64 @@ class ConversationController extends AsyncNotifier<ConversationState> {
     }
   }
 
+  /// Delete for everyone: your own [b] is taken back for both people (within the admin's window).
+  Future<void> unsend(Bubble b) async {
+    final id = b.serverId;
+    if (id == null) return;
+    try {
+      await ref.read(apiProvider).chats.unsendMessage(id: chatId, messageId: id);
+    } on DioException catch (e) {
+      throw ApiException.from(e);
+    }
+    _applyUnsent(id);
+    _refreshList();
+  }
+
+  /// [messageId] was deleted for everyone (your call or a live event): its bubble becomes the
+  /// placeholder and replies quoting it lose the quote, on screen and in Drift.
+  void _applyUnsent(String messageId) {
+    final s = state.value;
+    if (s != null && ref.mounted) {
+      state = AsyncData(
+        s.copyWith(
+          stored: [
+            for (final b in s.stored)
+              if (b.serverId == messageId) b.asUnsent() else if (b.reply?.id == messageId) b.withDeletedQuote() else b,
+          ],
+        ),
+      );
+    }
+    unawaited(
+      _db.editCachedMessage(
+        _me,
+        chatId,
+        messageId,
+        (j) => {...j, 'text': null, 'media': null, 'voice': null, 'replyTo': null, 'reactions': const <Object>[], 'unsent': true},
+      ),
+    );
+    for (final b in s?.stored ?? const <Bubble>[]) {
+      if (b.reply?.id != messageId || b.serverId == null) continue;
+      unawaited(
+        _db.editCachedMessage(
+          _me,
+          chatId,
+          b.serverId!,
+          (j) => {
+            ...j,
+            'replyTo': {...?(j['replyTo'] as Map?)?.cast<String, Object?>(), 'text': null, 'kind': 'deleted'},
+          },
+        ),
+      );
+    }
+  }
+
+  /// Delete for everyone is offered on your own stored messages younger than config chat.unsendHours.
+  bool canUnsend(Bubble b) {
+    if (!b.mine || b.unsent || b.serverId == null || b.kind == ChatMessageKind.system) return false;
+    final hours = ref.read(configProvider).value?.config.chat.unsendHours ?? 0;
+    return hours > 0 && DateTime.now().difference(b.createdAt) < Duration(hours: hours);
+  }
+
   /// E-11: the composer changed: tell the other person, at most every 3 s (nothing when idle).
   DateTime _lastTyping = DateTime.fromMillisecondsSinceEpoch(0);
   void typing() {
@@ -593,6 +684,12 @@ class ConversationController extends AsyncNotifier<ConversationState> {
     }
     // Deleted: your history is cleared on the server, so the phone's copy goes too.
     if (patch.deleted == true) await _db.deleteChat(_me, chatId);
+    // Cleared: the history goes here and on the server; the chat stays open and listed.
+    if (patch.cleared == true) {
+      await _db.clearCachedMessages(_me, chatId);
+      final s = state.value;
+      if (s != null && ref.mounted) state = AsyncData(s.copyWith(stored: const [], clearCursor: true, reachedStart: true));
+    }
     // Pinned, muted or deleted: the chat list shows it when you go back.
     _refreshList();
     final d = (await ref.read(apiProvider).chats.getChat(id: chatId)).data!;

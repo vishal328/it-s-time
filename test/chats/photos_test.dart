@@ -158,6 +158,7 @@ void main() {
     await openViewer(tester);
     await tapKey(tester, 'photo-delete');
     expect(find.byKey(const Key('photo-viewer')), findsNothing);
+    await tapKey(tester, 'delete-me');
     expect(server.calls.any((c) => c.contains('hide') || c.contains('DELETE')), isTrue, reason: server.calls.join('\n'));
   });
 
