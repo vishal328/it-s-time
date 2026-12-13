@@ -99,7 +99,7 @@ object LiveUpdates {
             .setColor(if (kind == "streak") FLAME else context.getColor(R.color.vibra_notification))
             .setContentTitle(title)
             .setContentText(body)
-            .setStyle(Notification.BigTextStyle().bigText(body))
+            .setStyle(style(context, args, body, endsAt, now))
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setCategory(if (kind == "streak") Notification.CATEGORY_REMINDER else Notification.CATEGORY_SOCIAL)
@@ -130,6 +130,26 @@ object LiveUpdates {
             builder.addExtras(Bundle().apply { putBoolean(EXTRA_REQUEST_PROMOTED, true) })
         }
         manager.notify(id(kind), builder.build())
+    }
+
+    /**
+     * Android 16's progress Live Update for a streak (the template the phone's pill and card draw
+     * richly: a bar with a moving flame, like a delivery's): the bar is the last hours of the chat's
+     * day, the flame moves towards the end, which is when the streak breaks. Older phones: big text.
+     */
+    private fun style(context: Context, args: Map<String, Any?>, body: String, endsAt: Long?, now: Long): Notification.Style {
+        val startsAt = (args["startsAt"] as Number?)?.toLong()
+        if (Build.VERSION.SDK_INT < 36 || args["kind"] != "streak" || startsAt == null || endsAt == null || endsAt <= startsAt) {
+            return Notification.BigTextStyle().bigText(body)
+        }
+        val total = ((endsAt - startsAt) / 60_000).toInt().coerceAtLeast(1)
+        val gone = ((now - startsAt) / 60_000).toInt().coerceIn(0, total)
+        val flame = Icon.createWithResource(context, R.drawable.ic_stat_flame).setTint(FLAME)
+        return Notification.ProgressStyle()
+            .setStyledByProgress(false)
+            .setProgressSegments(listOf(Notification.ProgressStyle.Segment(total).setColor(FLAME)))
+            .setProgress(gone)
+            .setProgressTrackerIcon(flame)
     }
 
     private fun flameIntent(context: Context, chatId: String): PendingIntent {
