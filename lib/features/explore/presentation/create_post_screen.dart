@@ -313,7 +313,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> with UiStat
                       children: [
                         _Row(
                           key: const Key('compose-add-photo'),
-                          icon: VIcons.image,
+                          icon: VIcons.attach,
                           tint: context.tones.sysCommonBg,
                           label: context.t('compose.addPhoto'),
                           value: _photos.isEmpty ? null : '${_photos.length}/${limits.maxImages}',

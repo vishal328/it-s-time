@@ -200,7 +200,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                                 style: VibraType.body.copyWith(color: c.muted, fontWeight: FontWeight.w600),
                               ),
                             ),
-                            VIcon(VIcons.image, size: 22, color: c.primary),
+                            VIcon(VIcons.attach, size: 22, color: c.primary),
                           ],
                         ),
                       ),
