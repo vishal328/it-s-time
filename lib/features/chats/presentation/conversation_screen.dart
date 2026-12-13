@@ -37,6 +37,7 @@ import '../../avatar/vibra_avatar.dart';
 import '../../tags/data/tag_catalog_repository.dart';
 import '../../home/live_sync.dart';
 import '../data/conversation_controller.dart';
+import '../../live/live_activities.dart';
 import '../data/outbox.dart';
 import '../data/soul_tip.dart';
 import '../data/voice.dart';
@@ -51,8 +52,11 @@ import '../../../core/sound/vibra_sound.dart';
 String chatRoute(String chatId) => '/chats/$chatId';
 
 class ConversationScreen extends ConsumerStatefulWidget {
-  const ConversationScreen({super.key, required this.chatId});
+  const ConversationScreen({super.key, required this.chatId, this.sendFlame = false});
   final String chatId;
+
+  /// Opened from "Send a flame" on the iPhone's streak Live Activity (?send=flame): sends one flame.
+  final bool sendFlame;
 
   @override
   ConsumerState<ConversationScreen> createState() => _ConversationScreenState();
@@ -154,6 +158,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> with Ui
       final has = _text.text.trim().isNotEmpty;
       if (has != _hasText) ui.update(() => _hasText = has);
     });
+    if (widget.sendFlame) unawaited(ref.read(outboxProvider).enqueue(widget.chatId, liveFlame));
   }
 
   @override

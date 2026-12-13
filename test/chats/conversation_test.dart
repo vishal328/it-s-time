@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vibra_app/core/router/router.dart';
 import 'package:vibra_app/features/chats/presentation/conversation_screen.dart';
+import 'package:vibra_app/features/live/live_activities.dart';
 import 'package:vibra_app/features/profile/presentation/user_profile_screen.dart';
 
 import '../helpers.dart';
@@ -84,6 +85,16 @@ void main() {
     expect(find.text('two'), findsOneWidget);
     await tester.pump(const Duration(seconds: 40));
     expect(r.server.sent, ['one', 'two', 'three']);
+  });
+
+  testWidgets('"Send a flame" on the iPhone streak island: the chat opens and sends one flame', (tester) async {
+    final s = FakeChats();
+    final app = await pumpVibraApp(tester, server: FakeProfile().call, chats: s.call);
+    await settle(tester);
+    app.container.read(routerProvider).push('/chats/$chatId?send=flame');
+    await settle(tester);
+    expect(s.sent, [liveFlame]);
+    expect(find.byType(ConversationScreen), findsOneWidget);
   });
 
   testWidgets('an answer lost after the server stored it: the retry does not duplicate', (tester) async {

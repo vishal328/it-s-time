@@ -40,7 +40,10 @@ enum LiveActivityBridge {
     if let bytes = args["avatar"] as? FlutterStandardTypedData, let url = VibraShared.file("live-\(kind).png") {
       if (try? bytes.data.write(to: url, options: .atomic)) != nil { avatarFile = url.lastPathComponent }
     }
-    let endsAt = (args["endsAt"] as? NSNumber).map { Date(timeIntervalSince1970: $0.doubleValue / 1000) }
+    func date(_ key: String) -> Date? {
+      (args[key] as? NSNumber).map { Date(timeIntervalSince1970: $0.doubleValue / 1000) }
+    }
+    let endsAt = date("endsAt")
     let state = VibraLiveAttributes.ContentState(
       title: args["title"] as? String ?? "",
       body: args["body"] as? String ?? "",
@@ -48,7 +51,10 @@ enum LiveActivityBridge {
       endsAt: endsAt,
       endsLabel: args["endsLabel"] as? String,
       route: args["route"] as? String,
-      avatarFile: avatarFile)
+      avatarFile: avatarFile,
+      startsAt: date("startsAt"),
+      sendLabel: args["sendLabel"] as? String,
+      openLabel: args["openLabel"] as? String)
     // A match stays for 30 minutes at most; a streak until its countdown ends.
     let stale = endsAt ?? Date().addingTimeInterval(30 * 60)
     let content = ActivityContent(state: state, staleDate: stale)

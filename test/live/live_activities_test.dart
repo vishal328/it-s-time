@@ -88,6 +88,11 @@ void main() {
     expect(a.endsLabel, 'Ends in');
     expect(a.route, '/chats/${uid(102)}');
     expect(a.endsAt!.difference(DateTime.now()).inMinutes, closeTo(120, 2));
+    // The expanded island: the chat its buttons act on, a bar over the last hours, and the buttons' words.
+    expect(a.chatId, uid(102));
+    expect(a.startsAt, a.endsAt!.subtract(liveStreakWindow));
+    expect([a.sendLabel, a.openLabel, a.sentLabel], ['Send a flame', 'Open chat', 'Flame sent. Your streak is safe.']);
+    expect(a.toMap(), containsPair('chatId', uid(102)));
 
     await away(tester, c, false);
     expect(host.ended, [LiveKind.streak]);
@@ -148,6 +153,7 @@ void main() {
     expect(a.short, 'Match');
     expect(a.endsAt, isNull);
     expect(a.route, isNull); // back to the match screen as it was
+    expect(a.sendLabel, isNull); // no buttons on a match
 
     await away(tester, c, false);
     expect(host.ended, [LiveKind.match]);

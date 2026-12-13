@@ -12,6 +12,8 @@ import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.util.Base64
+import org.json.JSONObject
 
 /**
  * AN-01: Live Updates. An ongoing notification that Android 16 promotes to a chip in the status bar
@@ -27,13 +29,53 @@ object LiveUpdates {
     /** AppColors.streakFlame. */
     private const val FLAME = 0xFFF97316.toInt()
     private const val MATCH_TIMEOUT_MS = 30L * 60 * 1000
+    private const val SENT_SHOWN_MS = 6_000L
 
     private fun id(kind: String) = when (kind) {
         "streak" -> 7101
         else -> 7102
     }
 
+    /** The streak card as last shown, so a button press can redraw it while the app isn't running. */
+    private const val PREFS = "live_updates"
+    private const val KEY_STREAK = "streak"
+
     fun show(context: Context, args: Map<String, Any?>) {
+        if (args["kind"] == "streak") remember(context, args)
+        render(context, args, note = null)
+    }
+
+    /**
+     * After "Send a flame" (NotificationActionJob): sent, a short "Flame sent" that goes away on its own
+     * (the streak is safe); otherwise the card again with a note (sends when Vibra opens / open the chat).
+     */
+    fun afterFlame(context: Context, result: String) {
+        val args = recall(context) ?: return
+        if (result != "sent") {
+            val note = context.getString(if (result == "queued") R.string.notification_send_later else R.string.notification_send_failed)
+            return render(context, args, note)
+        }
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(KEY_STREAK).apply()
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(context, CHANNEL)
+        else @Suppress("DEPRECATION") Notification.Builder(context)
+        builder
+            .setSmallIcon(R.drawable.ic_stat_flame)
+            .setColor(FLAME)
+            .setContentTitle(args["title"] as String)
+            .setContentText(args["sentLabel"] as String? ?: "")
+            .setOnlyAlertOnce(true)
+            .setAutoCancel(true)
+            .setShowWhen(false)
+            .setCategory(Notification.CATEGORY_REMINDER)
+            .setVisibility(Notification.VISIBILITY_PUBLIC)
+            .setContentIntent(openApp(context, args["route"] as String?, id("streak")))
+        avatarIcon(args)?.let { builder.setLargeIcon(it) }
+        if (Build.VERSION.SDK_INT >= 26) builder.setTimeoutAfter(SENT_SHOWN_MS)
+        manager.notify(id("streak"), builder.build())
+    }
+
+    private fun render(context: Context, args: Map<String, Any?>, note: String?) {
         if (Build.VERSION.SDK_INT >= 33 &&
             context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) return
@@ -44,7 +86,9 @@ object LiveUpdates {
         val short = args["short"] as String
         val endsAt = (args["endsAt"] as Number?)?.toLong()
         val route = args["route"] as String?
-        val avatar = args["avatar"] as ByteArray?
+        val chatId = args["chatId"] as String?
+        val sendLabel = args["sendLabel"] as String?
+        val openLabel = args["openLabel"] as String?
         val now = System.currentTimeMillis()
         if (endsAt != null && endsAt <= now) return end(context, kind)
 
@@ -61,8 +105,13 @@ object LiveUpdates {
             .setCategory(if (kind == "streak") Notification.CATEGORY_REMINDER else Notification.CATEGORY_SOCIAL)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setContentIntent(openApp(context, route, id(kind)))
-        if (avatar != null) {
-            BitmapFactory.decodeByteArray(avatar, 0, avatar.size)?.let { builder.setLargeIcon(Icon.createWithBitmap(it)) }
+        avatarIcon(args)?.let { builder.setLargeIcon(it) }
+        if (note != null) builder.setSubText(note)
+        // The expanded card's buttons (the island opens into the card on long press or tap): a flame
+        // sent from here keeps the streak without opening the app; or straight into the chat.
+        if (kind == "streak" && chatId != null) {
+            if (sendLabel != null) builder.addAction(Notification.Action.Builder(null, sendLabel, flameIntent(context, chatId)).build())
+            if (openLabel != null) builder.addAction(Notification.Action.Builder(null, openLabel, openApp(context, route, id(kind) + 1)).build())
         }
         if (endsAt != null) {
             builder.setWhen(endsAt).setShowWhen(true).setUsesChronometer(true)
@@ -83,10 +132,50 @@ object LiveUpdates {
         manager.notify(id(kind), builder.build())
     }
 
+    private fun flameIntent(context: Context, chatId: String): PendingIntent {
+        val intent = Intent(context, NotificationActionReceiver::class.java).apply {
+            putExtra("action", NotificationActions.ACTION_FLAME)
+            putExtra("chatId", chatId)
+        }
+        return PendingIntent.getBroadcast(
+            context, "$chatId:flame".hashCode(), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+    }
+
+    private fun avatarIcon(args: Map<String, Any?>): Icon? {
+        val avatar = args["avatar"] as ByteArray? ?: return null
+        return BitmapFactory.decodeByteArray(avatar, 0, avatar.size)?.let { Icon.createWithBitmap(it) }
+    }
+
+    private fun remember(context: Context, args: Map<String, Any?>) {
+        val json = JSONObject()
+        for ((k, v) in args) {
+            when (v) {
+                is ByteArray -> json.put(k, Base64.encodeToString(v, Base64.NO_WRAP))
+                null -> {}
+                else -> json.put(k, v)
+            }
+        }
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_STREAK, json.toString()).apply()
+    }
+
+    private fun recall(context: Context): Map<String, Any?>? {
+        val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_STREAK, null) ?: return null
+        val json = runCatching { JSONObject(raw) }.getOrNull() ?: return null
+        return json.keys().asSequence().associateWith { k ->
+            when (k) {
+                "avatar" -> runCatching { Base64.decode(json.getString(k), Base64.NO_WRAP) }.getOrNull()
+                "endsAt", "startsAt" -> json.getLong(k)
+                else -> json.get(k)
+            }
+        }
+    }
+
     /** Whether the phone's status bar chip shows a running countdown on its own (Google's Android). */
     private fun drawsCountdown() = Build.MANUFACTURER.equals("Google", ignoreCase = true)
 
     fun end(context: Context, kind: String) {
+        if (kind == "streak") context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(KEY_STREAK).apply()
         context.getSystemService(NotificationManager::class.java)?.cancel(id(kind))
     }
 

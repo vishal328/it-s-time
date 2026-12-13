@@ -31,9 +31,12 @@ import io.flutter.plugin.common.MethodChannel
  */
 class NotificationActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        val action = intent.getStringExtra("action") ?: return
+        val pressed = intent.getStringExtra("action") ?: return
         val chatId = intent.getStringExtra("chatId") ?: return
-        val text = if (action == "reply") {
+        // "Send a flame" on the streak's Live Update is a reply of one flame.
+        val flame = pressed == NotificationActions.ACTION_FLAME
+        val action = if (flame) "reply" else pressed
+        val text = if (flame) NotificationActions.FLAME else if (action == "reply") {
             RemoteInput.getResultsFromIntent(intent)?.getCharSequence(NotificationActions.KEY_REPLY)?.toString()?.trim()
         } else null
         if (action == "reply" && text.isNullOrEmpty()) return
@@ -42,6 +45,7 @@ class NotificationActionReceiver : BroadcastReceiver() {
             putString("chatId", chatId)
             putString("messageId", intent.getStringExtra("messageId"))
             putString("text", text)
+            putString("from", if (flame) "live" else "notification")
         }
         NotificationActionJob.schedule(context.applicationContext, extras)
     }
@@ -59,7 +63,10 @@ class NotificationActionJob : JobService() {
         NotificationActions.run(app, job) { result ->
             // Off the main thread: redrawing may read the sender's avatar from disk.
             Thread {
-                runCatching { ConversationNotifications.afterAction(app, chatId, action, text, result) }
+                runCatching {
+                    if (extras.getString("from") == "live") LiveUpdates.afterFlame(app, result)
+                    else ConversationNotifications.afterAction(app, chatId, action, text, result)
+                }
                 jobFinished(params, false)
             }.start()
         }
@@ -90,6 +97,10 @@ object NotificationActions {
 
     /** The ❤️ button (one of the server's config.chat.reactions). */
     const val REACTION = "❤️"
+
+    /** "Send a flame" on the streak's Live Update, and the message it sends. */
+    const val ACTION_FLAME = "flame"
+    const val FLAME = "\uD83D\uDD25"
 
     private const val TAG = "Vibra"
     private const val CHANNEL = "vibra/notification_action"

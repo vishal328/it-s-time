@@ -203,7 +203,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/chats', builder: (_, _) => const OpenHomeSection(HomeSection.chat)),
       GoRoute(
         path: '/chats/:id',
-        builder: (_, state) => NavBarBackdrop(child: ConversationScreen(chatId: state.pathParameters['id']!)),
+        builder: (_, state) => NavBarBackdrop(child: ConversationScreen(
+            chatId: state.pathParameters['id']!,
+            sendFlame: state.uri.queryParameters['send'] == 'flame',
+          ),
+        ),
       ),
       GoRoute(
         path: createPostRoute,

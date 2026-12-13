@@ -55,6 +55,12 @@ enum VibraShared {
       var route: String?
       /// A picture in the App Group folder (the person's avatar).
       var avatarFile: String?
+      /// Where the time-left bar starts (full); it empties until [endsAt].
+      var startsAt: Date?
+      /// The expanded island's buttons (streak): "Send a flame" (opens the chat with ?send=flame, which
+      /// sends one) and "Open chat".
+      var sendLabel: String?
+      var openLabel: String?
     }
 
     /// "streak" or "match".

@@ -33,6 +33,10 @@ import 'avatar_png.dart';
 /// A streak shows live when it breaks within this time (the server's reminder comes in the same hours).
 const liveStreakWindow = Duration(hours: 6);
 
+/// What "Send a flame" sends to the streak's chat (content, not UI).
+// emoji-ok: the message itself
+const liveFlame = '🔥';
+
 enum LiveKind { streak, match }
 
 class LiveActivity {
@@ -45,6 +49,11 @@ class LiveActivity {
     this.endsLabel,
     this.route,
     this.avatar,
+    this.chatId,
+    this.startsAt,
+    this.sendLabel,
+    this.openLabel,
+    this.sentLabel,
   });
 
   final LiveKind kind;
@@ -62,8 +71,19 @@ class LiveActivity {
   final String? route;
   final Uint8List? avatar;
 
+  /// The streak's chat: the expanded island's buttons send a flame to it or open it.
+  final String? chatId;
+
+  /// Where the time-left bar starts (full), emptying until [endsAt].
+  final DateTime? startsAt;
+
+  /// The expanded island's buttons ("Send a flame", "Open chat") and the line after a flame went out.
+  final String? sendLabel;
+  final String? openLabel;
+  final String? sentLabel;
+
   /// What decides whether the phone's copy must change (the avatar follows the person).
-  String get key => '${kind.name}|$title|$body|$short|${endsAt?.millisecondsSinceEpoch}|$route';
+  String get key => '${kind.name}|$title|$body|$short|${endsAt?.millisecondsSinceEpoch}|$route|$chatId|${startsAt?.millisecondsSinceEpoch}|$sendLabel|$openLabel|$sentLabel';
 
   Map<String, Object?> toMap() => {
     'kind': kind.name,
@@ -74,6 +94,11 @@ class LiveActivity {
     'endsLabel': endsLabel,
     'route': route,
     'avatar': avatar,
+    'chatId': chatId,
+    'startsAt': startsAt?.millisecondsSinceEpoch,
+    'sendLabel': sendLabel,
+    'openLabel': openLabel,
+    'sentLabel': sentLabel,
   };
 }
 
@@ -184,6 +209,11 @@ class LiveActivities {
           endsAt: s.endsAt,
           endsLabel: t.t('live.streakEnds'),
           route: '/chats/${chat.id}',
+          chatId: chat.id,
+          startsAt: s.endsAt!.subtract(liveStreakWindow),
+          sendLabel: t.t('live.sendFlame'),
+          openLabel: t.t('live.openChat'),
+          sentLabel: t.t('live.flameSent'),
           avatar: await ref.read(liveAvatarProvider)(AvatarConfig.fromJson(chat.other.avatar.toJson())),
         );
       }

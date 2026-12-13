@@ -15,24 +15,42 @@ struct VibraLiveActivity: Widget {
     } dynamicIsland: { context in
       let s = context.state
       return DynamicIsland {
+        // Expanded (long press on the pill): who and how long, a bar of the time left, and two big buttons.
         DynamicIslandExpandedRegion(.leading) {
-          Avatar(file: s.avatarFile, size: 44).padding(.leading, 4)
+          Avatar(file: s.avatarFile, size: 52).padding(.leading, 4).padding(.top, 2)
         }
         DynamicIslandExpandedRegion(.trailing) {
           if let ends = s.endsAt {
-            Countdown(ends: ends, stale: context.isStale).font(.title3.weight(.bold)).frame(maxWidth: 96)
+            VStack(alignment: .trailing, spacing: 1) {
+              if let label = s.endsLabel {
+                Text(label).font(.caption2.weight(.semibold)).foregroundStyle(.white.opacity(0.55))
+              }
+              Countdown(ends: ends, stale: context.isStale).font(.title3.weight(.heavy)).frame(maxWidth: 96)
+            }
+            .padding(.trailing, 4)
           } else {
-            Pill(text: s.short)
+            Pill(text: s.short).padding(.trailing, 4)
           }
         }
         DynamicIslandExpandedRegion(.center) {
-          HStack(spacing: 5) {
-            if s.endsAt != nil { Flame() }
-            Text(s.title).font(.headline).foregroundStyle(.white).lineLimit(1)
+          VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 5) {
+              if s.endsAt != nil { Flame() }
+              Text(s.title).font(.headline).foregroundStyle(.white).lineLimit(1)
+            }
+            Text(s.body).font(.caption).foregroundStyle(.white.opacity(0.65)).lineLimit(2)
           }
+          .frame(maxWidth: .infinity, alignment: .leading)
         }
         DynamicIslandExpandedRegion(.bottom) {
-          Text(s.body).font(.subheadline).foregroundStyle(.white.opacity(0.75)).lineLimit(2)
+          VStack(spacing: 10) {
+            if let starts = s.startsAt, let ends = s.endsAt, !context.isStale {
+              TimeLeftBar(starts: starts, ends: ends)
+            }
+            Actions(state: s)
+          }
+          .padding(.horizontal, 4)
+          .padding(.top, 6)
         }
       } compactLeading: {
         if s.endsAt != nil {
@@ -60,6 +78,17 @@ private struct LockScreenView: View {
   let stale: Bool
 
   var body: some View {
+    VStack(spacing: 12) {
+      summary
+      if let starts = state.startsAt, let ends = state.endsAt, !stale {
+        TimeLeftBar(starts: starts, ends: ends)
+      }
+      Actions(state: state)
+    }
+    .padding(16)
+  }
+
+  private var summary: some View {
     HStack(spacing: 14) {
       Avatar(file: state.avatarFile, size: 52)
       VStack(alignment: .leading, spacing: 3) {
@@ -81,7 +110,59 @@ private struct LockScreenView: View {
         Pill(text: state.short)
       }
     }
-    .padding(16)
+  }
+}
+
+/// The time left before the streak breaks: a bar in the flame colour that empties on its own.
+private struct TimeLeftBar: View {
+  let starts: Date
+  let ends: Date
+
+  var body: some View {
+    ProgressView(timerInterval: min(starts, ends)...ends, countsDown: true) {
+      EmptyView()
+    } currentValueLabel: {
+      EmptyView()
+    }
+    .progressViewStyle(.linear)
+    .tint(VibraShared.flame)
+    .padding(.horizontal, 14)
+    .padding(.vertical, 12)
+    .background(
+      Capsule().fill(
+        LinearGradient(
+          colors: [Color.white.opacity(0.10), VibraShared.flame.opacity(0.18)],
+          startPoint: .leading, endPoint: .trailing)))
+  }
+}
+
+/// "Send a flame" (opens the chat, which sends one) and "Open chat"; nothing when the app gave no words.
+private struct Actions: View {
+  let state: VibraLiveAttributes.ContentState
+
+  var body: some View {
+    if let route = state.route, let send = state.sendLabel, let open = state.openLabel {
+      HStack(spacing: 10) {
+        Link(destination: VibraShared.link("\(route)?send=flame")) {
+          HStack(spacing: 6) {
+            Flame()
+            Text(send).lineLimit(1)
+          }
+          .font(.subheadline.weight(.semibold))
+          .foregroundStyle(.white)
+          .frame(maxWidth: .infinity, minHeight: 46)
+          .background(Capsule().fill(Color.white.opacity(0.16)))
+        }
+        Link(destination: VibraShared.link(route)) {
+          Text(open)
+            .lineLimit(1)
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity, minHeight: 46)
+            .background(Capsule().fill(VibraShared.gradient))
+        }
+      }
+    }
   }
 }
 
