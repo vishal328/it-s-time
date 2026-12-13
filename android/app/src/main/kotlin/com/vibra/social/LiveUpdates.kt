@@ -73,12 +73,18 @@ object LiveUpdates {
             if (Build.VERSION.SDK_INT >= 26) builder.setTimeoutAfter(MATCH_TIMEOUT_MS)
         }
         if (Build.VERSION.SDK_INT >= 36) {
-            // The chip shows the countdown on its own; a moment without one shows these few characters.
-            if (endsAt == null) builder.setShortCriticalText(short)
+            // The few characters the chip or island shows. Pixel's chip draws the countdown itself (short text
+            // would replace it); the other brands' islands (vivo, Samsung's Now Bar, OPPO/OnePlus Live Alerts)
+            // don't draw a countdown and showed just "Vibra", so they get the streak's day count beside the
+            // flame. A match has no countdown: "Match" everywhere.
+            if (endsAt == null || !drawsCountdown()) builder.setShortCriticalText(short)
             builder.addExtras(Bundle().apply { putBoolean(EXTRA_REQUEST_PROMOTED, true) })
         }
         manager.notify(id(kind), builder.build())
     }
+
+    /** Whether the phone's status bar chip shows a running countdown on its own (Google's Android). */
+    private fun drawsCountdown() = Build.MANUFACTURER.equals("Google", ignoreCase = true)
 
     fun end(context: Context, kind: String) {
         context.getSystemService(NotificationManager::class.java)?.cancel(id(kind))
