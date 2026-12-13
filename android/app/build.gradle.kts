@@ -30,6 +30,9 @@ android {
         versionCode = flutter.versionCode
         versionName = flutter.versionName
         resValue("string", "app_name", "Vibra")
+        // Ads: the AdMob app ID (AndroidManifest's APPLICATION_ID). Google's sample app ID until the real
+        // Android one is set here; ad units come from admin (config ads.units) or Google's test units.
+        manifestPlaceholders["admobAppId"] = "ca-app-pub-3940256099942544~3347511713"
     }
 
     // resValue (the app name) is off by default in AGP 9.
@@ -78,4 +81,15 @@ dependencies {
     // lets the app's code see its classes, so the plugin's version is always the one that runs.
     compileOnly(platform("com.google.firebase:firebase-bom:35.2.0"))
     compileOnly("com.google.firebase:firebase-messaging")
+
+    // Ads: AdMob mediation adapters (each network's SDK plus Google's adapter; versions must match the
+    // google_mobile_ads plugin's play-services-ads 25.5.0). Networks are switched on, off and ordered in
+    // the AdMob dashboard; the app only ever calls AdMob (lib/features/ads).
+    implementation("com.facebook.android:audience-network-sdk:6.22.0")
+    implementation("com.google.ads.mediation:facebook:6.22.0.1")
+    implementation("com.unity3d.ads:unity-ads:4.21.0")
+    implementation("com.google.ads.mediation:unity:4.21.0.0")
+    implementation("com.inmobi.monetization:inmobi-ads-kotlin:11.5.0")
+    implementation("com.google.ads.mediation:inmobi:11.5.0.0")
+    implementation("com.google.ads.mediation:vungle:7.7.9.0")
 }

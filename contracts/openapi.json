@@ -694,6 +694,52 @@
               "reactions"
             ]
           },
+          "ads": {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "units": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "object",
+                  "properties": {
+                    "android": {
+                      "type": "string"
+                    },
+                    "ios": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "android",
+                    "ios"
+                  ]
+                }
+              },
+              "nativeEvery": {
+                "type": "integer"
+              },
+              "interstitialCooldownSeconds": {
+                "type": "integer"
+              },
+              "appOpenCooldownSeconds": {
+                "type": "integer"
+              },
+              "rewardedMatchesPerDay": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "enabled",
+              "units",
+              "nativeEvery",
+              "interstitialCooldownSeconds",
+              "appOpenCooldownSeconds",
+              "rewardedMatchesPerDay"
+            ]
+          },
           "analytics": {
             "type": "object",
             "properties": {
@@ -1295,6 +1341,60 @@
                 "maximum": 500,
                 "default": 30,
                 "description": "People one person can be shown per day (each Skip shows another)."
+              }
+            },
+            "default": {}
+          },
+          "ads": {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean",
+                "default": false,
+                "description": "Ads on (the master switch: off stops every ad at once)"
+              },
+              "units": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "object",
+                  "properties": {
+                    "android": {
+                      "type": "string",
+                      "default": ""
+                    },
+                    "ios": {
+                      "type": "string",
+                      "default": ""
+                    }
+                  }
+                },
+                "default": {}
+              },
+              "nativeEvery": {
+                "type": "integer",
+                "minimum": 3,
+                "maximum": 50,
+                "default": 8,
+                "description": "A native ad after every this many rows in Discover and the feed."
+              },
+              "interstitialCooldownSeconds": {
+                "type": "integer",
+                "minimum": 30,
+                "maximum": 3600,
+                "default": 180
+              },
+              "appOpenCooldownSeconds": {
+                "type": "integer",
+                "minimum": 15,
+                "maximum": 86400,
+                "default": 300
+              },
+              "rewardedMatchesPerDay": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 20,
+                "default": 3,
+                "description": "Extra Vibe/Tag Matches a day from watching a rewarded ad."
               }
             },
             "default": {}
@@ -11141,6 +11241,38 @@
         },
         "required": [
           "items"
+        ]
+      },
+      "AdRewardBody": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "match"
+            ]
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "AdReward": {
+        "type": "object",
+        "properties": {
+          "granted": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "remainingToday": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "granted",
+          "remainingToday"
         ]
       },
       "SegmentRules": {
@@ -27417,6 +27549,61 @@
           },
           "404": {
             "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/ad-rewards": {
+      "post": {
+        "tags": [
+          "ads"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "operationId": "claimAdReward",
+        "summary": "A rewarded ad was watched to the end: one extra Vibe/Tag Match today. 409 REWARD_LIMIT or ADS_OFF.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdRewardBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Granted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdReward"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict with the current state (e.g. EMAIL_TAKEN, LAST_SUPER_ADMIN)",
             "content": {
               "application/json": {
                 "schema": {

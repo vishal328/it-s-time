@@ -7,6 +7,12 @@ const Map<String, String> stringsEn = {
   'common.remove': 'Remove',
   'common.back': 'Back',
 
+  // Ads.
+  'ads.label': 'Ad',
+  'ads.rewardMatch': 'Watch an ad for one more match',
+  'ads.rewardNone': 'No ad right now. Try again in a minute.',
+  'ads.rewardLimit': "That's all the bonus matches for today.",
+
   // Launch: maintenance and force update.
   'maintenance.title': 'Back soon',
   'maintenance.body': "Vibra is getting an update. We'll be back in a few minutes.",

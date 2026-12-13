@@ -4,6 +4,11 @@
 // tags in common, View profile) with Skip and Chat now. Nobody: the match-none empty state with Try
 // again and Change filters. Vibe Match and Tag Match ask the server (POST /match/vibe or /tags) with
 // your Discover filters; Chat now starts a chat under the C-01 rules.
+import 'dart:async';
+
+import '../../core/ui/vibra_toast.dart';
+import '../ads/ad_placement.dart';
+import '../ads/ads_controller.dart';
 import '../../core/ui/vibe_icon.dart';
 
 import 'dart:math';
@@ -68,6 +73,12 @@ class _MatchScreenState extends ConsumerState<MatchScreen> with TickerProviderSt
   void initState() {
     super.initState();
     _search();
+    // Ads: ready before they are needed (closing a result; the bonus match at the limit).
+    Future.microtask(() {
+      final ads = ref.read(adsControllerProvider.notifier);
+      unawaited(ads.preload(AdPlacement.interstitialMatchClose));
+      unawaited(ads.preload(AdPlacement.rewardExtraMatch));
+    });
   }
 
   @override
@@ -122,7 +133,32 @@ class _MatchScreenState extends ConsumerState<MatchScreen> with TickerProviderSt
     _live.show(person);
   }
 
-  void _close() => context.canPop() ? context.pop() : context.go('/');
+  /// Leaving Match: an interstitial at this natural break (cooldown and readiness permitting; never
+  /// waits for one), then back.
+  Future<void> _close() async {
+    await ref.read(adsControllerProvider.notifier).showInterstitial(AdPlacement.interstitialMatchClose);
+    if (!mounted) return;
+    context.canPop() ? context.pop() : context.go('/');
+  }
+
+  /// Watch a rewarded ad for one more match: the server grants it, then the search runs again.
+  Future<void> _rewardedMatch() async {
+    final ads = ref.read(adsControllerProvider.notifier);
+    final none = context.t('ads.rewardNone');
+    final limit = context.t('ads.rewardLimit');
+    final earned = await ads.showRewarded(AdPlacement.rewardExtraMatch);
+    if (!mounted) return;
+    if (!earned) {
+      VibraToast.show(context, none);
+      return;
+    }
+    try {
+      await ref.read(apiProvider).ads.claimAdReward(body: const AdRewardBody(kind: AdRewardBodyKind.match));
+      if (mounted) await _search();
+    } on DioException catch (e) {
+      if (mounted) VibraToast.show(context, ApiException.from(e).code == 'REWARD_LIMIT' ? limit : none);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -503,6 +539,17 @@ class _MatchScreenState extends ConsumerState<MatchScreen> with TickerProviderSt
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 36),
           child: Column(
             children: [
+              // Ads: today's matches are used up: a rewarded ad gives one more (the server grants it).
+              if (_phase == _Phase.limit && ref.watch(adsControllerProvider.select((a) => a.on)))
+                SizedBox(
+                  width: 280,
+                  child: VibraButton(
+                    key: const Key('match-reward'),
+                    label: context.t('ads.rewardMatch'),
+                    variant: VibraButtonVariant.gradient,
+                    onPressed: _rewardedMatch,
+                  ),
+                ),
               if (_phase != _Phase.limit)
                 SizedBox(
                   width: 280,

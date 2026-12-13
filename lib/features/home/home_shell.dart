@@ -3,6 +3,9 @@
 // Explore (E-04) and Chat (C-03) show while their feature flags are on; Chat's badge counts unread
 // chats plus requests. The Profile tab shows your avatar and the
 // new-visitor count (E-07). Both tabs stay alive, so switching back keeps the scroll position.
+import 'dart:async';
+import '../../core/realtime/realtime_manager.dart';
+import '../ads/ads_controller.dart';
 import '../../core/auth/session.dart';
 
 import 'package:flutter/material.dart';
@@ -93,6 +96,14 @@ class HomeShell extends ConsumerWidget {
     ref.watch(analyticsRunnerProvider);
     // Fresh data on return to the front and on socket reconnect (live_sync.dart).
     ref.watch(liveSyncRunnerProvider);
+    // Ads: consent and AdMob start once ads are on (admin's switch); an app-open ad on return.
+    // (start() runs once; later calls return at once.)
+    if (ref.watch(adsControllerProvider.select((s) => s.enabled))) {
+      Future.microtask(() => ref.read(adsControllerProvider.notifier).start());
+    }
+    ref.listen(appForegroundProvider, (was, now) {
+      if (was == false && now) unawaited(ref.read(adsControllerProvider.notifier).onResume());
+    });
     // AN-01: the streak countdown and the match on the lock screen and status bar while away.
     if (chatOn) ref.watch(liveActivitiesProvider);
     // AN-02: today's picks and the chats on the home screen.

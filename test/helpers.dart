@@ -80,6 +80,8 @@ Map<String, Object?> publicConfig({
   Map<String, bool> features = const {'discover': true, 'explore': true},
   Map<String, bool> login = const {'google': true, 'apple': true, 'email': false},
   List<String> discoverGenders = const ['man', 'woman', 'trans-woman', 'trans-man', 'non-binary'],
+  bool ads = false,
+  int nativeEvery = 8,
 }) => {
   'version': version,
   'features': features,
@@ -114,6 +116,15 @@ Map<String, Object?> publicConfig({
     'unsendHours': 48,
   },
   'posts': {'maxImages': 4, 'maxLength': 1000, 'maxHashtags': 10},
+  // Ads off by default in tests (ads_test.dart turns them on).
+  'ads': {
+    'enabled': ads,
+    'units': <String, Object?>{},
+    'nativeEvery': nativeEvery,
+    'interstitialCooldownSeconds': 180,
+    'appOpenCooldownSeconds': 300,
+    'rewardedMatchesPerDay': 3,
+  },
   'analytics': {
     'clientEvents': ['app.open', 'screen.view', 'push.opened', 'banner.seen', 'banner.tapped'],
   },

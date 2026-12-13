@@ -4,6 +4,9 @@
 // "🎯 N tags in common"), the empty state with Clear filter, the "Add tags" hint, and the vibe button.
 // The list pages as it scrolls and refreshes on pull. "👋 Hi" starts or opens the chat (C-04); the bell
 // comes with notifications.
+import '../../ads/ad_placement.dart';
+import '../../ads/ad_widgets.dart';
+import '../../ads/ads_controller.dart';
 import '../../../core/ui/vibra_text_tabs.dart';
 import '../../../core/ui/vibe_icon.dart';
 
@@ -57,6 +60,8 @@ class DiscoverScreen extends ConsumerWidget {
     final c = context.colors;
     ref.listen(filterSheetRequestProvider, (_, _) => showDiscoverFilterSheet(context, ref));
     final filters = ref.watch(discoverFiltersProvider).value ?? DiscoverFilters.initial;
+    final adsOn = ref.watch(adsControllerProvider.select((a) => a.on));
+    final adEvery = ref.watch(configProvider.select((v) => v.value?.config.ads?.nativeEvery ?? 8));
     final async = ref.watch(discoverProvider);
     final activeNow = ref.watch(discoverActiveNowLiveProvider);
     // Only what this screen shows of your profile: a profile refresh with nothing new here does not
@@ -139,6 +144,14 @@ class DiscoverScreen extends ConsumerWidget {
                               children: [
                                 if (i > 0) Divider(height: 1, thickness: 1, color: c.rowDivider),
                                 _PersonRow(person: p, nearby: filters.nearby),
+                                // Ads: a small native row every ads.nativeEvery people.
+                                if (adsOn && (i + 1) % adEvery == 0 && i + 1 < s.items.length) ...[
+                                  Divider(height: 1, thickness: 1, color: c.rowDivider),
+                                  Padding(
+                                    padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                                    child: AdNative(AdPlacement.nativeDiscover, small: true, key: ValueKey('ad-row-$i')),
+                                  ),
+                                ],
                               ],
                             ),
                           ),

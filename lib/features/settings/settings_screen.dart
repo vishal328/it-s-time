@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../ads/ad_placement.dart';
+import '../ads/ad_widgets.dart';
 import '../../core/auth/session.dart';
 import '../../core/ui/vibra_button.dart';
 import '../../core/ui/vibra_sheet.dart';
@@ -97,6 +99,8 @@ class SettingsScreen extends ConsumerWidget {
       style: VibraType.label.copyWith(color: c.subtle, fontWeight: FontWeight.w600),
     );
     return Scaffold(
+      // Ads: a banner under the screen (collapses when ads are off).
+      bottomNavigationBar: const SafeArea(top: false, child: AdBanner(AdPlacement.bannerSettings)),
       backgroundColor: c.bg,
       body: SafeArea(
         child: Column(

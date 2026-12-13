@@ -3,6 +3,10 @@
 // S09. Each tab opens from Drift at once, refreshes when shown and on pull, and loads the next page
 // near the end. Challenges running now (E-06) are pinned above the composer: the first pinned one as a
 // banner, all of them as #chips; each opens its hashtag. The bell comes with E-10.
+import '../../../core/providers.dart';
+import '../../ads/ad_placement.dart';
+import '../../ads/ad_widgets.dart';
+import '../../ads/ads_controller.dart';
 import '../../../core/auth/session.dart';
 
 import 'package:flutter/material.dart';
@@ -60,6 +64,8 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final adsOn = ref.watch(adsControllerProvider.select((a) => a.on));
+    final adEvery = ref.watch(configProvider.select((v) => v.value?.config.ads?.nativeEvery ?? 8));
     final tab = ref.watch(exploreTabProvider);
     final source = FeedSource(tab);
     final async = ref.watch(postListProvider(source));
@@ -98,11 +104,18 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
       empty = const EmptyState('feed-none', key: Key('feed-empty'));
     } else {
       posts = [
-        for (final (i, p) in s.items.indexed)
+        for (final (i, p) in s.items.indexed) ...[
           Entrance(
             index: i,
             child: PostCard(key: ValueKey('card-${p.id}'), post: p),
           ),
+          // Ads: a native card every ads.nativeEvery posts.
+          if (adsOn && (i + 1) % adEvery == 0 && i + 1 < s.items.length)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+              child: AdNative(AdPlacement.nativeFeed, key: ValueKey('ad-feed-$i')),
+            ),
+        ],
         if (s.loadingMore)
           const Padding(
             padding: EdgeInsets.all(16),

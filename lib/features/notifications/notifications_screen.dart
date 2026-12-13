@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../ads/ad_placement.dart';
+import '../ads/ad_widgets.dart';
 import '../../core/ui/vibra_text_tabs.dart';
 import '../../core/analytics/analytics.dart';
 import '../../core/api/generated/vibra_api.dart';
@@ -72,6 +74,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> with 
     final fresh = s?.items.where((n) => !n.read).toList() ?? const [];
     final old = s?.items.where((n) => n.read).toList() ?? const [];
     return Scaffold(
+      // Ads: a banner under the screen (collapses when ads are off).
+      bottomNavigationBar: const SafeArea(top: false, child: AdBanner(AdPlacement.bannerNotifications)),
       backgroundColor: c.bg,
       body: SafeArea(
         child: Column(

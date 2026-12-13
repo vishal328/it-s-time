@@ -141,5 +141,36 @@
 			</array>
 		</dict>
 	</array>
+	<!-- Ads: the AdMob app ID (iOS), and the ad networks' attribution IDs (Google, Meta, Unity, InMobi,
+	     Liftoff); extend with Google's full SKAdNetwork list before release. -->
+	<key>GADApplicationIdentifier</key>
+	<string>ca-app-pub-4001133323215050~3564323877</string>
+	<key>SKAdNetworkItems</key>
+	<array>
+		<dict>
+			<key>SKAdNetworkIdentifier</key>
+			<string>cstr6suwn9.skadnetwork</string>
+		</dict>
+		<dict>
+			<key>SKAdNetworkIdentifier</key>
+			<string>v9wttpbfk9.skadnetwork</string>
+		</dict>
+		<dict>
+			<key>SKAdNetworkIdentifier</key>
+			<string>n38lu8286q.skadnetwork</string>
+		</dict>
+		<dict>
+			<key>SKAdNetworkIdentifier</key>
+			<string>4dzt52r2t5.skadnetwork</string>
+		</dict>
+		<dict>
+			<key>SKAdNetworkIdentifier</key>
+			<string>wzmmz9fp6w.skadnetwork</string>
+		</dict>
+		<dict>
+			<key>SKAdNetworkIdentifier</key>
+			<string>gta9lk7p23.skadnetwork</string>
+		</dict>
+	</array>
 </dict>
 </plist>
