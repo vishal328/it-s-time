@@ -67,7 +67,89 @@ object ConversationNotifications {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         prefs.edit().putString(dataKey(chatId), JSONObject(data as Map<*, *>).toString()).apply()
         remember(context, chatId, data["text"] ?: data["body"] ?: "", mine = false)
-        render(context, chatId, alert = true)
+        // An active conversation (the server's "live": you wrote in this chat in the last minutes) goes
+        // in the phone's pill (an Android 16 Live Update); anything else is a normal notification.
+        if (data["live"] == "1" && Build.VERSION.SDK_INT >= 36) {
+            val before = liveChat(context)
+            if (before != null && before != chatId) render(context, before, alert = false) // the old one back to a notification
+            context.getSystemService(NotificationManager::class.java)?.cancel(tag(chatId), 0)
+            prefs.edit().putString(KEY_LIVE, chatId).apply()
+            renderLive(context, chatId, alert = true)
+        } else {
+            render(context, chatId, alert = true)
+        }
+    }
+
+    private const val KEY_LIVE = "live_chat"
+    private const val LIVE_ID = 7103
+    /** The pill goes after this long without a new message. */
+    private const val LIVE_MS = 10L * 60 * 1000
+
+    /** The chat in the pill now, if any. */
+    private fun liveChat(context: Context): String? =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_LIVE, null)
+
+    /**
+     * The chat in the pill: the person's face and name, their last messages (and your replies), and
+     * Reply / heart / Mark as read. Not MessagingStyle: Android 16 only promotes big text, progress and
+     * call notifications to the pill. The short text beside the pill's icon is their first name.
+     */
+    private fun renderLive(context: Context, chatId: String, alert: Boolean, note: String? = null) {
+        if (Build.VERSION.SDK_INT < 36) return render(context, chatId, alert, note)
+        if (context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val saved = runCatching { JSONObject(prefs.getString(dataKey(chatId), null) ?: return) }.getOrNull() ?: return
+        val data = saved.keys().asSequence().associateWith { saved.optString(it) }
+        val name = data["senderName"] ?: data["title"] ?: return
+        val route = data["route"] ?: "/chats/$chatId"
+        val you = context.getString(R.string.notification_you)
+        val history = history(context, chatId).takeLast(4)
+        val last = history.lastOrNull()
+        val lines = history.joinToString("\n") { "${if (it.mine) you else name}: ${it.text}" }
+        val builder = Notification.Builder(context, "messages")
+            .setSmallIcon(R.drawable.ic_stat_vibra)
+            .setColor(context.getColor(R.color.vibra_notification))
+            .setCategory(Notification.CATEGORY_MESSAGE)
+            .setContentTitle(name)
+            .setContentText(last?.let { if (it.mine) "$you: ${it.text}" else it.text } ?: "")
+            .setStyle(Notification.BigTextStyle().bigText(lines))
+            .setOngoing(true)
+            .setOnlyAlertOnce(!alert)
+            .setShowWhen(true)
+            .setWhen(last?.at ?: System.currentTimeMillis())
+            .setTimeoutAfter(LIVE_MS)
+            .setVisibility(Notification.VISIBILITY_PRIVATE)
+            .setContentIntent(LiveUpdates.openIntent(context, route, chatId.hashCode()))
+            .setShortCriticalText(name.substringBefore(' ').take(12))
+            .addExtras(android.os.Bundle().apply { putBoolean("android.requestPromotedOngoing", true) })
+        // The person's face, round, as the pill's icon (where the phone draws it in colour) and the card's.
+        data["senderAvatar"]?.let { avatar(context, it) }?.let { round(it) }?.let {
+            val face = Icon.createWithBitmap(it)
+            builder.setLargeIcon(face).setSmallIcon(face)
+        }
+        if (note != null) builder.setSubText(note)
+        actions(context, chatId, data).forEach { builder.addAction(it) }
+        manager.notify(LIVE_ID, builder.build())
+    }
+
+    /** [bitmap] cut to a circle (avatars come square). */
+    private fun round(bitmap: Bitmap): Bitmap {
+        val size = minOf(bitmap.width, bitmap.height)
+        val out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(out)
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        canvas.drawCircle(size / 2f, size / 2f, size / 2f, paint)
+        paint.xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SRC_IN)
+        canvas.drawBitmap(bitmap, ((size - bitmap.width) / 2f), ((size - bitmap.height) / 2f), paint)
+        return out
+    }
+
+    /** Takes the chat out of the pill. */
+    private fun endLive(context: Context, chatId: String) {
+        if (liveChat(context) != chatId) return
+        context.getSystemService(NotificationManager::class.java)?.cancel(LIVE_ID)
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(KEY_LIVE).apply()
     }
 
     /**
@@ -75,17 +157,20 @@ object ConversationNotifications {
      * failed); ❤️ and Mark as read are done with the chat, so its notification goes.
      */
     fun afterAction(context: Context, chatId: String, action: String, text: String?, result: String) {
+        val draw = { alert: Boolean, note: String? ->
+            if (liveChat(context) == chatId) renderLive(context, chatId, alert, note) else render(context, chatId, alert, note)
+        }
         when {
             action != "reply" -> if (result == "done") clear(context, chatId)
             result == "sent" -> {
                 remember(context, chatId, text ?: "", mine = true)
-                render(context, chatId, alert = false)
+                draw(false, null)
             }
             result == "queued" -> {
                 remember(context, chatId, text ?: "", mine = true)
-                render(context, chatId, alert = false, note = context.getString(R.string.notification_send_later))
+                draw(false, context.getString(R.string.notification_send_later))
             }
-            else -> render(context, chatId, alert = false, note = context.getString(R.string.notification_send_failed))
+            else -> draw(false, context.getString(R.string.notification_send_failed))
         }
     }
 
@@ -146,6 +231,7 @@ object ConversationNotifications {
 
     /** The chat was read in the app: its notification and the messages kept for it go. */
     fun clear(context: Context, chatId: String) {
+        endLive(context, chatId)
         context.getSystemService(NotificationManager::class.java)?.cancel(tag(chatId), 0)
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(chatId).remove(dataKey(chatId)).apply()
     }
@@ -228,13 +314,17 @@ object ConversationNotifications {
         runCatching { manager.pushDynamicShortcut(info) }
     }
 
+    private fun debuggable(context: Context) =
+        (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
+
     /** The sender's avatar PNG (GET /avatar.png), kept on disk: the same options draw the same face. */
     private fun avatar(context: Context, url: String): Bitmap? {
         val dir = File(context.cacheDir, "avatars").apply { mkdirs() }
         val name = MessageDigest.getInstance("SHA-1").digest(url.toByteArray()).joinToString("") { "%02x".format(it) }
         val file = File(dir, "$name.png")
         if (!file.exists()) {
-            if (!url.startsWith("https://")) return null
+            // HTTPS only; debug builds may also use the local API (adb reverse to localhost).
+            if (!url.startsWith("https://") && !(debuggable(context) && url.startsWith("http://localhost:"))) return null
             val connection = (URL(url).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 4000
                 readTimeout = 4000
