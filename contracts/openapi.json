@@ -908,6 +908,16 @@
                 "default": true,
                 "description": "E-09 SOULMATE journey in chats"
               },
+              "notificationActions": {
+                "type": "boolean",
+                "default": true,
+                "description": "Reply, ❤️ and Mark as read on message notifications"
+              },
+              "liveChat": {
+                "type": "boolean",
+                "default": true,
+                "description": "Android: a message in a chat you wrote in during the last 10 minutes shows in the phone's pill (Live Update)"
+              },
               "verification": {
                 "type": "boolean",
                 "default": true,
@@ -1949,7 +1959,7 @@
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 50,
-                "default": 1
+                "default": 20
               },
               "requestExpiryDays": {
                 "type": "integer",
