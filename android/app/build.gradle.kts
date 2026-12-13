@@ -4,6 +4,7 @@ plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+    id("com.google.firebase.crashlytics")
 }
 
 // Release signing: android/key.properties (never committed) points at the upload keystore.
@@ -51,6 +52,12 @@ android {
         release {
             // Without android/key.properties (local builds, CI debug), fall back to the debug key.
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+            // Firebase is set up from Env.app (no google-services.json), so the build has no Google App
+            // ID to upload R8 mapping files with. The app's code is Dart: its traces come from the
+            // Flutter plugin, not from mapping files.
+            configure<com.google.firebase.crashlytics.buildtools.gradle.CrashlyticsExtension> {
+                mappingFileUploadEnabled = false
+            }
         }
     }
 }

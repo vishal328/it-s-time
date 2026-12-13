@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../firebase/telemetry.dart';
 import '../ui/nav_bar_backdrop.dart';
 import '../ui/liquid_glass.dart';
 import '../l10n/l10n.dart';
@@ -152,7 +153,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   final isDev = ref.watch(envProvider).isDev;
   final pending = PendingLink();
 
-  return GoRouter(
+  final router = GoRouter(
     initialLocation: Routes.launch,
     refreshListenable: Listenable.merge([launch, session]),
     redirect: (_, state) => redirectFor(launch: launch.value, session: session.value, location: state.matchedLocation, pending: pending),
@@ -402,4 +403,18 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
     ],
   );
+  // Analytics screen views, by route pattern (/chats/:id).
+  void track() => Telemetry.screen(screenOf(router.routerDelegate.currentConfiguration));
+
+  router.routerDelegate.addListener(track);
+  ref.onDispose(() => router.routerDelegate.removeListener(track));
+  return router;
 });
+
+/// The route pattern of the screen on top: a pushed route (context.push) sits on top of the base one.
+@visibleForTesting
+String screenOf(RouteMatchList matches) {
+  if (matches.isEmpty) return '';
+  final top = matches.last;
+  return top is ImperativeRouteMatch ? screenOf(top.matches) : matches.fullPath;
+}

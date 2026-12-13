@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app's public Firebase IDs, the same as Env.app.firebase in lib/core/env.dart (change both together).
+     Native Google Analytics reads them from here at start (normally generated from google-services.json,
+     which the app doesn't use). Public client IDs, not secrets. -->
+<resources>
+    <string name="google_app_id" translatable="false">1:562132849570:android:23b49f08460384cf5798fb</string>
+    <string name="gcm_defaultSenderId" translatable="false">562132849570</string>
+    <string name="google_api_key" translatable="false">AIzaSyCChh7yPmqhjb-vxvqwll4w_Iv8F-l0l_Y</string>
+    <string name="project_id" translatable="false">vibra-412b3</string>
+    <string name="google_storage_bucket" translatable="false">vibra-412b3.firebasestorage.app</string>
+</resources>

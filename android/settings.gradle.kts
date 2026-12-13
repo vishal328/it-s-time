@@ -21,6 +21,8 @@ plugins {
     id("dev.flutter.flutter-plugin-loader") version "1.0.0"
     id("com.android.application") version "9.1.0" apply false
     id("org.jetbrains.kotlin.android") version "2.4.0" apply false
+    // Crashlytics: stamps each build with the ID its crash reports are matched to.
+    id("com.google.firebase.crashlytics") version "3.0.8" apply false
 }
 
 include(":app")

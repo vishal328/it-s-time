@@ -34,8 +34,11 @@ dependencies:
   drift: 2.35.4
   drift_flutter: 0.3.1
   # Google and Apple sign-in go through Firebase Authentication; the server checks the Firebase ID token.
+  # Crash reports and analytics in the Firebase console (Crashlytics, Google Analytics).
+  firebase_analytics: 13.1.0
   firebase_auth: 7.1.0
   firebase_core: 5.2.0
+  firebase_crashlytics: 6.1.0
   firebase_messaging: 17.1.0
   flutter:
     sdk: flutter

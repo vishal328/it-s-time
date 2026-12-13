@@ -3,6 +3,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vibra_app/core/firebase/telemetry.dart';
 import 'package:vibra_app/core/router/router.dart';
 import 'package:vibra_app/core/ui/scroll_fab.dart';
 
@@ -34,6 +35,8 @@ void main() {
     await tapKey(tester, 'user-tab-posts');
     await tester.scrollUntilVisible(find.byKey(const Key('user-posts-empty')), 300, scrollable: find.byType(Scrollable).first);
     expect(find.text('No posts yet'), findsOneWidget);
+    // Analytics gets the route pattern, never the person's ID.
+    expect(Telemetry.current, '/users/:id');
   });
 
   testWidgets('more than 8 tags start folded on your profile; See more opens them', (tester) async {

@@ -8,6 +8,7 @@ import 'package:sentry_flutter/sentry_flutter.dart';
 
 import 'app.dart';
 import 'core/env.dart';
+import 'core/firebase/telemetry.dart';
 import 'core/providers.dart';
 import 'core/sound/vibra_sound.dart';
 import 'notification_action_main.dart';
@@ -22,6 +23,9 @@ Future<void> main() async {
   // they don't compete with opening it (a sound played before then waits for them).
   WidgetsBinding.instance.addPostFrameCallback((_) => Timer(const Duration(seconds: 2), () => unawaited(VibraSound.init())));
   const env = Env.app;
+  // Crashlytics and Analytics (release builds): handlers now, Firebase once the first frame is up.
+  Telemetry.installErrorHandlers();
+  WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(Telemetry.start(env.firebase)));
   void run() => runApp(ProviderScope(overrides: [envProvider.overrideWithValue(env)], child: const VibraApp()));
 
   if (env.sentryDsn.isEmpty) return run();
