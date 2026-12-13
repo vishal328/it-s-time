@@ -32,7 +32,10 @@ enum LiveActivityBridge {
 
   @available(iOS 16.2, *)
   private static func show(kind: String, args: [String: Any]) async {
-    guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
+    guard ActivityAuthorizationInfo().areActivitiesEnabled else {
+      NSLog("vibra/live: Live Activities are turned off for Vibra (Settings > Vibra)")
+      return
+    }
     var avatarFile: String?
     if let bytes = args["avatar"] as? FlutterStandardTypedData, let url = VibraShared.file("live-\(kind).png") {
       if (try? bytes.data.write(to: url, options: .atomic)) != nil { avatarFile = url.lastPathComponent }
@@ -52,7 +55,12 @@ enum LiveActivityBridge {
     if let activity = current(kind) {
       await activity.update(content)
     } else {
-      _ = try? Activity.request(attributes: VibraLiveAttributes(kind: kind), content: content, pushType: nil)
+      // Only allowed while the app is on screen (live_activities.dart starts it then); say why if refused.
+      do {
+        _ = try Activity.request(attributes: VibraLiveAttributes(kind: kind), content: content, pushType: nil)
+      } catch {
+        NSLog("vibra/live: Live Activity '\(kind)' was not started: \(error)")
+      }
     }
   }
 

@@ -41,13 +41,14 @@ void main() {
     view.resetDevicePixelRatio();
   });
 
-  Future<(FakeHost, ProviderContainer)> open(WidgetTester tester, {FakeChats? chats, FakeMatch? match}) async {
+  Future<(FakeHost, ProviderContainer)> open(WidgetTester tester, {FakeChats? chats, FakeMatch? match, bool iPhone = false}) async {
     final host = FakeHost();
     final profile = FakeProfile();
     final app = await pumpVibraApp(
       tester,
       server: (o) => match != null && o.path.contains('/match/') ? match.call(o) : profile.call(o),
       chats: (chats ?? FakeChats(chats: [])).call,
+      platform: iPhone ? TargetPlatform.iOS : TargetPlatform.android,
       overrides: [liveActivityHostProvider.overrideWithValue(host), liveAvatarProvider.overrideWithValue((_) async => null)],
     );
     await settle(tester);
@@ -90,6 +91,18 @@ void main() {
 
     await away(tester, c, false);
     expect(host.ended, [LiveKind.streak]);
+  });
+
+  testWidgets('iPhone: the Live Activity starts while the app is on screen (iOS refuses it from the background) and stays', (tester) async {
+    final chats = FakeChats(
+      chats: [chatItem(2, name: 'Omar', streak: _streak(4))],
+    );
+    final (host, c) = await open(tester, chats: chats, iPhone: true);
+    expect(host.shown.map((a) => a.title), ['4-day streak with Omar']);
+    await away(tester, c, true);
+    await away(tester, c, false);
+    expect(host.shown, hasLength(1)); // not started again
+    expect(host.ended, isEmpty);
   });
 
   testWidgets('no live streak when it is safe, far from its end, or the chat is muted', (tester) async {

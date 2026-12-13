@@ -8,8 +8,11 @@
 // - streak: a chat streak that breaks within [liveStreakWindow] (you have not written today), with a
 //   countdown to the end of the chat's day; tapping opens the chat;
 // - match: Vibe or Tag Match still open on a person you matched with; tapping comes back to them.
-// They start when the app goes to the background and end when it comes back (the app shows the same
-// thing then), when the moment is over, or at the countdown's end (the phone removes it).
+// On Android they start when the app goes to the background and end when it comes back (the app shows
+// the same thing then). iOS only lets an app START a Live Activity while it is on screen (a request from
+// the background is refused), so on iPhone they start as soon as the moment exists and keep going in the
+// background; the Dynamic Island hides it while Vibra itself is open. Both end when the moment is over,
+// or at the countdown's end (the phone removes it).
 import '../../core/auth/session.dart';
 
 import 'dart:async';
@@ -21,6 +24,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/api/generated/vibra_api.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/l10n/language.dart';
+import '../../core/providers.dart';
 import '../../core/realtime/realtime_manager.dart';
 import '../avatar/vibra_avatar.dart';
 import '../chats/data/chats_controller.dart';
@@ -129,13 +133,15 @@ class LiveActivities {
   }
 
   void start() {
+    // Read now: a provider may not be read while this one is being disposed (sign-out ends what shows).
+    final host = ref.read(liveActivityHostProvider);
     ref
       ..listen(appForegroundProvider, (_, _) => sync())
       ..listen(chatListProvider, (_, _) => sync())
       ..listen(liveMatchProvider, (_, _) => sync())
       ..onDispose(() {
         for (final k in _shown.keys.toList()) {
-          unawaited(ref.read(liveActivityHostProvider).end(k));
+          unawaited(host.end(k));
         }
       });
     sync();
@@ -163,7 +169,8 @@ class LiveActivities {
   Future<void> sync() async {
     final run = ++_run;
     final want = <LiveKind, LiveActivity>{};
-    if (!ref.read(appForegroundProvider)) {
+    final iPhone = ref.read(platformProvider) == TargetPlatform.iOS;
+    if (iPhone || !ref.read(appForegroundProvider)) {
       final t = _l10n;
       final chat = dueStreak();
       if (chat != null) {
