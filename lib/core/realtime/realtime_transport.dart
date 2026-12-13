@@ -54,7 +54,9 @@ class _SocketIoConnection implements RealtimeConnection {
         url,
         io.OptionBuilder()
             .setTransports(['websocket'])
-            .setAuth({'token': token})
+            // acks: this app confirms each message.new (message.received), so the server pushes a
+            // message nobody confirmed instead of trusting a connection the phone already lost.
+            .setAuth({'token': token, 'acks': true})
             // The manager reconnects (with a fresh token and its own backoff).
             .disableReconnection()
             .disableAutoConnect()

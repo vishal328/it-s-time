@@ -154,6 +154,13 @@ class RealtimeManager extends Notifier<RealtimeStatus> {
     for (final name in chatEventNames) {
       c.on(name, (data) {
         if (gen != _gen || data is! Map) return;
+        // Got it: the server marks it delivered and does not push it (see transport's acks).
+        if (name == 'message.new' &&
+            data['senderId'] != ref.read(sessionProvider).user?.id &&
+            data['chatId'] is String &&
+            data['id'] != null) {
+          c.emit('message.received', {'chatId': data['chatId'], 'messageId': '${data['id']}'});
+        }
         ref.read(realtimeEventsProvider).add(RealtimeEvent(name, data.cast<String, Object?>()));
       });
     }

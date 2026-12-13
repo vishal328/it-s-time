@@ -42,6 +42,18 @@ void main() {
     expect(app.container.read(realtimeProvider), RealtimeStatus.online);
   });
 
+  testWidgets('confirms each message from someone else (message.received), never its own', (tester) async {
+    final app = await pumpVibraApp(tester, server: server());
+    final socket = app.realtime.current!;
+    const chat = '00000000-0000-4000-8000-000000000101';
+    socket.push('message.new', {'id': '7', 'chatId': chat, 'senderId': omarId, 'kind': 'text', 'text': 'hi'});
+    socket.push('message.new', {'id': '8', 'chatId': chat, 'senderId': testUser.id, 'kind': 'text', 'text': 'me'});
+    await settle(tester);
+    expect(socket.emitted.where((e) => e.$1 == 'message.received').map((e) => e.$2).toList(), [
+      {'chatId': chat, 'messageId': '7'},
+    ]);
+  });
+
   testWidgets('no connection while signed out', (tester) async {
     final app = await pumpVibraApp(tester, server: server(), signedInAs: null);
     expect(app.realtime.opened, isEmpty);
