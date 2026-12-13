@@ -1,0 +1,65 @@
+import 'package:its_time/common/widgets/main_shell.dart';
+import 'package:its_time/modules/alarms/alarm_edit_screen.dart';
+import 'package:its_time/modules/alarms/alarm_list_screen.dart';
+import 'package:its_time/modules/alarms/alarm_ring_screen.dart';
+import 'package:its_time/modules/alarms/alarm_sound_screen.dart';
+import 'package:its_time/modules/alarms/device_music_screen.dart';
+import 'package:its_time/modules/avatar_setup/avatar_setup_screen.dart';
+import 'package:its_time/modules/compass/compass_screen.dart';
+import 'package:its_time/modules/goals/goal_edit_screen.dart';
+import 'package:its_time/modules/goals/goals_list_screen.dart';
+import 'package:its_time/modules/language_settings/language_screen.dart';
+import 'package:its_time/modules/language_setup/language_setup_screen.dart';
+import 'package:its_time/modules/location_alarms/location_arrived_screen.dart';
+import 'package:its_time/modules/location_alarms/location_confirm_screen.dart';
+import 'package:its_time/modules/location_alarms/location_details_screen.dart';
+import 'package:its_time/modules/location_alarms/location_list_screen.dart';
+import 'package:its_time/modules/location_alarms/location_search_screen.dart';
+import 'package:its_time/modules/location_alarms/location_tracking_screen.dart';
+import 'package:its_time/modules/name_setup/name_setup_screen.dart';
+import 'package:its_time/modules/notes/note_editor_screen.dart';
+import 'package:its_time/modules/notes/notes_list_screen.dart';
+import 'package:its_time/modules/onboarding/onboarding_screen.dart';
+import 'package:its_time/modules/permissions_setup/permissions_setup_screen.dart';
+import 'package:its_time/modules/planner/task_edit_screen.dart';
+import 'package:its_time/modules/reminders/reminder_edit_screen.dart';
+import 'package:its_time/modules/reminders/reminder_list_screen.dart';
+import 'package:its_time/modules/settings/edit_profile_screen.dart';
+import 'package:its_time/modules/settings/settings_screen.dart';
+import 'package:its_time/modules/splash_screen/splash_screen_view.dart';
+import 'package:its_time/modules/stopwatch/stopwatch_screen.dart';
+import 'package:its_time/services/telemetry/screen_tracking.dart';
+
+/// Analytics names of every screen. Add new screens here.
+void registerScreenNames() => ScreenNames.register({
+  AlarmEditScreen: 'alarm_edit',
+  AlarmListScreen: 'alarm_list',
+  AlarmRingScreen: 'alarm_ring',
+  AlarmSoundScreen: 'alarm_sound',
+  AvatarSetupScreen: 'avatar_setup',
+  CompassScreen: 'compass',
+  DeviceMusicScreen: 'device_music',
+  EditProfileScreen: 'edit_profile',
+  GoalEditScreen: 'goal_edit',
+  GoalsListScreen: 'goals_list',
+  LanguageScreen: 'language',
+  LanguageSetupScreen: 'language_setup',
+  LocationArrivedScreen: 'location_arrived',
+  LocationConfirmScreen: 'location_confirm',
+  LocationDetailsScreen: 'location_details',
+  LocationListScreen: 'location_list',
+  LocationSearchScreen: 'location_search',
+  LocationTrackingScreen: 'location_tracking',
+  MainShell: ScreenNames.shell,
+  NameSetupScreen: 'name_setup',
+  NoteEditorScreen: 'note_editor',
+  NotesListScreen: 'notes_list',
+  OnboardingScreen: 'onboarding',
+  PermissionsSetupScreen: 'permissions_setup',
+  ReminderEditScreen: 'reminder_edit',
+  ReminderListScreen: 'reminder_list',
+  SettingsScreen: 'settings',
+  SplashScreenView: 'splash_screen',
+  StopwatchScreen: 'stopwatch',
+  TaskEditScreen: 'task_edit',
+});

@@ -1,0 +1,43 @@
+[
+  {
+    "place_id": 1,
+    "lat": "21.1985",
+    "lon": "72.7941",
+    "category": "place",
+    "type": "neighbourhood",
+    "name": "Adajan Patiya Circle",
+    "display_name": "Adajan Patiya Circle, Hazira Road, Adajan, Surat, Gujarat, 395009, India",
+    "address": {"road": "Hazira Road", "suburb": "Adajan", "city": "Surat", "state": "Gujarat", "postcode": "395009", "country": "India"}
+  },
+  {
+    "place_id": 2,
+    "lat": "21.1959",
+    "lon": "72.7933",
+    "category": "highway",
+    "type": "bus_stop",
+    "name": "Adajan Patiya bus stop",
+    "display_name": "Adajan Patiya bus stop, Adajan Patiya, Adajan, Surat, Gujarat, 395009, India",
+    "address": {"suburb": "Adajan", "city": "Surat", "country": "India"}
+  },
+  {
+    "place_id": 3,
+    "lat": "21.2049",
+    "lon": "72.8411",
+    "category": "railway",
+    "type": "station",
+    "name": "Surat",
+    "display_name": "Surat, Station Road, Surat, Gujarat, India",
+    "address": {"city": "Surat", "country": "India"}
+  },
+  {
+    "place_id": 4,
+    "lat": "21.20",
+    "lon": "72.80",
+    "category": "amenity",
+    "type": "bus_station",
+    "name": "",
+    "display_name": "Adajan Patiya BRTS, Rander Road, Surat, India",
+    "address": {"country": "India"}
+  },
+  {"place_id": 5, "display_name": "No position"}
+]

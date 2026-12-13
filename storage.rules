@@ -1,0 +1,20 @@
+rules_version = '2';
+
+// users/{deviceId}/avatar.jpg: the profile picture (image, under 1 MB; the
+// app sends 512 px JPEGs). No accounts: the path holds the phone's own ID.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /users/{id}/avatar.jpg {
+      allow read: if id.matches('^[0-9a-f]{32}$')
+        || (request.auth != null && request.auth.token.admin == true);
+      allow create, update: if id.matches('^[0-9a-f]{32}$')
+        && request.resource.size < 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+      allow delete: if id.matches('^[0-9a-f]{32}$');
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,13 +1,18 @@
 class AppAssets {
-  static const icon = "assets/icons";
-  static const images = "assets/images";
+  /// Logo mark only, without the wordmark (brand splash).
+  static const splashMark = "assets/icons/splash_mark.svg";
 
-  /// ------------------ Icons -------------- ///
-  static const backIcon = "$icon/ic_back_arrow.svg";
-  static const nextIcon = "$icon/ic_next_arrow.svg";
-  static const downloadIcon = "$icon/ic_download.svg";
-  static const editIcon = "$icon/ic_edit.svg";
-  static const profileIcon = "$icon/ic_profile.svg";
-  static const settingIcon = "$icon/ic_setting.svg";
-  static const shareIcon = "$icon/ic_share.svg";
+  /// Design line icons (24 viewBox, stroke 2). Use with `AppIcon('name')`.
+  static const uiIcons = "assets/icons/ui";
+  static String uiIcon(String name) => "$uiIcons/$name.svg";
+
+  static const onboardingDir = "assets/onboarding";
+  static const onboardingIllustrations = [
+    "$onboardingDir/onboarding_1.png",
+    "$onboardingDir/onboarding_2.png",
+    "$onboardingDir/onboarding_3.png",
+  ];
+
+  static const avatarsDir = "assets/avatars";
+  static String avatar(String id) => "$avatarsDir/$id.png";
 }

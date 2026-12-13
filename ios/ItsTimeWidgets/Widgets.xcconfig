@@ -1,0 +1,2 @@
+// Build name and number from Flutter, without the Pods settings.
+#include "../Flutter/Generated.xcconfig"

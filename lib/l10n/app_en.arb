@@ -1,0 +1,1110 @@
+{
+  "@@locale": "en",
+  "appName": "It's Time",
+  "tagline": "Alarms that know where you are",
+  "chooseLanguageTitle": "Choose your language",
+  "chooseLanguageBody": "We picked your phone's language. You can change it any time from the menu.",
+  "searchLanguages": "Search languages",
+  "continueLabel": "Continue",
+  "onb1Title": "Wake up right on time",
+  "onb1Body": "Set alarms in seconds, choose repeat days, and snooze with one tap.",
+  "onb2Title": "Never miss your stop",
+  "onb2Body": "Choose a place on the map. We'll ring when you get close, so you can relax on the way.",
+  "onb3Title": "Remember what matters",
+  "onb3Body": "Reminders, notes, a compass and a stopwatch. Everything for your day in one place.",
+  "letsStart": "Let's start",
+  "stepOf": "{current} of {total}",
+  "@stepOf": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "skip": "Skip",
+  "back": "Back",
+  "stepLabel": "STEP {n} OF {total}",
+  "@stepLabel": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "nameTitle": "What should we call you?",
+  "nameBody": "We use it to greet you on Home. You can change it any time.",
+  "yourName": "Your name",
+  "nameCounter": "{count}/24",
+  "@nameCounter": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "namePrivacy": "Stays on your phone. No account, phone number or email needed.",
+  "previewOnHome": "Preview on Home",
+  "avatarTitle": "Pick your wake-up buddy",
+  "avatarBody": "Choose a buddy or add your own photo. You can change it any time.",
+  "photo": "Photo",
+  "addPhoto": "Add a photo",
+  "photoPrivacy": "Your photo stays on this phone.",
+  "takePhoto": "Take a photo",
+  "takePhotoSub": "Use the camera",
+  "chooseGallery": "Choose from gallery",
+  "chooseGallerySub": "Pick a photo you already have",
+  "removePicture": "Remove picture",
+  "removePictureSub": "Go back to your initial",
+  "cancel": "Cancel",
+  "buddyOwl": "Owl",
+  "buddyRooster": "Rooster",
+  "buddyCat": "Cat",
+  "buddyDog": "Dog",
+  "buddyFox": "Fox",
+  "buddyPanda": "Panda",
+  "buddyBunny": "Bunny",
+  "buddyPenguin": "Penguin",
+  "buddyLion": "Lion",
+  "buddyFrog": "Frog",
+  "buddyKoala": "Koala",
+  "permTitle": "Two quick permissions",
+  "permBody": "So your alarms can ring and wake the screen. You can change these any time in Settings.",
+  "permNotifTitle": "Notifications",
+  "permNotifBody": "Needed for alarms and reminders to ring and show on the lock screen.",
+  "allow": "Allow",
+  "permLocTitle": "Location",
+  "permLocBody": "Only used for location alarms, and only while one is turned on.",
+  "allowWhileInUse": "Allow while in use",
+  "doLater": "I'll do this later",
+  "allowed": "Allowed",
+  "photoPermissionDenied": "Permission is off. Turn it on in Settings to add a photo.",
+  "openSettings": "Open settings",
+  "goodMorning": "Good morning",
+  "goodAfternoon": "Good afternoon",
+  "goodEvening": "Good evening",
+  "greetingWithName": "{greeting}, {name}",
+  "@greetingWithName": {
+    "placeholders": {
+      "greeting": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "stepsDone": "{done} of {total}",
+  "@stepsDone": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "gsLocationSub": "Ring when you reach your stop",
+  "tools": "Tools",
+  "compass": "Compass",
+  "stopwatch": "Stopwatch",
+  "menu": "Menu",
+  "home": "Home",
+  "alarms": "Alarms",
+  "reminders": "Reminders",
+  "notes": "Notes",
+  "addAlarm": "Add alarm",
+  "comingSoon": "Coming soon",
+  "drawerSettings": "Settings",
+  "language": "Language",
+  "appLanguage": "App language",
+  "phoneLanguage": "Phone language: {language}",
+  "@phoneLanguage": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "noLanguagesFound": "No languages found",
+  "save": "Save",
+  "langNameEn": "English",
+  "langNameEs": "Spanish",
+  "langNamePt": "Portuguese",
+  "langNameFr": "French",
+  "langNameHi": "Hindi",
+  "langNameGu": "Gujarati",
+  "langNameJa": "Japanese",
+  "langNameDe": "German",
+  "langNameRu": "Russian",
+  "nextAlarm": "Next alarm",
+  "snooze": "Snooze",
+  "stop": "Stop",
+  "ringsIn": "Rings in {h} h {m} min",
+  "@ringsIn": {
+    "placeholders": {
+      "h": {
+        "type": "int"
+      },
+      "m": {
+        "type": "int"
+      }
+    }
+  },
+  "snoozeFor": "Snooze {minutes} min",
+  "@snoozeFor": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "defaultAlarmLabel": "Wake up",
+  "timeAm": "AM",
+  "timePm": "PM",
+  "clock24Suffix": "",
+  "today": "Today",
+  "tomorrow": "Tomorrow",
+  "yesterday": "Yesterday",
+  "notesCount": "{count, plural, =1{1 note} other{{count} notes}}",
+  "@notesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "killWarningTitle": "It's Time was closed",
+  "killWarningBody": "Open the app again so your alarms ring on time.",
+  "alarmNotifBody": "Tap to stop or snooze",
+  "reminderNotifTitle": "Reminder",
+  "markDone": "Mark done",
+  "planYourDay": "Plan your day",
+  "locationAlarms": "Location alarms",
+  "goals": "Goals",
+  "editProfile": "Edit profile",
+  "editProfileFor": "Edit profile, {name}",
+  "@editProfileFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "closeMenu": "Close menu",
+  "newNote": "New note",
+  "searchNotes": "Search notes",
+  "filterAll": "All",
+  "pinned": "Pinned",
+  "noNotesYet": "No notes yet",
+  "noNotesBody": "Jot down lists, ideas and plans.",
+  "noNotesMatch": "No notes match \"{query}\"",
+  "@noNotesMatch": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "noPinnedNotes": "No pinned notes. Long-press a note to pin it.",
+  "note": "Note",
+  "pin": "Pin",
+  "unpin": "Unpin",
+  "deleteNote": "Delete note",
+  "noteDeleted": "Note deleted",
+  "undo": "Undo",
+  "titleHint": "Title",
+  "startTyping": "Start typing",
+  "editedToday": "Edited today, {time}",
+  "@editedToday": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "editedYesterday": "Edited yesterday, {time}",
+  "@editedYesterday": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "editedOn": "Edited {date}, {time}",
+  "@editedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "savedAutomatically": "Saved automatically",
+  "saving": "Saving…",
+  "colorBlue": "Blue",
+  "colorPlain": "Plain",
+  "delete": "Delete",
+  "dirN": "North",
+  "dirNE": "North-east",
+  "dirE": "East",
+  "dirSE": "South-east",
+  "dirS": "South",
+  "dirSW": "South-west",
+  "dirW": "West",
+  "dirNW": "North-west",
+  "compassDialLabel": "Compass dial pointing {direction}, {degrees} degrees",
+  "@compassDialLabel": {
+    "placeholders": {
+      "direction": {
+        "type": "String"
+      },
+      "degrees": {
+        "type": "int"
+      }
+    }
+  },
+  "location": "Location",
+  "accuracy": "Accuracy",
+  "accuracyHigh": "High",
+  "accuracyMedium": "Medium",
+  "accuracyLow": "Low",
+  "allowLocation": "Allow location",
+  "compassTip": "Hold your phone flat. Move it in a figure-eight to calibrate.",
+  "noCompassTitle": "No compass on this phone",
+  "noCompassBody": "This phone doesn't have the sensor the compass needs.",
+  "readyWhenYouAre": "Ready when you are",
+  "lapCurrent": "Lap {n} · {time}",
+  "@lapCurrent": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "lapN": "Lap {n}",
+  "@lapN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "lap": "Lap",
+  "start": "Start",
+  "pause": "Pause",
+  "resume": "Resume",
+  "reset": "Reset",
+  "fastest": "Fastest",
+  "slowest": "Slowest",
+  "stopwatchTip": "Tap Lap while it runs to record each lap. It keeps counting even if you leave or close the app.",
+  "stopwatchAtZero": "Stopwatch at zero",
+  "stopwatchRunningLabel": "Stopwatch running, {time}",
+  "@stopwatchRunningLabel": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "stopwatchPausedLabel": "Stopwatch paused, {time}",
+  "@stopwatchPausedLabel": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "hoursCount": "{count, plural, =1{1 hour} other{{count} hours}}",
+  "@hoursCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "minutesCount": "{count, plural, =1{1 minute} other{{count} minutes}}",
+  "@minutesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "secondsCount": "{count, plural, =1{1 second} other{{count} seconds}}",
+  "@secondsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "quickAdd": "Quick add",
+  "whatToAdd": "What do you want to add?",
+  "close": "Close",
+  "alarm": "Alarm",
+  "alarmSub": "Ring at a set time",
+  "reminder": "Reminder",
+  "reminderSub": "A nudge at the right time",
+  "locationAlarm": "Location alarm",
+  "locationAlarmSub": "Ring when you arrive",
+  "noteSub": "Jot something down",
+  "planner": "Planner",
+  "upcomingCount": "{count} upcoming",
+  "@upcomingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tabUpcoming": "Upcoming",
+  "tabDone": "Done",
+  "overdue": "Overdue",
+  "later": "Later",
+  "dayTime": "{day}, {time}",
+  "@dayTime": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "repeatDaily": "Daily",
+  "repeatWeekly": "Weekly",
+  "repeatOnce": "Once",
+  "repeat": "Repeat",
+  "noReminders": "No reminders yet",
+  "noRemindersBody": "Add one and we'll remind you on time.",
+  "noDoneReminders": "Nothing done yet",
+  "addReminder": "Add reminder",
+  "markedDone": "Marked done",
+  "markNotDone": "Mark not done",
+  "reminderDeleted": "Reminder deleted",
+  "newReminder": "New reminder",
+  "editReminder": "Edit reminder",
+  "reminderWhat": "What should we remind you about?",
+  "details": "Details",
+  "optional": "Optional",
+  "when": "When",
+  "pickDate": "Pick date",
+  "date": "Date",
+  "time": "Time",
+  "saveReminder": "Save reminder",
+  "deleteReminder": "Delete reminder",
+  "timePassed": "This time has passed. Pick a later time.",
+  "plannerSubtitle": "{weekday} · {done} of {total} done",
+  "@plannerSubtitle": {
+    "placeholders": {
+      "weekday": {
+        "type": "String"
+      },
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "timeRange": "{start} to {end}",
+  "@timeRange": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "stepsProgress": "{done} of {total} steps",
+  "@stepsProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "unscheduledCount": "Unscheduled · {count}",
+  "@unscheduledCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tagHigh": "High",
+  "tagGoal": "Goal",
+  "newTask": "New task",
+  "editTask": "Edit task",
+  "addTask": "Add task",
+  "taskField": "Task",
+  "day": "Day",
+  "starts": "Starts",
+  "noTime": "No time",
+  "setTime": "Set a time",
+  "durationMin": "{minutes} min",
+  "@durationMin": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "durationH": "{hours} h",
+  "@durationH": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "durationHMin": "{hours} h {minutes} min",
+  "@durationHMin": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "custom": "Custom",
+  "duration": "Duration",
+  "priority": "Priority",
+  "priorityLow": "Low",
+  "priorityMedium": "Medium",
+  "priorityHigh": "High",
+  "steps": "Steps",
+  "addStep": "Add a step",
+  "partOfGoal": "Part of a goal",
+  "none": "None",
+  "remindMe": "Remind me",
+  "remindAtStart": "At start",
+  "remindBefore": "{duration} before",
+  "@remindBefore": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "addToPlanner": "Add to planner",
+  "saveChanges": "Save changes",
+  "deleteTask": "Delete task",
+  "taskDeleted": "Task deleted",
+  "taskStartsAt": "Starts at {time}",
+  "@taskStartsAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "nothingPlanned": "Nothing planned for this day",
+  "activeCount": "{count} active",
+  "@activeCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "addGoal": "Add goal",
+  "thisWeek": "This week",
+  "doneOfPlanned": "{done} of {planned}",
+  "@doneOfPlanned": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "planned": {
+        "type": "int"
+      }
+    }
+  },
+  "checkInsDone": "check-ins done",
+  "noGoals": "No goals yet",
+  "noGoalsBody": "Pick one small thing to do every day.",
+  "streakDays": "{count}-day streak",
+  "@streakDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "moreThisWeek": "{count} more to hit this week",
+  "@moreThisWeek": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "weekTargetMet": "Done for this week",
+  "everyDayLinked": "Every day · linked to your {alarm} alarm",
+  "@everyDayLinked": {
+    "placeholders": {
+      "alarm": {
+        "type": "String"
+      }
+    }
+  },
+  "everyDayLinkedAny": "Every day · linked to an alarm",
+  "todayCountOf": "Today · {value} of {target} {unit}",
+  "@todayCountOf": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      },
+      "target": {
+        "type": "int"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "daysDaily": "Daily",
+  "daysWeekdays": "Weekdays",
+  "daysPerWeek": "{count} days a week",
+  "@daysPerWeek": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reminderAt": "reminder at {time}",
+  "@reminderAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "weeklyDone": "{target} days a week · {done} done",
+  "@weeklyDone": {
+    "placeholders": {
+      "target": {
+        "type": "int"
+      },
+      "done": {
+        "type": "int"
+      }
+    }
+  },
+  "addOne": "1 {unit}",
+  "@addOne": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "newGoal": "New goal",
+  "editGoal": "Edit goal",
+  "whatsYourGoal": "What's your goal?",
+  "goalType": "Type",
+  "dailyHabit": "Daily habit",
+  "weeklyTarget": "Weekly target",
+  "oneTime": "One time",
+  "whichDays": "Which days",
+  "timesAWeek": "Times a week",
+  "goalIcon": "Icon",
+  "off": "Off",
+  "trackStreak": "Track my streak",
+  "goalReminderInfo": "A daily reminder is added to Reminders for you.",
+  "saveGoal": "Save goal",
+  "deleteGoal": "Delete goal",
+  "goalDeleted": "Goal deleted",
+  "countIt": "Count it · {target} {unit}",
+  "@countIt": {
+    "placeholders": {
+      "target": {
+        "type": "int"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "onDate": "On {date}",
+  "@onDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "completed": "Completed",
+  "decrease": "Decrease",
+  "increase": "Increase",
+  "onOffCount": "{on} on · {off} off",
+  "@onOffCount": {
+    "placeholders": {
+      "on": {
+        "type": "int"
+      },
+      "off": {
+        "type": "int"
+      }
+    }
+  },
+  "addLocationAlarm": "Add location alarm",
+  "watchingLocation": "Watching your location",
+  "yourPlaces": "Your places",
+  "distanceAway": "{distance} away",
+  "@distanceAway": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "rangToday": "Rang today, {time}",
+  "@rangToday": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "locationTip": "Pick a spot on the map, like your bus stop. It rings once when you arrive, then turns itself off.",
+  "locationAlarmDeleted": "Location alarm deleted",
+  "useMyLocation": "Use my location",
+  "saveLocationAlarm": "Save location alarm",
+  "pinnedPlace": "Pinned place",
+  "alwaysLocationTitle": "Ring with the app closed",
+  "notNow": "Not now",
+  "locationDenied": "Location is off for Its Time. Turn it on in Settings to use location alarms.",
+  "locationAlarmAt": "Location alarm · {time}",
+  "@locationAlarmAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "locationAlarmOnNotif": "A location alarm is on",
+  "metres": "{value} m",
+  "@metres": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "kilometres": "{value} km",
+  "@kilometres": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutMinutes": "about {n} min",
+  "@aboutMinutes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "ringsWhenAway": "Rings when you are {radius} away. You can relax.",
+  "@ringsWhenAway": {
+    "placeholders": {
+      "radius": {
+        "type": "String"
+      }
+    }
+  },
+  "ringsAtRadius": "Rings at {radius}",
+  "@ringsAtRadius": {
+    "placeholders": {
+      "radius": {
+        "type": "String"
+      }
+    }
+  },
+  "liveOn": "On",
+  "openMap": "Open map",
+  "stopTracking": "Stop tracking",
+  "stopwatchRunning": "Stopwatch running",
+  "stopwatchPaused": "Stopwatch paused",
+  "turnOffToday": "Turn off for today",
+  "everyDay": "Every day",
+  "nextAlarmIn": "Next alarm in",
+  "noAlarmsOn": "No alarms on",
+  "todayOnly": "Today only",
+  "alarmSwipeTip": "Tip: swipe an alarm left to delete it",
+  "alarmDeleted": "Alarm deleted",
+  "alarmSetFor": "Alarm set for {time}, in {left}",
+  "@alarmSetFor": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "left": {
+        "type": "String"
+      }
+    }
+  },
+  "newAlarm": "New alarm",
+  "editAlarm": "Edit alarm",
+  "ringsInText": "Rings in {left}",
+  "@ringsInText": {
+    "placeholders": {
+      "left": {
+        "type": "String"
+      }
+    }
+  },
+  "fieldLabel": "Label",
+  "sound": "Sound",
+  "vibrate": "Vibrate",
+  "previewAlarm": "Preview alarm",
+  "defaultSound": "Default sound",
+  "alarmSound": "Alarm sound",
+  "doneAction": "Done",
+  "yourMusicSelected": "YOUR MUSIC · SELECTED",
+  "builtInToneSelected": "BUILT-IN TONE · SELECTED",
+  "fromYourPhone": "From your phone · {length}",
+  "@fromYourPhone": {
+    "placeholders": {
+      "length": {
+        "type": "String"
+      }
+    }
+  },
+  "fromYourPhonePlain": "From your phone",
+  "startFromBestPart": "Start from the best part",
+  "volume": "Volume",
+  "yourMusic": "Your music",
+  "chooseFromMusic": "Choose from your music",
+  "musicFormats": "MP3, M4A, WAV or any song on your phone",
+  "songStartsAt": "{length} · Starts at {start}",
+  "@songStartsAt": {
+    "placeholders": {
+      "length": {
+        "type": "String"
+      },
+      "start": {
+        "type": "String"
+      }
+    }
+  },
+  "songRecentlyUsed": "{length} · Recently used",
+  "@songRecentlyUsed": {
+    "placeholders": {
+      "length": {
+        "type": "String"
+      }
+    }
+  },
+  "recentlyUsed": "Recently used",
+  "builtInTones": "Built-in tones",
+  "toneMorningBreeze": "Morning breeze",
+  "toneSoftBells": "Soft bells",
+  "toneClassicBeep": "Classic beep",
+  "toneCalm": "Calm",
+  "toneGentle": "Gentle",
+  "toneLoud": "Loud",
+  "getLouderSlowly": "Get louder slowly",
+  "play": "Play",
+  "songNotAdded": "Couldn't add that song",
+  "chooseSong": "Choose a song",
+  "searchSongs": "Search songs",
+  "noSongsOnPhone": "No songs on this phone",
+  "noMatchingSongs": "No matching songs",
+  "musicAccessTitle": "Allow access to your music",
+  "musicAccessBody": "Pick any song on your phone to wake up to. It stays on this phone.",
+  "browseFiles": "Browse files instead",
+  "unknownArtist": "Unknown artist",
+  "startPointAt": "Start point, {time}",
+  "@startPointAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "tapToChangeProfile": "Tap to change name or picture",
+  "settingsProfile": "Profile",
+  "settingsNotifications": "Notifications",
+  "settingsAppearance": "Appearance",
+  "settingsMore": "More",
+  "settingName": "Name",
+  "profilePicture": "Profile picture",
+  "notificationsSub": "Reminders, goals and tips",
+  "reminderAlerts": "Reminder alerts",
+  "goalNudges": "Goal nudges",
+  "theme": "Theme",
+  "themeLight": "Light",
+  "themeDark": "Dark",
+  "themeAuto": "Auto",
+  "helpAndFeedback": "Help and feedback",
+  "rateApp": "Rate It's Time",
+  "privacyPolicy": "Privacy policy",
+  "appVersion": "It's Time · Version {version}",
+  "@appVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "notifPausedNote": "Reminders and goal nudges are paused. Alarms still ring, because they are set by you.",
+  "notifOffInPhone": "Notifications are off in your phone settings",
+  "yourPicture": "Your picture",
+  "changePicture": "Change picture",
+  "discardChangesTitle": "Discard changes?",
+  "discard": "Discard",
+  "keepEditing": "Keep editing",
+  "nextAlarmWithLabel": "Next alarm · {label}",
+  "@nextAlarmWithLabel": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "noAlarmSet": "No alarm set",
+  "ringsWithin": "Rings within {radius}",
+  "@ringsWithin": {
+    "placeholders": {
+      "radius": {
+        "type": "String"
+      }
+    }
+  },
+  "addAPlace": "Add a place",
+  "streak": "Streak",
+  "streakDayCount": "{count, plural, =1{1 day} other{{count} days}}",
+  "@streakDayCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "remindersLeft": "{count} left",
+  "@remindersLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noRemindersShort": "No reminders",
+  "tapToAddOne": "Tap to add one",
+  "weatherUnavailable": "Weather unavailable",
+  "weatherClear": "Clear",
+  "weatherPartlyCloudy": "Partly cloudy",
+  "weatherCloudy": "Cloudy",
+  "weatherFog": "Foggy",
+  "weatherDrizzle": "Drizzle",
+  "weatherRain": "Rain",
+  "weatherSnow": "Snow",
+  "weatherStorm": "Thunderstorm",
+  "weatherWindy": "Windy",
+  "weatherLine": "{condition} · {speed} km/h",
+  "@weatherLine": {
+    "placeholders": {
+      "condition": {
+        "type": "String"
+      },
+      "speed": {
+        "type": "int"
+      }
+    }
+  },
+  "live": "Live",
+  "onTheWayTo": "On the way to",
+  "ringsAtRelax": "Rings at {radius}. You can relax.",
+  "@ringsAtRelax": {
+    "placeholders": {
+      "radius": {
+        "type": "String"
+      }
+    }
+  },
+  "placeWork": "Work",
+  "placeBusStop": "Bus stop",
+  "placeStation": "Station",
+  "placeOther": "Other",
+  "trackingNow": "Tracking now",
+  "everyWeekday": "Every weekday",
+  "reminderNote": "Reminder: {note}",
+  "@reminderNote": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "rangOnDay": "Rang {day}, {time}",
+  "@rangOnDay": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "onArrivalWithin": "On arrival · within {radius}",
+  "@onArrivalWithin": {
+    "placeholders": {
+      "radius": {
+        "type": "String"
+      }
+    }
+  },
+  "whenLeaveWithin": "When I leave · within {radius}",
+  "@whenLeaveWithin": {
+    "placeholders": {
+      "radius": {
+        "type": "String"
+      }
+    }
+  },
+  "onArrivalWeekdays": "On arrival · Mon to Fri",
+  "whenLeaveWeekdays": "When I leave · Mon to Fri",
+  "stepFindPlace": "Find the place",
+  "stepConfirmAddress": "Confirm the address",
+  "stepAlarmDetails": "Alarm details",
+  "whereShouldItRing": "Where should it ring?",
+  "searchPlaceOrAddress": "Search a place or address",
+  "currentLocation": "Current location",
+  "useWhereIAm": "Use where I am",
+  "pickOnMap": "Pick on map",
+  "dropAPin": "Drop a pin yourself",
+  "recentPlaces": "Recent",
+  "dragMapTip": "Drag the map to move the pin",
+  "findingAddress": "Finding the address…",
+  "change": "Change",
+  "confirmPlace": "Confirm place",
+  "placeName": "Name",
+  "ringMe": "Ring me",
+  "whenIArrive": "When I arrive",
+  "whenILeave": "When I leave",
+  "withinLabel": "Within",
+  "everyTime": "Every time",
+  "addANote": "Add a note",
+  "editLocationAlarm": "Edit location alarm",
+  "deleteLocationAlarmTitle": "Delete this location alarm?",
+  "deleteLocationAlarmBody": "It stops watching this place.",
+  "locationAlarmSaved": "Location alarm saved",
+  "mapType": "Map type",
+  "mapStandard": "Standard",
+  "mapStandardSub": "Streets and places",
+  "mapSatellite": "Satellite",
+  "mapSatelliteSub": "Real photos from above",
+  "mapTerrain": "Terrain",
+  "mapTerrainSub": "Hills and height lines",
+  "mapTransit": "Transit",
+  "mapTransitSub": "Bus and train lines",
+  "mapTypeChange": "Map type: {type}. Change",
+  "@mapTypeChange": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "onTheMap": "On the map",
+  "showMyPlaces": "Show my places",
+  "showMyPlacesSub": "All your location alarms on the map",
+  "showRingCircles": "Show ring circles",
+  "showRingCirclesSub": "The distance where each one rings",
+  "followMe": "Follow me",
+  "followMeSub": "Keep the map centred on you",
+  "trackingLabel": "Tracking",
+  "ringsHere": "Rings here · {radius}",
+  "@ringsHere": {
+    "placeholders": {
+      "radius": {
+        "type": "String"
+      }
+    }
+  },
+  "toGo": "to go",
+  "aboutLabel": "about",
+  "arriveLabel": "arrive",
+  "minutesShort": "{n} min",
+  "@minutesShort": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "batterySaverOn": "Battery saver on. We check more often as you get close.",
+  "ringNow": "Ring now",
+  "almostThere": "You're almost there!",
+  "youveLeft": "You've left!",
+  "getReadyToGetOff": "{distance} away · get ready to get off",
+  "@getReadyToGetOff": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "dontForgetAnything": "Don't forget anything",
+  "remindAtRadius": "Remind at {radius}",
+  "@remindAtRadius": {
+    "placeholders": {
+      "radius": {
+        "type": "String"
+      }
+    }
+  },
+  "imHereStopAlarm": "I'm here, stop alarm",
+  "noPlacesFoundHint": "No places found. Try a nearby landmark.",
+  "cantSearchNow": "Can't search right now. Check your connection.",
+  "retry": "Retry",
+  "clearSearch": "Clear",
+  "needsLocationAccess": "Needs location access",
+  "backgroundLocationBody": "To ring when you arrive, It's Time needs your location in the background. We never store or share where you go.",
+  "resultsCount": "{count, plural, =1{1 result} other{{count} results}}",
+  "@resultsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "couldNotSave": "Couldn't save. Please try again.",
+  "settingsBackupSupport": "Backup & support",
+  "cloudBackup": "Cloud backup",
+  "cloudBackupSub": "Alarms, reminders and notes kept safe online",
+  "supportId": "Support ID",
+  "supportIdCopied": "Support ID copied. Share it when you contact us.",
+  "cloudBackupOffTitle": "Turn off cloud backup?",
+  "cloudBackupOffBody": "Your online copy will be deleted. Everything stays on this phone.",
+  "turnOff": "Turn off",
+  "cloudBackupOffFailed": "Couldn't turn off backup. Check your connection and try again."
+}

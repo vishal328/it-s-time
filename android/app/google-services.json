@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "222190470454",
+    "project_id": "itstime-a5a7a",
+    "storage_bucket": "itstime-a5a7a.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:222190470454:android:e547400e81b85d49369f97",
+        "android_client_info": {
+          "package_name": "com.its.time"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCwDXtsXQml64ZZi4w0UHgP7eXj6cbbu-k"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

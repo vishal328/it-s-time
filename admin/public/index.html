@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>It's Time · Support</title>
+<style>
+  :root {
+    --bg: #f5f6fa; --surface: #fff; --surface2: #eef0f6; --text: #14161f;
+    --muted: #5d6275; --faint: #9aa0b4; --line: #e3e6ef; --primary: #4f5bd5;
+    --danger: #c62f3c; --danger-tint: #fdecee; --warn: #9a6400; --warn-tint: #fff4dc;
+    --ok: #1d7a4b; --ok-tint: #e5f5ec; --radius: 14px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1117; --surface: #181b24; --surface2: #222632; --text: #eef0f6;
+      --muted: #a6abbe; --faint: #6c7186; --line: #2a2e3b; --primary: #8b94ff;
+      --danger: #ff7a85; --danger-tint: #3a1d22; --warn: #ffc65c; --warn-tint: #3a2e14;
+      --ok: #6fd6a0; --ok-tint: #173226;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text); }
+  header { display: flex; align-items: center; gap: 12px; padding: 14px 24px;
+    background: var(--surface); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 2; }
+  header h1 { font-size: 17px; margin: 0; flex: 1; }
+  header .who { color: var(--muted); font-size: 13px; }
+  main { max-width: 1200px; margin: 0 auto; padding: 20px 24px 60px; }
+  button, .btn { font: inherit; border: 1px solid var(--line); background: var(--surface);
+    color: var(--text); border-radius: 10px; padding: 7px 14px; cursor: pointer; }
+  button.primary { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 600; }
+  button:disabled { opacity: .5; cursor: default; }
+  input[type=search] { font: inherit; width: 100%; padding: 10px 14px; border-radius: 12px;
+    border: 1px solid var(--line); background: var(--surface); color: var(--text); }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+  .center { text-align: center; padding: 80px 20px; }
+  .muted { color: var(--muted); } .faint { color: var(--faint); }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 12px; font-weight: 700; color: var(--muted);
+    padding: 10px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  tbody tr.click { cursor: pointer; } tbody tr.click:hover { background: var(--surface2); }
+  tr.deleted td { opacity: .5; text-decoration: line-through; }
+  .avatar { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; background: var(--surface2);
+    display: inline-flex; align-items: center; justify-content: center; font-weight: 700; color: var(--muted); flex: none; }
+  .avatar.big { width: 72px; height: 72px; font-size: 28px; }
+  .row { display: flex; align-items: center; gap: 12px; }
+  .pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    background: var(--surface2); color: var(--muted); white-space: nowrap; }
+  .pill.bad { background: var(--danger-tint); color: var(--danger); }
+  .pill.warn { background: var(--warn-tint); color: var(--warn); }
+  .pill.good { background: var(--ok-tint); color: var(--ok); }
+  .toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin: 14px 0; }
+  .grid .card { padding: 14px 16px; }
+  .grid h3 { margin: 0 0 8px; font-size: 13px; color: var(--muted); }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 0; }
+  dt { color: var(--muted); } dd { margin: 0; word-break: break-word; }
+  .flags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 18px 0 10px; }
+  .tabs button.on { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .body { white-space: pre-wrap; max-height: 6.2em; overflow: hidden; }
+  .body.open { max-height: none; }
+  .err { background: var(--danger-tint); color: var(--danger); padding: 12px 16px; border-radius: 12px; margin-bottom: 14px; }
+  .scroll { overflow-x: auto; }
+  label.check { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>It's Time · Support</h1>
+  <span class="who" id="who"></span>
+  <button id="signOut" hidden>Sign out</button>
+</header>
+<main id="app"><div class="center muted">Loading…</div></main>
+
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js';
+import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut }
+  from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
+import { getFirestore, collection, doc, getDoc, getDocs, query, where, orderBy, limit, startAfter }
+  from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
+import { firebaseConfig } from './firebase-config.js';
+
+const app = document.getElementById('app');
+const who = document.getElementById('who');
+const signOutBtn = document.getElementById('signOut');
+
+if (!firebaseConfig || !firebaseConfig.apiKey || firebaseConfig.apiKey.startsWith('PASTE')) {
+  app.innerHTML = `<div class="center"><h2>Setup needed</h2><p class="muted">
+    Register a Web app in the Firebase console (Project settings → Your apps) and paste
+    its config into <span class="mono">admin/public/firebase-config.js</span>.</p></div>`;
+  throw new Error('firebase-config.js not filled in');
+}
+
+const fb = initializeApp(firebaseConfig);
+const auth = getAuth(fb);
+const db = getFirestore(fb);
+
+// ---------- helpers ----------
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g,
+  (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const toDate = (v) => {
+  if (!v) return null;
+  if (typeof v.toDate === 'function') return v.toDate();
+  const d = new Date(v);
+  return isNaN(d) ? null : d;
+};
+const fmt = (v) => { const d = toDate(v); return d ? d.toLocaleString() : '—'; };
+const ago = (v) => {
+  const d = toDate(v); if (!d) return '—';
+  const s = (Date.now() - d) / 1000;
+  if (s < 90) return 'just now';
+  if (s < 3600) return `${Math.round(s / 60)} min ago`;
+  if (s < 86400) return `${Math.round(s / 3600)} h ago`;
+  return `${Math.round(s / 86400)} days ago`;
+};
+const pill = (text, kind = '') => `<span class="pill ${kind}">${esc(text)}</span>`;
+const yes = (b) => b ? pill('on', 'good') : pill('off');
+const DAYS = ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const days = (list) => {
+  if (!Array.isArray(list) || !list.length) return 'Once';
+  const s = [...list].sort().join(',');
+  if (s === '1,2,3,4,5,6,7') return 'Every day';
+  if (s === '1,2,3,4,5') return 'Weekdays';
+  if (s === '6,7') return 'Weekends';
+  return list.map((d) => DAYS[d] ?? d).join(' ');
+};
+const hm = (h, m) => `${String(h ?? 0).padStart(2, '0')}:${String(m ?? 0).padStart(2, '0')}`;
+const minutesToHm = (m) => m == null ? '—' : hm(Math.floor(m / 60), m % 60);
+const initial = (name) => esc((name || '?').trim().charAt(0).toUpperCase() || '?');
+const avatar = (u, big = false) => u.photoUrl
+  ? `<img class="avatar ${big ? 'big' : ''}" src="${esc(u.photoUrl)}" alt="" referrerpolicy="no-referrer">`
+  : `<span class="avatar ${big ? 'big' : ''}">${initial(u.name)}</span>`;
+
+/** What usually explains "it didn't ring": shown as red/amber pills. */
+function flags(u) {
+  const out = [];
+  const p = u.permissions || {};
+  const c = u.counts || {};
+  const n = u.notifications || {};
+  if (p.notifications && p.notifications !== 'granted') out.push(['Notifications ' + p.notifications, 'bad']);
+  if (n.enabled === false) out.push(['Notifications off in app', 'warn']);
+  if (p.exactAlarms && p.exactAlarms !== 'granted') out.push(['Exact alarms ' + p.exactAlarms, 'bad']);
+  if (p.batteryOptimizationOff && p.batteryOptimizationOff !== 'granted') out.push(['Battery optimization on', 'warn']);
+  if ((c.locationAlarms || 0) > 0 && p.location !== 'always') out.push([`Location: ${p.location || 'unknown'} (needs always)`, 'bad']);
+  const last = toDate(u.lastActiveAt);
+  if (last && Date.now() - last > 14 * 86400e3) out.push(['Inactive 14+ days', 'warn']);
+  if (u.firstRunDone === false) out.push(['Setup not finished', 'warn']);
+  return out;
+}
+
+// ---------- auth ----------
+signOutBtn.onclick = () => signOut(auth);
+
+onAuthStateChanged(auth, async (user) => {
+  if (!user) {
+    who.textContent = ''; signOutBtn.hidden = true;
+    app.innerHTML = `<div class="center"><h2>Support panel</h2>
+      <p class="muted">Sign in with an admin Google account.</p>
+      <button class="primary" id="signIn">Sign in with Google</button></div>`;
+    document.getElementById('signIn').onclick = () =>
+      signInWithPopup(auth, new GoogleAuthProvider()).catch((e) => showError(e));
+    return;
+  }
+  who.textContent = user.email || ''; signOutBtn.hidden = false;
+  const token = await user.getIdTokenResult(true);
+  if (token.claims.admin !== true) {
+    app.innerHTML = `<div class="center"><h2>No access</h2><p class="muted">
+      ${esc(user.email)} is not a support admin. Ask the owner to run
+      <span class="mono">node admin/scripts/set-admin.mjs ${esc(user.email)}</span>,
+      then sign out and in again.</p></div>`;
+    return;
+  }
+  route();
+});
+
+window.addEventListener('hashchange', () => auth.currentUser && route());
+
+function route() {
+  const m = location.hash.match(/^#\/user\/([^/]+)(?:\/(\w+))?/);
+  if (m) showUser(decodeURIComponent(m[1]), m[2] || 'alarms');
+  else showList();
+}
+
+function showError(e) {
+  console.error(e);
+  const box = document.createElement('div');
+  box.className = 'err';
+  box.textContent = e?.code === 'permission-denied'
+    ? 'Permission denied: check the admin claim and the Firestore rules are deployed.'
+    : (e?.message || String(e));
+  app.prepend(box);
+}
+
+// ---------- user list ----------
+const PAGE = 50;
+let listState = { rows: [], last: null, done: false, term: '' };
+
+async function showList() {
+  app.innerHTML = `
+    <div class="toolbar">
+      <input type="search" id="q" placeholder="Search by Support ID (ITS-XXXX-XXXX) or name — press Enter"
+        value="${esc(listState.term)}">
+    </div>
+    <div class="card scroll"><table>
+      <thead><tr><th></th><th>Name</th><th>Support ID</th><th>Place</th><th>Device</th>
+        <th>App</th><th>Items</th><th>Last active</th><th>Flags</th></tr></thead>
+      <tbody id="rows"><tr><td colspan="9" class="muted">Loading…</td></tr></tbody>
+    </table></div>
+    <div class="center" style="padding:18px"><button id="more" hidden>Load more</button></div>`;
+  const q = document.getElementById('q');
+  q.onkeydown = (e) => { if (e.key === 'Enter') search(q.value.trim()); };
+  document.getElementById('more').onclick = () => loadPage();
+  if (listState.rows.length) renderRows(); else await loadPage();
+}
+
+async function search(term) {
+  listState = { rows: [], last: null, done: false, term };
+  if (!term) return loadPage();
+  try {
+    const id = term.toUpperCase();
+    let snap;
+    if (/^ITS-/.test(id)) {
+      snap = await getDocs(query(collection(db, 'users'), where('supportId', '==', id), limit(5)));
+    } else {
+      // Name prefix (case as typed, then Capitalised).
+      const cap = term.charAt(0).toUpperCase() + term.slice(1);
+      const runs = await Promise.all([...new Set([term, cap])].map((t) => getDocs(query(
+        collection(db, 'users'), where('name', '>=', t), where('name', '<=', t + ''), limit(PAGE)))));
+      const seen = new Map();
+      runs.forEach((s) => s.docs.forEach((d) => seen.set(d.id, d)));
+      snap = { docs: [...seen.values()] };
+    }
+    listState.rows = snap.docs.map((d) => ({ uid: d.id, ...d.data() }));
+    listState.done = true;
+    renderRows();
+  } catch (e) { showError(e); }
+}
+
+async function loadPage() {
+  try {
+    const parts = [collection(db, 'users'), orderBy('lastActiveAt', 'desc')];
+    if (listState.last) parts.push(startAfter(listState.last));
+    parts.push(limit(PAGE));
+    const snap = await getDocs(query(...parts));
+    listState.rows.push(...snap.docs.map((d) => ({ uid: d.id, ...d.data() })));
+    listState.last = snap.docs.at(-1) ?? listState.last;
+    listState.done = snap.docs.length < PAGE;
+    renderRows();
+  } catch (e) { showError(e); }
+}
+
+function renderRows() {
+  const body = document.getElementById('rows');
+  if (!body) return;
+  if (!listState.rows.length) {
+    body.innerHTML = `<tr><td colspan="9" class="muted">No users found.</td></tr>`;
+  } else {
+    body.innerHTML = listState.rows.map((u) => {
+      const c = u.counts || {};
+      const total = Object.values(c).reduce((a, b) => a + (Number(b) || 0), 0);
+      const f = flags(u);
+      const d = u.device || {};
+      const place = [u.location?.city, u.location?.country].filter(Boolean).join(', ');
+      return `<tr class="click" data-uid="${esc(u.uid)}">
+        <td>${avatar(u)}</td>
+        <td><b>${esc(u.name || '(no name)')}</b></td>
+        <td class="mono">${esc(u.supportId || '—')}</td>
+        <td>${esc(place || '—')}</td>
+        <td>${esc(d.model || d.platform || '—')}<div class="faint">${esc(d.osVersion || '')}</div></td>
+        <td>${esc(d.appVersion || '—')}${d.build ? ` <span class="faint">(${esc(d.build)})</span>` : ''}</td>
+        <td>${total}</td>
+        <td title="${esc(fmt(u.lastActiveAt))}">${esc(ago(u.lastActiveAt))}</td>
+        <td>${f.length ? pill(f.length + ' issue' + (f.length > 1 ? 's' : ''), f.some((x) => x[1] === 'bad') ? 'bad' : 'warn') : pill('OK', 'good')}</td>
+      </tr>`;
+    }).join('');
+    body.querySelectorAll('tr.click').forEach((tr) =>
+      tr.onclick = () => { location.hash = `#/user/${encodeURIComponent(tr.dataset.uid)}`; });
+  }
+  const more = document.getElementById('more');
+  if (more) more.hidden = listState.done;
+}
+
+// ---------- user details ----------
+const TABS = [
+  ['alarms', 'Alarms'], ['locationAlarms', 'Location alarms'], ['reminders', 'Reminders'],
+  ['tasks', 'Planner tasks'], ['notes', 'Notes'], ['goals', 'Goals'],
+];
+let showDeleted = false;
+
+async function showUser(uid, tab) {
+  app.innerHTML = `<p><a href="#/" class="btn">← All users</a></p><div class="muted">Loading…</div>`;
+  let u;
+  try {
+    const snap = await getDoc(doc(db, 'users', uid));
+    if (!snap.exists()) { app.innerHTML = `<p><a href="#/" class="btn">← All users</a></p><div class="center muted">User not found (backup may be off).</div>`; return; }
+    u = { uid, ...snap.data() };
+  } catch (e) { app.innerHTML = '<p><a href="#/" class="btn">← All users</a></p>'; showError(e); return; }
+
+  const d = u.device || {}, p = u.permissions || {}, n = u.notifications || {}, c = u.counts || {}, loc = u.location;
+  const perm = (v) => v == null ? '—' : pill(v, v === 'granted' || v === 'always' ? 'good' : v === 'whenInUse' ? 'warn' : 'bad');
+  const f = flags(u);
+  app.innerHTML = `
+    <p><a href="#/" class="btn">← All users</a></p>
+    <div class="card" style="padding:18px">
+      <div class="row">
+        ${avatar(u, true)}
+        <div style="flex:1">
+          <div style="font-size:20px;font-weight:800">${esc(u.name || '(no name)')}</div>
+          <div class="mono muted">${esc(u.supportId || '')} · device ${esc(uid)}</div>
+          <div class="muted">Last active ${esc(ago(u.lastActiveAt))} · since ${esc(fmt(u.createdAt))}</div>
+        </div>
+      </div>
+      <div class="flags">${f.length ? f.map(([t, k]) => pill(t, k)).join('') : pill('No known problems', 'good')}</div>
+    </div>
+    <div class="grid">
+      <div class="card"><h3>Device</h3><dl>
+        <dt>Platform</dt><dd>${esc(d.platform || '—')}</dd>
+        <dt>Model</dt><dd>${esc(d.model || '—')}</dd>
+        <dt>OS</dt><dd>${esc(d.osVersion || '—')}</dd>
+        <dt>App</dt><dd>${esc(d.appVersion || '—')} (${esc(d.build || '—')})</dd>
+        <dt>Time zone</dt><dd>${esc(d.timezone || '—')}</dd>
+        <dt>Phone language</dt><dd>${esc(d.deviceLanguage || '—')}</dd>
+      </dl></div>
+      <div class="card"><h3>Permissions</h3><dl>
+        <dt>Notifications</dt><dd>${perm(p.notifications)}</dd>
+        ${'exactAlarms' in p ? `<dt>Exact alarms</dt><dd>${perm(p.exactAlarms)}</dd>` : ''}
+        ${'batteryOptimizationOff' in p ? `<dt>Battery unrestricted</dt><dd>${perm(p.batteryOptimizationOff)}</dd>` : ''}
+        <dt>Location</dt><dd>${perm(p.location)}</dd>
+        <dt>Music</dt><dd>${perm(p.music)}</dd>
+      </dl></div>
+      <div class="card"><h3>App settings</h3><dl>
+        <dt>Notifications</dt><dd>${yes(n.enabled)}</dd>
+        <dt>Reminder alerts</dt><dd>${yes(n.reminders)}</dd>
+        <dt>Goal nudges</dt><dd>${yes(n.goals)}</dd>
+        <dt>Language</dt><dd>${esc(u.language || '—')}</dd>
+        <dt>Theme</dt><dd>${esc(u.theme || '—')}</dd>
+        <dt>Avatar</dt><dd>${esc(u.avatarType || '—')}${u.avatarBuddy ? ' · ' + esc(u.avatarBuddy) : ''}</dd>
+      </dl></div>
+      <div class="card"><h3>Location (approx.)</h3><dl>
+        ${loc ? `<dt>City</dt><dd>${esc(loc.city || '—')}</dd>
+          <dt>Country</dt><dd>${esc(loc.country || '—')}</dd>
+          <dt>Area</dt><dd><a target="_blank" rel="noopener" href="https://www.google.com/maps?q=${Number(loc.lat)},${Number(loc.lng)}">${esc(loc.lat)}, ${esc(loc.lng)}</a></dd>
+          <dt>Updated</dt><dd>${esc(fmt(loc.at))}</dd>` : '<dd class="muted">Not shared (no location permission)</dd>'}
+      </dl></div>
+    </div>
+    <div class="tabs">${TABS.map(([k, label]) =>
+      `<button data-tab="${k}" class="${k === tab ? 'on' : ''}">${label} <span class="faint">${Number(c[k] ?? 0)}</span></button>`).join('')}
+      <span style="flex:1"></span>
+      <label class="check"><input type="checkbox" id="deleted" ${showDeleted ? 'checked' : ''}> Show deleted</label>
+    </div>
+    <div class="card scroll" id="items"><div style="padding:14px" class="muted">Loading…</div></div>`;
+  app.querySelectorAll('[data-tab]').forEach((b) =>
+    b.onclick = () => { location.hash = `#/user/${encodeURIComponent(uid)}/${b.dataset.tab}`; });
+  document.getElementById('deleted').onchange = (e) => { showDeleted = e.target.checked; loadItems(uid, tab); };
+  loadItems(uid, tab);
+}
+
+async function loadItems(uid, tab) {
+  const box = document.getElementById('items');
+  try {
+    const snap = await getDocs(collection(db, 'users', uid, tab));
+    let items = snap.docs.map((d) => ({ _id: d.id, ...d.data() }));
+    if (!showDeleted) items = items.filter((x) => !x.deletedAt);
+    if (!items.length) { box.innerHTML = '<div style="padding:14px" class="muted">Nothing here.</div>'; return; }
+    const [head, row, sort] = RENDER[tab];
+    items.sort(sort);
+    box.innerHTML = `<table><thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}<th>Synced</th></tr></thead>
+      <tbody>${items.map((x) => `<tr class="${x.deletedAt ? 'deleted' : ''}">${row(x).map((v) => `<td>${v}</td>`).join('')}
+        <td class="faint" title="${esc(fmt(x.syncedAt))}">${esc(ago(x.syncedAt))}</td></tr>`).join('')}</tbody></table>`;
+    box.querySelectorAll('.body').forEach((b) => b.onclick = () => b.classList.toggle('open'));
+  } catch (e) { box.innerHTML = ''; showError(e); }
+}
+
+const byDate = (key) => (a, b) => (toDate(b[key]) ?? 0) - (toDate(a[key]) ?? 0);
+const sound = (x) => x.soundKind === 'file' ? `Song: ${x.fileName || '?'}` : `Tone: ${x.toneId || 'default'}`;
+
+const RENDER = {
+  alarms: [
+    ['Time', 'Repeat', 'Label', 'On', 'Sound', 'Snooze', 'Vibrate', 'Created'],
+    (x) => [`<b>${hm(x.hour, x.minute)}</b>`, esc(days(x.days)), esc(x.label || '—'), yes(x.enabled),
+      esc(sound(x)) + (x.volume != null ? ` <span class="faint">${Math.round(x.volume * 100)}%</span>` : ''),
+      `${Number(x.snoozeMinutes ?? 0)} min`, yes(x.vibrate), esc(fmt(x.createdAt))],
+    (a, b) => (a.hour * 60 + a.minute) - (b.hour * 60 + b.minute),
+  ],
+  locationAlarms: [
+    ['Name', 'Address', 'Trigger', 'Radius', 'Repeat', 'On', 'Note', 'Map'],
+    (x) => [`<b>${esc(x.name || '—')}</b><div class="faint">${esc(x.placeType || '')}</div>`, esc(x.address || '—'),
+      esc(x.trigger || '—'), `${Number(x.radius ?? 0)} m`, esc(x.repeat || '—'), yes(x.enabled), esc(x.note || ''),
+      x.lat != null ? `<a target="_blank" rel="noopener" href="https://www.google.com/maps?q=${Number(x.lat)},${Number(x.lng)}">open</a>` : '—'],
+    byDate('createdAt'),
+  ],
+  reminders: [
+    ['Title', 'Details', 'When', 'Repeat', 'Done', 'Goal'],
+    (x) => [`<b>${esc(x.title || '—')}</b>`, `<div class="body">${esc(x.details || '')}</div>`, esc(fmt(x.at)),
+      esc(x.repeat || 'once'), x.done ? pill('done', 'good') : pill('open'), x.goalId ? pill('goal') : ''],
+    byDate('at'),
+  ],
+  tasks: [
+    ['Title', 'Start', 'Duration', 'Priority', 'Steps', 'Remind', 'Done'],
+    (x) => {
+      const steps = Array.isArray(x.steps) ? x.steps : [];
+      return [`<b>${esc(x.title || '—')}</b>`, x.start ? esc(fmt(x.start)) : pill('unscheduled'),
+        `${Number(x.durationMin ?? 0)} min`, pill(x.priority || 'medium', x.priority === 'high' ? 'bad' : ''),
+        steps.length ? `${steps.filter((s) => s.done).length}/${steps.length}` : '—',
+        x.remindBeforeMin == null ? 'off' : `${Number(x.remindBeforeMin)} min before`,
+        x.done ? pill('done', 'good') : pill('open')];
+    },
+    byDate('start'),
+  ],
+  notes: [
+    ['Title', 'Text (click to expand)', 'Pinned', 'Color', 'Updated'],
+    (x) => [`<b>${esc(x.title || '(untitled)')}</b>`, `<div class="body">${esc(x.body || '')}</div>`,
+      x.pinned ? pill('pinned') : '', esc(x.color || 'plain'), esc(fmt(x.updatedAt))],
+    byDate('updatedAt'),
+  ],
+  goals: [
+    ['Goal', 'Type', 'Target', 'Days', 'Remind at', 'Check-ins', 'Created'],
+    (x) => {
+      const ins = Array.isArray(x.checkIns) ? x.checkIns : [];
+      const last = ins.map((c) => toDate(c.day)).filter(Boolean).sort((a, b) => b - a)[0];
+      return [`<b>${esc(x.icon || '')} ${esc(x.title || '—')}</b>`, esc(x.type || '—') + `<div class="faint">${esc(x.kind || '')}</div>`,
+        x.target ? `${Number(x.target)} ${esc(x.unit || '')}` : '—', esc(days(x.weekdays)), minutesToHm(x.remindAt),
+        `${ins.length}${last ? ` <span class="faint">last ${esc(last.toLocaleDateString())}</span>` : ''}`, esc(fmt(x.createdAt))];
+    },
+    byDate('createdAt'),
+  ],
+};
+</script>
+</body>
+</html>
