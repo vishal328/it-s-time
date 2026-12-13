@@ -77,6 +77,7 @@ class _MatchScreenState extends ConsumerState<MatchScreen> with TickerProviderSt
     Future.microtask(() {
       final ads = ref.read(adsControllerProvider.notifier);
       unawaited(ads.preload(AdPlacement.interstitialMatchClose));
+      unawaited(ads.preload(AdPlacement.interstitialMatchRetry));
       unawaited(ads.preload(AdPlacement.rewardExtraMatch));
     });
   }
@@ -139,6 +140,13 @@ class _MatchScreenState extends ConsumerState<MatchScreen> with TickerProviderSt
     await ref.read(adsControllerProvider.notifier).showInterstitial(AdPlacement.interstitialMatchClose);
     if (!mounted) return;
     context.canPop() ? context.pop() : context.go('/');
+  }
+
+  /// Try again after nobody was found: an interstitial first (cooldown and readiness permitting; never
+  /// waits for one), then the search.
+  Future<void> _tryAgain() async {
+    await ref.read(adsControllerProvider.notifier).showInterstitial(AdPlacement.interstitialMatchRetry);
+    if (mounted) await _search();
   }
 
   /// Watch a rewarded ad for one more match: the server grants it, then the search runs again.
@@ -547,6 +555,7 @@ class _MatchScreenState extends ConsumerState<MatchScreen> with TickerProviderSt
                   child: VibraButton(
                     key: const Key('match-reward'),
                     label: context.t('ads.rewardMatch'),
+                    icon: VIcon(VIcons.play, size: 20, color: c.onPrimary),
                     variant: VibraButtonVariant.gradient,
                     onPressed: _rewardedMatch,
                   ),
@@ -558,7 +567,7 @@ class _MatchScreenState extends ConsumerState<MatchScreen> with TickerProviderSt
                     key: const Key('match-again'),
                     label: context.t('match.tryAgain'),
                     variant: VibraButtonVariant.gradient,
-                    onPressed: _search,
+                    onPressed: _tryAgain,
                   ),
                 ),
               const SizedBox(height: 12),

@@ -24,6 +24,9 @@ enum AdPlacement {
   /// Full screen after closing a Vibe or Tag Match result (with a cooldown).
   interstitialMatchClose('interstitial_match_close', AdFormat.interstitial),
 
+  /// Full screen when trying again after nobody was found (shares the interstitial cooldown).
+  interstitialMatchRetry('interstitial_match_retry', AdFormat.interstitial),
+
   /// Watch an ad for one more match when today's are used up.
   rewardExtraMatch('reward_extra_match', AdFormat.rewarded),
 

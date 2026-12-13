@@ -9,7 +9,7 @@ const Map<String, String> stringsEn = {
 
   // Ads.
   'ads.label': 'Ad',
-  'ads.rewardMatch': 'Watch an ad for one more match',
+  'ads.rewardMatch': 'Watch ad · +1 match',
   'ads.rewardNone': 'No ad right now. Try again in a minute.',
   'ads.rewardLimit': "That's all the bonus matches for today.",
 

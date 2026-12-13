@@ -265,12 +265,27 @@ void main() {
     await tapKey(tester, 'discover-vibe-match');
     await finishSearch(tester);
     expect(find.text("That's all the matches for today. Come back tomorrow."), findsOneWidget);
-    expect(find.text('Watch an ad for one more match'), findsOneWidget);
+    expect(find.text('Watch ad · +1 match'), findsOneWidget);
     await tapKey(tester, 'match-reward');
     await finishSearch(tester);
     expect(calls, ['POST ad-rewards {kind: match}']);
     expect(match.paths.where((p) => p.contains('/match/')).length, 2); // searched again
     expect(find.text('No one available right now'), findsOneWidget);
+  });
+
+  testWidgets('nobody found: Try again shows an interstitial first, then searches again', (tester) async {
+    final match = FakeMatch()..queue.addAll([null, null]);
+    final r = await open(tester, match: match);
+    final sdk = r.sdk;
+    await tapKey(tester, 'discover-vibe-match');
+    await finishSearch(tester);
+    expect(find.text('No one available right now'), findsOneWidget);
+    await tapKey(tester, 'match-again');
+    await finishSearch(tester);
+    final m = r.ads.metrics[AdPlacement.interstitialMatchRetry]!;
+    expect(m.impressions, 1);
+    expect(sdk.loads, contains(_interstitialTest));
+    expect(match.paths.where((p) => p.contains('/match/')).length, 2); // searched again after the ad
   });
 
   testWidgets('no reward button when ads are off', (tester) async {
