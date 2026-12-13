@@ -41,6 +41,8 @@ object LiveUpdates {
     private const val KEY_STREAK = "streak"
 
     fun show(context: Context, args: Map<String, Any?>) {
+        // The chat on screen when the app was left: the chat's own pill (ConversationNotifications).
+        if (args["kind"] == "chat") return ConversationNotifications.showFromApp(context, args)
         if (args["kind"] == "streak") remember(context, args)
         render(context, args, note = null)
     }
@@ -109,6 +111,10 @@ object LiveUpdates {
         if (note != null) builder.setSubText(note)
         // The expanded card's buttons (the island opens into the card on long press or tap): a flame
         // sent from here keeps the streak without opening the app; or straight into the chat.
+        // A match found: Say hi opens it in the app.
+        if (kind == "match" && openLabel != null && args["searching"] != true) {
+            builder.addAction(Notification.Action.Builder(null, openLabel, openApp(context, route, id(kind) + 1)).build())
+        }
         if (kind == "streak" && chatId != null) {
             if (sendLabel != null) builder.addAction(Notification.Action.Builder(null, sendLabel, flameIntent(context, chatId)).build())
             if (openLabel != null) builder.addAction(Notification.Action.Builder(null, openLabel, openApp(context, route, id(kind) + 1)).build())
@@ -139,6 +145,12 @@ object LiveUpdates {
      */
     private fun style(context: Context, args: Map<String, Any?>, body: String, endsAt: Long?, now: Long): Notification.Style {
         val startsAt = (args["startsAt"] as Number?)?.toLong()
+        // Match search: a bar that keeps moving until someone is found.
+        if (Build.VERSION.SDK_INT >= 36 && args["kind"] == "match" && args["searching"] == true) {
+            return Notification.ProgressStyle()
+                .setProgressIndeterminate(true)
+                .setProgressSegments(listOf(Notification.ProgressStyle.Segment(100).setColor(context.getColor(R.color.vibra_notification))))
+        }
         if (Build.VERSION.SDK_INT < 36 || args["kind"] != "streak" || startsAt == null || endsAt == null || endsAt <= startsAt) {
             return Notification.BigTextStyle().bigText(body)
         }
@@ -195,6 +207,7 @@ object LiveUpdates {
     private fun drawsCountdown() = Build.MANUFACTURER.equals("Google", ignoreCase = true)
 
     fun end(context: Context, kind: String) {
+        if (kind == "chat") return ConversationNotifications.endLiveFromApp(context)
         if (kind == "streak") context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(KEY_STREAK).apply()
         context.getSystemService(NotificationManager::class.java)?.cancel(id(kind))
     }

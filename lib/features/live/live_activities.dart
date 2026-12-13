@@ -28,6 +28,7 @@ import '../../core/providers.dart';
 import '../../core/realtime/realtime_manager.dart';
 import '../avatar/vibra_avatar.dart';
 import '../chats/data/chats_controller.dart';
+import '../chats/data/conversation_controller.dart';
 import 'avatar_png.dart';
 
 /// A streak shows live when it breaks within this time (the server's reminder comes in the same hours).
@@ -37,7 +38,7 @@ const liveStreakWindow = Duration(hours: 6);
 // emoji-ok: the message itself
 const liveFlame = '🔥';
 
-enum LiveKind { streak, match }
+enum LiveKind { streak, match, chat }
 
 class LiveActivity {
   const LiveActivity({
@@ -54,6 +55,9 @@ class LiveActivity {
     this.sendLabel,
     this.openLabel,
     this.sentLabel,
+    this.lines = const [],
+    this.messageId,
+    this.searching = false,
   });
 
   final LiveKind kind;
@@ -82,8 +86,17 @@ class LiveActivity {
   final String? openLabel;
   final String? sentLabel;
 
+  /// Chat: the last messages, oldest first ({t: text, m: mine}), for the card under the pill.
+  final List<Map<String, Object?>> lines;
+
+  /// Chat: their last message (the heart reacts to it).
+  final String? messageId;
+
+  /// Match: still looking (an indeterminate bar) rather than found.
+  final bool searching;
+
   /// What decides whether the phone's copy must change (the avatar follows the person).
-  String get key => '${kind.name}|$title|$body|$short|${endsAt?.millisecondsSinceEpoch}|$route|$chatId|${startsAt?.millisecondsSinceEpoch}|$sendLabel|$openLabel|$sentLabel';
+  String get key => '${kind.name}|$title|$body|$short|${endsAt?.millisecondsSinceEpoch}|$route|$chatId|${startsAt?.millisecondsSinceEpoch}|$sendLabel|$openLabel|$sentLabel|$lines|$messageId|$searching';
 
   Map<String, Object?> toMap() => {
     'kind': kind.name,
@@ -99,6 +112,9 @@ class LiveActivity {
     'sendLabel': sendLabel,
     'openLabel': openLabel,
     'sentLabel': sentLabel,
+    'lines': lines,
+    'messageId': messageId,
+    'searching': searching,
   };
 }
 
@@ -143,6 +159,40 @@ class LiveMatch extends Notifier<MatchResultPerson?> {
 
 final liveMatchProvider = NotifierProvider<LiveMatch, MatchResultPerson?>(LiveMatch.new);
 
+/// Vibe or Tag Match is still looking for someone (set by MatchScreen).
+class LiveMatchSearching extends Notifier<bool> {
+  @override
+  bool build() {
+    ref.watch(currentUserIdProvider);
+    return false;
+  }
+
+  void set(bool searching) {
+    if (state != searching) state = searching;
+  }
+}
+
+final liveMatchSearchingProvider = NotifierProvider<LiveMatchSearching, bool>(LiveMatchSearching.new);
+
+/// The chat on screen (set by ConversationScreen), or null. Leaving the app with a chat open puts that
+/// chat in the phone's pill.
+class LiveOpenChat extends Notifier<String?> {
+  @override
+  String? build() {
+    ref.watch(currentUserIdProvider);
+    return null;
+  }
+
+  void open(String chatId) => state = chatId;
+
+  /// Only if [chatId] is still the open one (a newer chat screen may have opened meanwhile).
+  void close(String chatId) {
+    if (state == chatId) state = null;
+  }
+}
+
+final liveOpenChatProvider = NotifierProvider<LiveOpenChat, String?>(LiveOpenChat.new);
+
 /// Decides what is live and keeps the phone's copy the same. Watched by Home while signed in.
 class LiveActivities {
   LiveActivities(this.ref, {DateTime Function()? clock}) : _clock = clock ?? DateTime.now;
@@ -164,6 +214,8 @@ class LiveActivities {
       ..listen(appForegroundProvider, (_, _) => sync())
       ..listen(chatListProvider, (_, _) => sync())
       ..listen(liveMatchProvider, (_, _) => sync())
+      ..listen(liveMatchSearchingProvider, (_, _) => sync())
+      ..listen(liveOpenChatProvider, (_, _) => sync())
       ..onDispose(() {
         for (final k in _shown.keys.toList()) {
           unawaited(host.end(k));
@@ -197,33 +249,53 @@ class LiveActivities {
     final iPhone = ref.read(platformProvider) == TargetPlatform.iOS;
     if (iPhone || !ref.read(appForegroundProvider)) {
       final t = _l10n;
-      final chat = dueStreak();
-      if (chat != null) {
-        final s = chat.streak!;
-        final name = chat.other.displayName ?? chat.other.handle ?? '';
-        want[LiveKind.streak] = LiveActivity(
-          kind: LiveKind.streak,
-          title: t.t('live.streakTitle', {'n': '${s.days}', 'name': name}),
-          body: t.t('live.streakBody'),
-          short: '${s.days}',
-          endsAt: s.endsAt,
-          endsLabel: t.t('live.streakEnds'),
-          route: '/chats/${chat.id}',
-          chatId: chat.id,
-          startsAt: s.endsAt!.subtract(liveStreakWindow),
-          sendLabel: t.t('live.sendFlame'),
-          openLabel: t.t('live.openChat'),
-          sentLabel: t.t('live.flameSent'),
-          avatar: await ref.read(liveAvatarProvider)(AvatarConfig.fromJson(chat.other.avatar.toJson())),
+      // The chat on screen when you left the app: in the pill, so the conversation is one tap away.
+      // (Streaks no longer go live: the pill is for what is happening now.)
+      // Everything read before the first await (the avatar): the provider may be gone after it.
+      final match = ref.read(liveMatchProvider);
+      final searching = ref.read(liveMatchSearchingProvider);
+      final chatId = ref.read(liveOpenChatProvider);
+      final conv = chatId == null ? null : ref.read(conversationProvider(chatId)).value;
+      final other = conv?.detail?.other;
+      if (chatId != null && conv != null && other != null && conv.detail?.status == ChatDetailStatus.active) {
+        final name = other.displayName ?? other.handle ?? '';
+        String text(Bubble b) => switch (b.kind) {
+          ChatMessageKind.image => t.t('chats.photo'),
+          ChatMessageKind.voice => t.t('chats.voice'),
+          _ => b.text ?? '',
+        };
+        final recent = conv.bubbles.where((b) => b.kind != ChatMessageKind.system).take(4).toList().reversed.toList();
+        final lastTheirs = conv.stored.where((b) => !b.mine && b.serverId != null).firstOrNull;
+        want[LiveKind.chat] = LiveActivity(
+          kind: LiveKind.chat,
+          title: name,
+          body: recent.isEmpty ? '' : text(recent.last),
+          short: name.split(' ').first,
+          route: '/chats/$chatId',
+          chatId: chatId,
+          lines: [
+            for (final b in recent) {'t': text(b), 'm': b.mine},
+          ],
+          messageId: lastTheirs?.serverId,
+          avatar: await ref.read(liveAvatarProvider)(AvatarConfig.fromJson(other.avatar.toJson())),
         );
       }
-      final match = ref.read(liveMatchProvider);
-      if (match != null) {
+      if (!ref.mounted) return;
+      if (match == null && searching) {
+        want[LiveKind.match] = LiveActivity(
+          kind: LiveKind.match,
+          title: t.t('live.matchSearching'),
+          body: t.t('live.matchSearchingBody'),
+          short: t.t('live.match'),
+          searching: true,
+        );
+      } else if (match != null) {
         want[LiveKind.match] = LiveActivity(
           kind: LiveKind.match,
           title: t.t('live.matchFound', {'name': match.displayName ?? match.handle ?? ''}),
           body: t.t('live.matchFoundBody', {'n': '${match.commonTagCount}'}),
           short: t.t('live.match'),
+          openLabel: t.t('live.sayHi'),
           avatar: await ref.read(liveAvatarProvider)(AvatarConfig.fromJson(match.avatar.toJson())),
         );
       }

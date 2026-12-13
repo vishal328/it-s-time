@@ -5,12 +5,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vibra_app/core/realtime/realtime_manager.dart';
+import 'package:vibra_app/core/router/router.dart';
+import 'package:vibra_app/features/chats/presentation/conversation_screen.dart';
 import 'package:vibra_app/features/live/live_activities.dart';
 
-import '../chats/chat_list_test.dart' show FakeChats, chatItem, uid;
+import '../chats/chat_list_test.dart' show FakeChats, chatItem;
 import '../helpers.dart';
 import '../match/match_test.dart' show FakeMatch, finishSearch, person;
 import '../profile/profile_test.dart' show FakeProfile, tapKey;
+import '../chats/conversation_test.dart' show chatId, msg;
 
 class FakeHost implements LiveActivityHost {
   final shown = <LiveActivity>[];
@@ -60,73 +63,61 @@ void main() {
     await settle(tester);
   }
 
-  testWidgets('a streak breaking within 6 hours counts down while the app is away and ends on return', (tester) async {
+  testWidgets('streaks no longer go in the pill (it is for what is happening now)', (tester) async {
     final chats = FakeChats(
-      chats: [
-        chatItem(
-          1,
-          name: 'Asha',
-          streak: _streak(12, left: const Duration(hours: 5)),
-        ),
-        chatItem(
-          2,
-          name: 'Omar',
-          streak: _streak(4, left: const Duration(hours: 2)),
-        ),
-        chatItem(3, name: 'Zoya', streak: _streak(30, atRisk: false)),
-      ],
-    );
-    final (host, c) = await open(tester, chats: chats);
-    expect(host.shown, isEmpty); // nothing while the app is on screen
-
-    await away(tester, c, true);
-    expect(host.shown, hasLength(1));
-    final a = host.shown.single;
-    expect(a.kind, LiveKind.streak);
-    expect(a.title, '4-day streak with Omar'); // the one that breaks first
-    expect(a.body, 'Write before the day ends to keep it going.');
-    expect(a.endsLabel, 'Ends in');
-    expect(a.route, '/chats/${uid(102)}');
-    expect(a.endsAt!.difference(DateTime.now()).inMinutes, closeTo(120, 2));
-    // The expanded island: the chat its buttons act on, a bar over the last hours, and the buttons' words.
-    expect(a.chatId, uid(102));
-    expect(a.startsAt, a.endsAt!.subtract(liveStreakWindow));
-    expect([a.sendLabel, a.openLabel, a.sentLabel], ['Send a flame', 'Open chat', 'Flame sent. Your streak is safe.']);
-    expect(a.toMap(), containsPair('chatId', uid(102)));
-
-    await away(tester, c, false);
-    expect(host.ended, [LiveKind.streak]);
-  });
-
-  testWidgets('iPhone: the Live Activity starts while the app is on screen (iOS refuses it from the background) and stays', (tester) async {
-    final chats = FakeChats(
-      chats: [chatItem(2, name: 'Omar', streak: _streak(4))],
-    );
-    final (host, c) = await open(tester, chats: chats, iPhone: true);
-    expect(host.shown.map((a) => a.title), ['4-day streak with Omar']);
-    await away(tester, c, true);
-    await away(tester, c, false);
-    expect(host.shown, hasLength(1)); // not started again
-    expect(host.ended, isEmpty);
-  });
-
-  testWidgets('no live streak when it is safe, far from its end, or the chat is muted', (tester) async {
-    final muted = chatItem(3, name: 'Mia', streak: _streak(9))
-      ..['mutedUntil'] = DateTime.now().toUtc().add(const Duration(days: 1)).toIso8601String();
-    final chats = FakeChats(
-      chats: [
-        chatItem(
-          1,
-          name: 'Asha',
-          streak: _streak(12, left: const Duration(hours: 10)),
-        ),
-        chatItem(2, name: 'Omar', streak: _streak(4, atRisk: false)),
-        muted,
-      ],
+      chats: [chatItem(2, name: 'Omar', streak: _streak(4, left: const Duration(hours: 2)))],
     );
     final (host, c) = await open(tester, chats: chats);
     await away(tester, c, true);
     expect(host.shown, isEmpty);
+  });
+
+  testWidgets('leaving the app with a chat open puts that chat in the pill; coming back ends it', (tester) async {
+    final chats = FakeChats();
+    chats.messages[chatId] = [
+      msg('1', 'Are you coming tonight?'),
+      msg('2', 'Yes!', mine: true, state: 'read'),
+      msg('3', 'Bring snacks'),
+    ];
+    final (host, c) = await open(tester, chats: chats);
+    c.read(routerProvider).push('/chats/$chatId');
+    await settle(tester);
+    expect(host.shown, isEmpty); // nothing while the app is on screen
+
+    await away(tester, c, true);
+    final a = host.shown.single;
+    expect(a.kind, LiveKind.chat);
+    expect(a.title, 'Leela');
+    expect(a.short, 'Leela');
+    expect(a.body, 'Bring snacks');
+    expect(a.chatId, chatId);
+    expect(a.route, '/chats/$chatId');
+    expect(a.messageId, '3'); // the heart reacts to their last message
+    expect(a.lines, [
+      {'t': 'Are you coming tonight?', 'm': false},
+      {'t': 'Yes!', 'm': true},
+      {'t': 'Bring snacks', 'm': false},
+    ]);
+
+    await away(tester, c, false);
+    expect(host.ended, [LiveKind.chat]);
+
+    // A chat that was closed before leaving: nothing.
+    Navigator.of(tester.element(find.byType(ConversationScreen))).pop();
+    await settle(tester);
+    await away(tester, c, true);
+    expect(host.shown, hasLength(1));
+  });
+
+  testWidgets('match search still running while away: "Looking for your match" in the pill', (tester) async {
+    final (host, c) = await open(tester);
+    c.read(liveMatchSearchingProvider.notifier).set(true);
+    await away(tester, c, true);
+    final a = host.shown.single;
+    expect(a.kind, LiveKind.match);
+    expect(a.searching, isTrue);
+    expect(a.title, 'Looking for your match…');
+    expect(a.openLabel, isNull);
   });
 
   testWidgets('the match on screen stays live while away; leaving Match ends it', (tester) async {
@@ -153,7 +144,8 @@ void main() {
     expect(a.short, 'Match');
     expect(a.endsAt, isNull);
     expect(a.route, isNull); // back to the match screen as it was
-    expect(a.sendLabel, isNull); // no buttons on a match
+    expect(a.searching, isFalse);
+    expect(a.openLabel, 'Say hi');
 
     await away(tester, c, false);
     expect(host.ended, [LiveKind.match]);

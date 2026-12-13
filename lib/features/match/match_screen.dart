@@ -61,6 +61,7 @@ class _MatchScreenState extends ConsumerState<MatchScreen> with TickerProviderSt
 
   /// AN-01: the match stays live on the lock screen and in the status bar while the app is away.
   late final LiveMatch _live = ref.read(liveMatchProvider.notifier);
+  late final LiveMatchSearching _liveSearching = ref.read(liveMatchSearchingProvider.notifier);
 
   @override
   void initState() {
@@ -71,7 +72,11 @@ class _MatchScreenState extends ConsumerState<MatchScreen> with TickerProviderSt
   @override
   void dispose() {
     final live = _live;
-    Future.microtask(() => live.show(null));
+    final searching = _liveSearching;
+    Future.microtask(() {
+      live.show(null);
+      searching.set(false);
+    });
     _pulse.dispose();
     _spin.dispose();
     super.dispose();
@@ -84,6 +89,7 @@ class _MatchScreenState extends ConsumerState<MatchScreen> with TickerProviderSt
       _person = null;
     });
     _live.show(null);
+    Future.microtask(() => _liveSearching.set(true));
     final f = ref.read(discoverFiltersProvider).value ?? DiscoverFilters.initial;
     final body = MatchBody(
       nearby: f.nearby ? true : null,
@@ -111,6 +117,7 @@ class _MatchScreenState extends ConsumerState<MatchScreen> with TickerProviderSt
       _phase = phase;
       _person = person;
     });
+    _liveSearching.set(false);
     _live.show(person);
   }
 

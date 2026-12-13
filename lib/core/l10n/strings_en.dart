@@ -741,6 +741,8 @@ const Map<String, String> stringsEn = {
   'live.matchFound': "It's a match: {name}",
   'live.matchFoundBody': '{n} tags in common. Tap to say hi.',
   'live.match': 'Match',
+  'live.matchSearchingBody': 'Stay here or leave the app: we tell you when someone matches.',
+  'live.sayHi': 'Say hi',
   'live.sendFlame': 'Send a flame',
   'live.openChat': 'Open chat',
   'live.flameSent': 'Flame sent. Your streak is safe.',

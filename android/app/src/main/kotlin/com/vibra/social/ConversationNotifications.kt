@@ -69,7 +69,7 @@ object ConversationNotifications {
         remember(context, chatId, data["text"] ?: data["body"] ?: "", mine = false)
         // An active conversation (the server's "live": you wrote in this chat in the last minutes) goes
         // in the phone's pill (an Android 16 Live Update); anything else is a normal notification.
-        if (data["live"] == "1" && Build.VERSION.SDK_INT >= 36) {
+        if ((data["live"] == "1" || liveChat(context) == chatId) && Build.VERSION.SDK_INT >= 36) {
             val before = liveChat(context)
             if (before != null && before != chatId) render(context, before, alert = false) // the old one back to a notification
             context.getSystemService(NotificationManager::class.java)?.cancel(tag(chatId), 0)
@@ -124,7 +124,8 @@ object ConversationNotifications {
             .setShortCriticalText(name.substringBefore(' ').take(12))
             .addExtras(android.os.Bundle().apply { putBoolean("android.requestPromotedOngoing", true) })
         // The person's face, round, as the pill's icon (where the phone draws it in colour) and the card's.
-        data["senderAvatar"]?.let { avatar(context, it) }?.let { round(it) }?.let {
+        val face = data["avatarFile"]?.let { BitmapFactory.decodeFile(it) } ?: data["senderAvatar"]?.let { avatar(context, it) }
+        face?.let { round(it) }?.let {
             val face = Icon.createWithBitmap(it)
             builder.setLargeIcon(face).setSmallIcon(face)
         }
@@ -143,6 +144,49 @@ object ConversationNotifications {
         paint.xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SRC_IN)
         canvas.drawBitmap(bitmap, ((size - bitmap.width) / 2f), ((size - bitmap.height) / 2f), paint)
         return out
+    }
+
+    /**
+     * The chat that was on screen when the app was left (live_activities.dart): into the pill at once,
+     * with its last messages; a new message in it updates the pill (show). Android 16 only: older
+     * phones have no pill, and a notification for a chat you just read would be noise.
+     */
+    fun showFromApp(context: Context, args: Map<String, Any?>) {
+        if (Build.VERSION.SDK_INT < 36) return
+        val chatId = args["chatId"] as String? ?: return
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val data = JSONObject()
+            .put("chatId", chatId)
+            .put("type", "chat.message")
+            .put("senderName", args["title"] as String)
+            .put("route", args["route"] as String? ?: "/chats/$chatId")
+            .put("actions", "reply,react,read")
+        (args["messageId"] as String?)?.let { data.put("messageId", it) }
+        // The avatar the app drew, kept with the chat's data.
+        (args["avatar"] as ByteArray?)?.let { bytes ->
+            val file = File(File(context.cacheDir, "avatars").apply { mkdirs() }, "chat-$chatId.png")
+            runCatching { file.writeBytes(bytes) }.onSuccess { data.put("avatarFile", file.path) }
+        }
+        val now = System.currentTimeMillis()
+        @Suppress("UNCHECKED_CAST")
+        val lines = (args["lines"] as List<Map<String, Any?>>?).orEmpty()
+        val history = JSONArray(lines.mapIndexed { i, l ->
+            JSONObject().put("t", l["t"] as String? ?: "").put("at", now - (lines.size - i) * 1000L).apply { if (l["m"] == true) put("m", true) }
+        })
+        val before = liveChat(context)
+        if (before != null && before != chatId) endLive(context, before)
+        prefs.edit()
+            .putString(dataKey(chatId), data.toString())
+            .putString(chatId, history.toString())
+            .putString(KEY_LIVE, chatId)
+            .apply()
+        context.getSystemService(NotificationManager::class.java)?.cancel(tag(chatId), 0)
+        renderLive(context, chatId, alert = false)
+    }
+
+    /** Back in the app: the chat leaves the pill (the app shows it). */
+    fun endLiveFromApp(context: Context) {
+        liveChat(context)?.let { endLive(context, it) }
     }
 
     /** Takes the chat out of the pill. */

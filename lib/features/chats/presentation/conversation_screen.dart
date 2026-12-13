@@ -159,10 +159,17 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> with Ui
       if (has != _hasText) ui.update(() => _hasText = has);
     });
     if (widget.sendFlame) unawaited(ref.read(outboxProvider).enqueue(widget.chatId, liveFlame));
+    // Leaving the app from here puts this chat in the phone's pill (live_activities.dart).
+    Future.microtask(() => _openChat.open(widget.chatId));
   }
+
+  late final LiveOpenChat _openChat = ref.read(liveOpenChatProvider.notifier);
 
   @override
   void dispose() {
+    final open = _openChat;
+    final id = widget.chatId;
+    Future.microtask(() => open.close(id));
     _text.dispose();
     _scroll.dispose();
     _recTick?.cancel();
