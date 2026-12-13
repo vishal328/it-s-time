@@ -31,4 +31,14 @@ void main() {
     expect(PlatformDispatcher.instance.onError!(Exception('y'), StackTrace.empty), isTrue);
     expect((flutterSeen, asyncSeen), (1, 1));
   });
+
+  test('API timings: the URL holds no IDs, cursors or query', () {
+    String of(String url) => ApiTimings.pattern(Uri.parse(url));
+    expect(
+      of('https://api-vibra.zgram.org/api/v1/chats/3f2b7c1e-9a4d-4b8e-8f1a-2c3d4e5f6a7b/messages?cursor=abc'),
+      'https://api-vibra.zgram.org/api/v1/chats/:id/messages',
+    );
+    expect(of('https://api-vibra.zgram.org/api/v1/posts/12345'), 'https://api-vibra.zgram.org/api/v1/posts/:id');
+    expect(of('https://api-vibra.zgram.org/api/v1/config'), 'https://api-vibra.zgram.org/api/v1/config');
+  });
 }

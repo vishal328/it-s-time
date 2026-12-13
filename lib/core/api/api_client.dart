@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 
 import '../env.dart';
+import '../firebase/telemetry.dart';
 import '../storage/secure_store.dart';
 import 'generated/vibra_api.dart';
 
@@ -142,6 +143,8 @@ Dio createDio({
     ),
   );
   if (adapter != null) dio.httpClientAdapter = adapter;
+  // Performance Monitoring: how long each call takes (release builds only).
+  dio.interceptors.add(ApiTimings());
   // S-07: every request says the app language (server texts, catalogs, pushes).
   if (language != null) {
     dio.interceptors.add(

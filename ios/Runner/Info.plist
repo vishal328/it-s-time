@@ -6,6 +6,8 @@
 	<false/>
 	<key>FIREBASE_ANALYTICS_COLLECTION_ENABLED</key>
 	<false/>
+	<key>firebase_performance_collection_enabled</key>
+	<false/>
 	<key>GOOGLE_ANALYTICS_IDFV_COLLECTION_ENABLED</key>
 	<false/>
 	<!-- Push (F-10): firebase_messaging's register() registers this installation with FCM. iOS refuses it
