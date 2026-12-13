@@ -11,4 +11,9 @@
     <string name="channel_live_desc">Countdown ng streak at ang match mo habang sarado ang app</string>
     <!-- AN-03: you, in a conversation notification. -->
     <string name="notification_you">Ikaw</string>
+    <!-- Buttons on a message notification (ConversationNotifications.actions). -->
+    <string name="notification_reply">Sumagot</string>
+    <string name="notification_read">Markahang nabasa</string>
+    <string name="notification_send_failed">Hindi naipadala. Buksan ang chat para subukan ulit.</string>
+    <string name="notification_send_later">Ipapadala kapag online ka na ulit</string>
 </resources>

@@ -11,4 +11,9 @@
     <string name="channel_live_desc">એપ બંધ હોય ત્યારે સ્ટ્રીકનું કાઉન્ટડાઉન અને તમારો મેચ</string>
     <!-- AN-03: you, in a conversation notification. -->
     <string name="notification_you">તમે</string>
+    <!-- Buttons on a message notification (ConversationNotifications.actions). -->
+    <string name="notification_reply">જવાબ આપો</string>
+    <string name="notification_read">વાંચેલું માર્ક કરો</string>
+    <string name="notification_send_failed">મોકલી શકાયું નહીં. ફરી પ્રયાસ કરવા ચેટ ખોલો.</string>
+    <string name="notification_send_later">ઓનલાઇન થતાં જ મોકલાશે</string>
 </resources>

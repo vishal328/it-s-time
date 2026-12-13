@@ -11,4 +11,9 @@
     <string name="channel_live_desc">アプリを閉じている間の連続記録のカウントダウンとマッチ</string>
     <!-- AN-03: you, in a conversation notification. -->
     <string name="notification_you">あなた</string>
+    <!-- Buttons on a message notification (ConversationNotifications.actions). -->
+    <string name="notification_reply">返信</string>
+    <string name="notification_read">既読にする</string>
+    <string name="notification_send_failed">送信できませんでした。チャットを開いてもう一度お試しください。</string>
+    <string name="notification_send_later">オンラインに戻ったら送信されます</string>
 </resources>

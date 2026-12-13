@@ -11,4 +11,9 @@
     <string name="channel_live_desc">Streak countdowns and your match, while the app is closed</string>
     <!-- AN-03: you, in a conversation notification. -->
     <string name="notification_you">You</string>
+    <!-- Buttons on a message notification (ConversationNotifications.actions). -->
+    <string name="notification_reply">Reply</string>
+    <string name="notification_read">Mark as read</string>
+    <string name="notification_send_failed">Couldn\'t send. Open the chat to try again.</string>
+    <string name="notification_send_later">Sends when you\'re back online</string>
 </resources>

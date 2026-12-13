@@ -11,4 +11,9 @@
     <string name="channel_live_desc">ऐप बंद होने पर स्ट्रीक का काउंटडाउन और आपका मैच</string>
     <!-- AN-03: you, in a conversation notification. -->
     <string name="notification_you">आप</string>
+    <!-- Buttons on a message notification (ConversationNotifications.actions). -->
+    <string name="notification_reply">जवाब दें</string>
+    <string name="notification_read">पढ़ा हुआ मार्क करें</string>
+    <string name="notification_send_failed">भेजा नहीं जा सका। फिर से कोशिश करने के लिए चैट खोलें।</string>
+    <string name="notification_send_later">ऑनलाइन होते ही भेजा जाएगा</string>
 </resources>

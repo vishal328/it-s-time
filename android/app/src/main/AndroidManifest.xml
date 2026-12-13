@@ -57,6 +57,12 @@
                 <data android:scheme="vibra" android:host="app" />
             </intent-filter>
         </activity>
+        <!-- Reply, ❤️ and Mark as read on a message notification (NotificationActions.kt). -->
+        <receiver android:name=".NotificationActionReceiver" android:exported="false" />
+        <service
+            android:name=".NotificationActionJob"
+            android:permission="android.permission.BIND_JOB_SERVICE"
+            android:exported="false" />
         <!-- Sign in with Apple on Android: Apple's web page returns through the API's
              /auth/apple/callback, which redirects to signinwithapple://callback in this app. -->
         <activity

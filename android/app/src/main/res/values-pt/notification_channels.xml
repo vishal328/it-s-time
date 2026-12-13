@@ -11,4 +11,9 @@
     <string name="channel_live_desc">Contagem regressiva das sequências e seu match com o app fechado</string>
     <!-- AN-03: you, in a conversation notification. -->
     <string name="notification_you">Você</string>
+    <!-- Buttons on a message notification (ConversationNotifications.actions). -->
+    <string name="notification_reply">Responder</string>
+    <string name="notification_read">Marcar como lida</string>
+    <string name="notification_send_failed">Não foi possível enviar. Abra a conversa para tentar de novo.</string>
+    <string name="notification_send_later">Será enviada quando você estiver online</string>
 </resources>

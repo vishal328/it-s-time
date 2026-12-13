@@ -10,6 +10,7 @@ import 'app.dart';
 import 'core/env.dart';
 import 'core/providers.dart';
 import 'core/sound/vibra_sound.dart';
+import 'notification_action_main.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -44,3 +45,8 @@ Future<void> main() async {
 // }
 // }
 // ]
+
+/// The phone starts this instead of [main] for a button on a message notification (Reply, heart, Mark as
+/// read): a small engine that runs the one job and ends (notification_action_main.dart).
+@pragma('vm:entry-point')
+Future<void> notificationActionMain() => runNotificationActionJob();
