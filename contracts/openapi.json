@@ -4338,6 +4338,8 @@
                 "enum": [
                   "woman",
                   "man",
+                  "trans_woman",
+                  "trans_man",
                   "non_binary",
                   "prefer_not_to_say",
                   null
@@ -4495,6 +4497,8 @@
             "enum": [
               "woman",
               "man",
+              "trans_woman",
+              "trans_man",
               "non_binary",
               "prefer_not_to_say"
             ],
@@ -11411,6 +11415,8 @@
               "enum": [
                 "woman",
                 "man",
+                "trans_woman",
+                "trans_man",
                 "non_binary",
                 "prefer_not_to_say"
               ]

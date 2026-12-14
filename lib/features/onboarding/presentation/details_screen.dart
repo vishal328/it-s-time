@@ -17,6 +17,7 @@ import '../../../core/ui/vibra_chips.dart';
 import '../../../core/ui/vibra_text_field.dart';
 import '../../../core/ui/vibra_toast.dart';
 import '../data/onboarding_controller.dart';
+import '../../../core/providers.dart';
 import 'onboarding_shell.dart';
 import '../../../core/ui/ui_state.dart';
 import '../../../core/ui/icon_text.dart';
@@ -26,25 +27,14 @@ import '../../../core/ui/vibra_sheet.dart';
 const _genders = [
   (OnboardingDetailsStepGender.woman, 'onboarding.gender.woman'),
   (OnboardingDetailsStepGender.man, 'onboarding.gender.man'),
+  (OnboardingDetailsStepGender.transWoman, 'onboarding.gender.transWoman'),
+  (OnboardingDetailsStepGender.transMan, 'onboarding.gender.transMan'),
   (OnboardingDetailsStepGender.nonBinary, 'onboarding.gender.nonBinary'),
   (OnboardingDetailsStepGender.preferNotToSay, 'onboarding.gender.preferNotToSay'),
 ];
 
-/// "Interested in": the Discover "Show me" genders each choice stands for (empty: everyone).
-const showMeChoices = [
-  ('women', ['woman']),
-  ('men', ['man']),
-  ('everyone', <String>[]),
-];
-
-/// The choice a saved "Show me" matches, if any.
-String? showMeChoiceFor(List<String>? genders) {
-  if (genders == null) return null;
-  for (final (key, list) in showMeChoices) {
-    if (list.length == genders.length && list.every(genders.contains)) return key;
-  }
-  return null;
-}
+/// "Interested in": the Discover "Show me" genders on offer (admin's discover.genderOptions), in order.
+const showMeGenders = ['woman', 'man', 'trans-woman', 'trans-man', 'non-binary'];
 
 class DetailsScreen extends ConsumerStatefulWidget {
   const DetailsScreen({super.key, required this.state});
@@ -60,7 +50,19 @@ class _DetailsScreenState extends ConsumerState<DetailsScreen> with UiStateMixin
   late OnboardingDetailsStepGender? _gender = widget.state.details.gender == null
       ? null
       : OnboardingDetailsStepGender.fromJson(widget.state.details.gender!.toJson());
-  late String? _showMe = showMeChoiceFor(widget.state.details.showMe?.map((g) => g.toJson()).toList());
+  /// Who they are interested in: genders, empty for everyone, null until picked.
+  late Set<String>? _showMe = widget.state.details.showMe?.map((g) => g.toJson()).toSet();
+
+  /// Everyone, or one gender more or less (the last one off: not picked yet).
+  void _toggleShowMe(String? gender) => ui.update(() {
+    if (gender == null) {
+      _showMe = {};
+      return;
+    }
+    final next = {...?_showMe};
+    if (!next.remove(gender)) next.add(gender);
+    _showMe = next.isEmpty ? null : next;
+  });
   bool _busy = false;
 
   @override
@@ -152,7 +154,7 @@ class _DetailsScreenState extends ConsumerState<DetailsScreen> with UiStateMixin
             displayName: name,
             dateOfBirth: _iso(_dob!),
             gender: _gender!,
-            showMe: showMeChoices.firstWhere((x) => x.$1 == _showMe).$2,
+            showMe: _showMe!.toList(),
           );
       if (mounted) context.go('/onboarding/avatar');
     } catch (e) {
@@ -165,6 +167,8 @@ class _DetailsScreenState extends ConsumerState<DetailsScreen> with UiStateMixin
 
   @override
   Widget build(BuildContext context) {
+    final adminGenders = ref.watch(configProvider.select((v) => v.value?.config.discover.genderOptions));
+    final offered = [for (final g in showMeGenders) if (adminGenders == null || adminGenders.contains(g)) g];
     final c = context.colors;
     final dob = _dob == null ? null : MaterialLocalizations.of(context).formatShortDate(_dob!);
     final missing = _missing;
@@ -231,14 +235,22 @@ class _DetailsScreenState extends ConsumerState<DetailsScreen> with UiStateMixin
           spacing: 8,
           runSpacing: 8,
           children: [
-            for (final (key, _) in showMeChoices)
+            // Every gender admin offers in Discover, several at once; or everyone.
+            for (final g in offered)
               VibraChip(
-                key: Key('ob-showme-$key'),
-                label: context.t('onboarding.showMe.$key'),
+                key: Key('ob-showme-$g'),
+                label: context.t('filter.gender.$g'),
                 soft: true,
-                selected: _showMe == key,
-                onTap: () => ui.update(() => _showMe = key),
+                selected: _showMe?.contains(g) ?? false,
+                onTap: () => _toggleShowMe(g),
               ),
+            VibraChip(
+              key: const Key('ob-showme-everyone'),
+              label: context.t('onboarding.showMe.everyone'),
+              soft: true,
+              selected: _showMe?.isEmpty ?? false,
+              onTap: () => _toggleShowMe(null),
+            ),
           ],
         ),
         const SizedBox(height: 8),

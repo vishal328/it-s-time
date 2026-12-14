@@ -202,17 +202,24 @@ void main() {
     await tapKey(tester, 'ob-dob-done');
     await settle(tester);
     expect(find.text('Please pick a gender identity'), findsOneWidget);
-    await tapKey(tester, 'ob-gender-woman');
+    // Every gender: trans woman and trans man too.
+    expect(find.byKey(const Key('ob-gender-trans_man')), findsOneWidget);
+    await tapKey(tester, 'ob-gender-trans_woman');
     expect(find.text("Please pick who you're interested in"), findsOneWidget);
-    await tapKey(tester, 'ob-showme-men');
+    // "Interested in": every gender admin offers, several at once (or Everyone).
+    for (final g in ['woman', 'man', 'trans-woman', 'trans-man', 'non-binary']) {
+      expect(find.byKey(Key('ob-showme-$g')), findsOneWidget);
+    }
+    await tapKey(tester, 'ob-showme-man');
+    await tapKey(tester, 'ob-showme-non-binary');
     expect(find.byKey(const Key('ob-details-need')), findsNothing);
     await tapKey(tester, 'ob-continue');
     final details = server.patches.single;
     expect(details['displayName'], 'Aarav');
-    expect(details['gender'], 'woman');
+    expect(details['gender'], 'trans_woman');
     // "Interested in" is saved and becomes Discover's "Show me".
-    expect(details['showMe'], ['man']);
-    expect((await app.container.read(discoverFiltersProvider.future)).genders, ['man']);
+    expect(details['showMe'], ['man', 'non-binary']);
+    expect((await app.container.read(discoverFiltersProvider.future)).genders, ['man', 'non-binary']);
     expect(details['dateOfBirth'], matches(RegExp(r'^\d{4}-\d{2}-\d{2}$')));
     expect(app.container.read(sessionProvider).user!.onboardingStep, 'avatar');
 
@@ -338,6 +345,10 @@ void main() {
   });
 
   testWidgets('the age gate says why and stays on details', (tester) async {
+    // A phone-sized screen (the details step scrolls on the small default one).
+    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
     final server = FakeOnboarding()
       ..refuse = const FakeResponse(403, {
         'code': 'UNDERAGE',
@@ -350,7 +361,9 @@ void main() {
       signedInAs: const StoredUser(id: 'u', onboardingStep: 'details'),
     );
     await tester.enterText(find.byKey(const Key('ob-name')), 'Kid');
-    await tapKey(tester, 'ob-dob');
+    // Done on the keyboard opens the birthday wheel.
+    await tester.testTextInput.receiveAction(TextInputAction.next);
+    await settle(tester);
     await tapKey(tester, 'ob-dob-done');
     await settle(tester);
     await tapKey(tester, 'ob-gender-man');
